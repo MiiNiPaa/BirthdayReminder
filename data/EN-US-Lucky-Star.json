@@ -1,0 +1,50 @@
+{
+  "universeId": "lucky-star",
+  "language": "EN-US",
+  "timestamp": "2026-12-27T13:13:01Z",
+  "name": "Lucky Star",
+  "description": "A school comedy about Konata Izumi and her friends, their hobbies, and the funny side of everyday life.",
+  "backgroundColor": "#65379C",
+  "characters": [
+    {
+      "id": "konata-izumi",
+      "name": "Konata Izumi",
+      "description": "An enthusiastic anime and gaming fan whose offbeat comments keep her friends on their toes.",
+      "birthday": { "month": 5, "day": 28 },
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "kagami-hiiragi",
+      "name": "Kagami Hiiragi",
+      "description": "Tsukasa's older twin, a diligent student who usually has a dry retort ready for Konata.",
+      "birthday": { "month": 7, "day": 7 },
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "tsukasa-hiiragi",
+      "name": "Tsukasa Hiiragi",
+      "description": "Kagami's younger twin, a kind, easygoing friend who takes Konata's jokes in stride.",
+      "birthday": { "month": 7, "day": 7 },
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "miyuki-takara",
+      "name": "Miyuki Takara",
+      "description": "A polite, studious classmate who often knows the answer when a conversation turns to trivia.",
+      "birthday": { "month": 10, "day": 25 },
+      "seriesIds": ["manga", "tv-anime"]
+    }
+  ],
+  "series": [
+    {
+      "id": "manga",
+      "name": "Original manga",
+      "description": "Kagami Yoshimizu's original four-panel manga."
+    },
+    {
+      "id": "tv-anime",
+      "name": "TV anime",
+      "description": "Kyoto Animation's 2007 television adaptation of the manga."
+    }
+  ]
+}
