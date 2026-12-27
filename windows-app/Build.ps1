@@ -36,7 +36,7 @@ if ($TaskbarBand) {
     }
     $bandSource = Join-Path $PSScriptRoot 'deskband\DeskBand.cpp'
     $bandExports = Join-Path $PSScriptRoot 'deskband\DeskBand.def'
-    $bandDll = Join-Path $outputDirectory 'BirthdayReminder.Taskbar.2.dll'
+    $bandDll = Join-Path $outputDirectory 'BirthdayReminder.Taskbar.3.dll'
     $previousZigCache = $env:ZIG_GLOBAL_CACHE_DIR
     try {
         $env:ZIG_GLOBAL_CACHE_DIR = Join-Path $outputDirectory 'zig-cache'

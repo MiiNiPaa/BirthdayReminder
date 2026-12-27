@@ -20,8 +20,12 @@ namespace BirthdayReminder
     {
         internal const string StateName = @"Local\BirthdayReminder.TaskbarState.v1";
         internal const string OpenName = @"Local\BirthdayReminder.TaskbarOpen.v1";
-        internal const string ClassId = "{2FFC745A-F425-4FCA-915E-9B7F1D0E0541}";
-        private const string DeskBandCategory = "{00021492-0000-0000-C000-000000000046}";
+        private const string ClassId = "{E7303928-7B08-4D70-886E-9C0776A7B1EC}";
+        private const string LegacyClassId = "{2FFC745A-F425-4FCA-915E-9B7F1D0E0541}";
+        private const string DeskBandCategoryPath = @"Implemented Categories\{00021492-0000-0000-C000-000000000046}";
+        private const string ClassesPath = @"Software\Classes\CLSID\";
+        private const int RpcCallRejected = unchecked((int)0x80010001);
+        private const int RpcRetryLater = unchecked((int)0x8001010A);
         private const int TextCapacity = 160;
         internal const int StateSize = 24 + TextCapacity * 2;
         private readonly string modulePath;
@@ -29,6 +33,8 @@ namespace BirthdayReminder
         private MemoryMappedFile mapping;
         private MemoryMappedViewAccessor view;
         private EventWaitHandle openRequest;
+        private bool bandRegistrationPending;
+        private bool legacyBandPending = true;
         private int sequence;
         private DateTime displayedDay;
         private string displayedText;
@@ -38,7 +44,7 @@ namespace BirthdayReminder
 
         public TaskbarReminder(string programFolder)
         {
-            modulePath = Path.Combine(programFolder, "BirthdayReminder.Taskbar.2.dll");
+            modulePath = Path.Combine(programFolder, "BirthdayReminder.Taskbar.3.dll");
             using (Process process = Process.GetCurrentProcess())
                 processId = process.Id;
             var version = new WindowsVersion { Size = Marshal.SizeOf(typeof(WindowsVersion)) };
@@ -57,7 +63,10 @@ namespace BirthdayReminder
             date = date.Date;
             if (view != null && displayedDay == date && displayedText == text
                 && displayedBackground == background && displayedForeground == foreground)
+            {
+                UpdateExplorerBand();
                 return;
+            }
 
             if (view == null)
                 OpenChannel();
@@ -87,6 +96,7 @@ namespace BirthdayReminder
             displayedText = text;
             displayedBackground = background;
             displayedForeground = foreground;
+            UpdateExplorerBand();
         }
 
         private void OpenChannel()
@@ -111,24 +121,104 @@ namespace BirthdayReminder
             if (!File.Exists(modulePath))
                 throw new FileNotFoundException("The Windows 10 taskbar component is missing.", modulePath);
 
-            using (RegistryKey clsid = Registry.CurrentUser.CreateSubKey(@"Software\Classes\CLSID\" + ClassId))
+            bool registrationChanged;
+            using (RegistryKey clsid = Registry.CurrentUser.CreateSubKey(ClassesPath + ClassId))
             {
                 using (RegistryKey server = clsid.CreateSubKey("InprocServer32"))
-                using (RegistryKey category = clsid.OpenSubKey(@"Implemented Categories\" + DeskBandCategory))
+                using (RegistryKey category = clsid.OpenSubKey(DeskBandCategoryPath))
                 {
-                    if (category != null && string.Equals(server.GetValue("") as string, modulePath, StringComparison.OrdinalIgnoreCase)
-                        && string.Equals(server.GetValue("ThreadingModel") as string, "Apartment", StringComparison.OrdinalIgnoreCase))
-                        return;
-                    server.SetValue("", modulePath);
-                    server.SetValue("ThreadingModel", "Apartment");
+                    registrationChanged = category == null
+                        || !string.Equals(server.GetValue("") as string, modulePath, StringComparison.OrdinalIgnoreCase)
+                        || !string.Equals(server.GetValue("ThreadingModel") as string, "Apartment", StringComparison.OrdinalIgnoreCase);
+                    if (registrationChanged)
+                    {
+                        server.SetValue("", modulePath);
+                        server.SetValue("ThreadingModel", "Apartment");
+                    }
                 }
-                clsid.SetValue("", "Birthday Reminder");
-                using (clsid.CreateSubKey(@"Implemented Categories\" + DeskBandCategory))
+                if (registrationChanged)
                 {
+                    clsid.SetValue("", "Birthday Reminder");
+                    using (clsid.CreateSubKey(DeskBandCategoryPath))
+                    {
+                    }
                 }
             }
-            // Refresh Explorer's association cache after adding or moving the per-user component.
-            SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
+            if (registrationChanged)
+            {
+                bandRegistrationPending = true;
+                SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
+            }
+        }
+
+        private void UpdateExplorerBand()
+        {
+            if (!bandRegistrationPending && !legacyBandPending)
+                return;
+
+            using (RegistryKey legacy = Registry.CurrentUser.OpenSubKey(ClassesPath + LegacyClassId, true))
+            using (RegistryKey category = legacy == null ? null : legacy.OpenSubKey(DeskBandCategoryPath))
+            {
+                legacyBandPending = category != null;
+                if (!bandRegistrationPending && !legacyBandPending)
+                    return;
+
+                // A running Explorer can retain the old COM class even after its DLL path changes.
+                System.Windows.Forms.Application.OleRequired();
+                Guid trayClass = new Guid("E6442437-6C68-4F52-94DD-2CFED267EFB9");
+                Guid trayInterface = typeof(ITrayDeskBand).GUID;
+                ITrayDeskBand tray = null;
+                try
+                {
+                    Marshal.ThrowExceptionForHR(CoCreateInstance(ref trayClass, IntPtr.Zero, 4, ref trayInterface, out tray));
+                    if (bandRegistrationPending)
+                    {
+                        Marshal.ThrowExceptionForHR(tray.DeskBandRegistrationChanged());
+                        bandRegistrationPending = false;
+                    }
+                    if (!legacyBandPending)
+                        return;
+
+                    Guid oldBand = new Guid(LegacyClassId);
+                    if (IsBandShown(tray, ref oldBand))
+                    {
+                        Guid newBand = new Guid(ClassId);
+                        if (tray.IsDeskBandShown(ref newBand) != 0)
+                        {
+                            // Explorer applies visibility changes asynchronously.
+                            Marshal.ThrowExceptionForHR(tray.ShowDeskBand(ref newBand));
+                            return;
+                        }
+                        Marshal.ThrowExceptionForHR(tray.HideDeskBand(ref oldBand));
+                        return;
+                    }
+
+                    legacy.DeleteSubKey(DeskBandCategoryPath, false);
+                    legacyBandPending = false;
+                    bandRegistrationPending = true;
+                    SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
+                    Marshal.ThrowExceptionForHR(tray.DeskBandRegistrationChanged());
+                    bandRegistrationPending = false;
+                }
+                catch (COMException error)
+                {
+                    // Explorer is busy. Retry when the next reminder refresh runs.
+                    if (error.ErrorCode != RpcCallRejected && error.ErrorCode != RpcRetryLater)
+                        throw;
+                }
+                finally
+                {
+                    if (tray != null)
+                        Marshal.ReleaseComObject(tray);
+                }
+            }
+        }
+
+        private static bool IsBandShown(ITrayDeskBand tray, ref Guid band)
+        {
+            int result = tray.IsDeskBandShown(ref band);
+            Marshal.ThrowExceptionForHR(result);
+            return result == 0;
         }
 
         public bool TakeOpenRequest()
@@ -166,6 +256,19 @@ namespace BirthdayReminder
             public ushort ServicePackMajor, ServicePackMinor, SuiteMask;
             public byte ProductType, Reserved;
         }
+
+        [ComImport, Guid("6D67E846-5B9C-4DB8-9CBC-DDE12F4254F1"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface ITrayDeskBand
+        {
+            [PreserveSig] int ShowDeskBand(ref Guid clsid);
+            [PreserveSig] int HideDeskBand(ref Guid clsid);
+            [PreserveSig] int IsDeskBandShown(ref Guid clsid);
+            [PreserveSig] int DeskBandRegistrationChanged();
+        }
+
+        [DllImport("ole32.dll")]
+        private static extern int CoCreateInstance(ref Guid clsid, IntPtr outer, uint context,
+            ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out ITrayDeskBand tray);
 
         [DllImport("ntdll.dll")]
         private static extern int RtlGetVersion(ref WindowsVersion version);
