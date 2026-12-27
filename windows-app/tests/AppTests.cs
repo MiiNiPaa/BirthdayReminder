@@ -35,6 +35,7 @@ namespace BirthdayReminder
                 CheckPatches(Path.Combine(root, "patches"));
                 CheckSettingsAndRules(Path.Combine(root, "settings"));
                 CheckWindow(Path.Combine(root, "window"), args[0]);
+                CheckStartup(Path.Combine(root, "startup"));
                 CheckCatalogView(Path.Combine(root, "catalog-view"), args[0]);
                 CheckWindowsNotifications(Path.Combine(root, "notifications"), args[0]);
                 CheckTaskbarOptions(Path.Combine(root, "taskbar-options"), args[0]);
@@ -214,6 +215,78 @@ namespace BirthdayReminder
             reloaded.CompactCard = false;
             Require(ReminderRules.PlanDelivery(day.AddHours(11), reloaded, 2) == null, "Manual mode disables automatic reminder");
             Console.WriteLine("PASS: settings, portable mode, leap day and delivery state.");
+        }
+
+        private static void CheckStartup(string root)
+        {
+            var paths = TestPaths(root);
+            var startup = new TestStartup();
+            DateTime clock = new DateTime(2026, 7, 7, 8, 0, 0);
+            JsonFiles.Write(paths.SettingsFile, @"{""language"":""RU-RU""}", false);
+            string initialSettings = JsonFiles.ReadText(paths.SettingsFile);
+            using (var window = new MainWindow(paths, () => clock, startup: startup))
+            {
+                bool closed = false;
+                window.FormClosed += (sender, args) => closed = true;
+                window.StartInTray();
+                Application.DoEvents();
+                Require(!paths.IsPortable && !window.Visible, "Automatic startup leaves the window hidden");
+                window.RestoreMainWindow();
+                Require(window.Visible, "Window can be opened after automatic startup");
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                var options = tabs.TabPages.Cast<TabPage>().Single(page => page.Text == "Настройки");
+                tabs.SelectedTab = options;
+                var box = Descendants(options).OfType<CheckBox>().Single(item => item.Text == "Автоматический запуск");
+                Require(box.Enabled && !box.Checked, "Checkbox reflects absent startup registration");
+                box.Checked = true;
+                Require(startup.Enabled && startup.Changes == 1, "Checkbox enables Windows startup");
+                startup.Enabled = false;
+                tabs.SelectedIndex = 0;
+                tabs.SelectedTab = options;
+                Require(!box.Checked && startup.Changes == 1, "Returning to Settings reflects changes made outside the app");
+                box.Checked = true;
+                box.Checked = false;
+                Require(!startup.Enabled && startup.Changes == 3, "Checkbox disables Windows startup");
+                Require(JsonFiles.ReadText(paths.SettingsFile) == initialSettings, "Startup changes do not write settings.json");
+                window.ExitApplication();
+                Require(closed, "An app started in the notification area can exit");
+            }
+
+            string portableFile = Path.Combine(root, "app", "portable.json");
+            JsonFiles.Write(portableFile, initialSettings, false);
+            paths = TestPaths(root);
+            var portableStartup = new TestStartup { Enabled = true };
+            using (var window = new MainWindow(paths, () => clock, startup: portableStartup))
+            {
+                window.Show();
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                tabs.SelectedTab = tabs.TabPages.Cast<TabPage>().Single(page => page.Text == "Настройки");
+                Require(paths.IsPortable && HasLabel(tabs.SelectedTab, "Автозапуск недоступен в портативной версии")
+                    && !Descendants(tabs.SelectedTab).OfType<CheckBox>().Any(box => box.Text == "Автоматический запуск"),
+                    "Portable settings show the unavailable message in place of the checkbox");
+                Require(portableStartup.Reads == 0 && portableStartup.Changes == 0 && JsonFiles.ReadText(portableFile) == initialSettings,
+                    "Portable launch leaves Windows startup and portable.json untouched");
+                window.ExitApplication();
+            }
+            Console.WriteLine("PASS: automatic startup, direct state refresh, tray startup and portable mode.");
+        }
+
+        private sealed class TestStartup : IStartupRegistration
+        {
+            public bool Enabled;
+            public int Reads, Changes;
+
+            public bool IsEnabled()
+            {
+                Reads++;
+                return Enabled;
+            }
+
+            public void SetEnabled(bool enabled)
+            {
+                Changes++;
+                Enabled = enabled;
+            }
         }
 
         private static void CheckWindow(string root, string fixtures)

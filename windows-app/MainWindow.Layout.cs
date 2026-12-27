@@ -29,6 +29,8 @@ namespace BirthdayReminder
         private readonly DateTimePicker timePicker = new DateTimePicker();
         private readonly Label leapDayLabel = new Label();
         private readonly ComboBox leapDayBox = new ComboBox();
+        private readonly CheckBox startupBox = new CheckBox();
+        private readonly Label startupUnavailable = new Label();
         private readonly Label notificationHeading = new Label();
         private readonly CheckBox compactCardBox = new CheckBox();
         private readonly CheckBox toastBannerBox = new CheckBox();
@@ -138,21 +140,22 @@ namespace BirthdayReminder
         {
             var content = PageGrid(settingsTab, 6);
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 120));
+            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 150));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, TaskbarAvailable ? 211 : 164));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 43));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 37));
             content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             settingsTab.AutoScroll = true;
-            settingsTab.AutoScrollMinSize = new Size(0, TaskbarAvailable ? 480 : 430);
+            settingsTab.AutoScrollMinSize = new Size(0, TaskbarAvailable ? 510 : 460);
             Heading(settingsHeading);
             content.Controls.Add(settingsHeading, 0, 0);
 
-            var preferences = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3 };
+            var preferences = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 4 };
             preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230));
             preferences.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 260));
             for (int row = 0; row < 3; row++)
                 preferences.RowStyles.Add(new RowStyle(SizeType.Absolute, 39));
+            preferences.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             TextLabel(languageLabel);
             TextLabel(timeLabel);
             TextLabel(leapDayLabel);
@@ -193,6 +196,22 @@ namespace BirthdayReminder
             preferences.Controls.Add(timePicker, 1, 1);
             preferences.Controls.Add(leapDayLabel, 0, 2);
             preferences.Controls.Add(leapDayBox, 1, 2);
+            Control startupControl;
+            if (paths.IsPortable)
+            {
+                TextLabel(startupUnavailable);
+                startupUnavailable.ForeColor = Muted;
+                startupControl = startupUnavailable;
+            }
+            else
+            {
+                startupBox.Dock = DockStyle.Fill;
+                startupBox.Enabled = false;
+                startupBox.CheckedChanged += (sender, args) => ChangeStartupOption();
+                startupControl = startupBox;
+            }
+            preferences.Controls.Add(startupControl, 0, 3);
+            preferences.SetColumnSpan(startupControl, 2);
             content.Controls.Add(preferences, 0, 1);
 
             content.Controls.Add(BuildNotificationOptions(), 0, 2);
@@ -274,6 +293,9 @@ namespace BirthdayReminder
             leapDayBox.Items.Clear();
             leapDayBox.Items.AddRange(new object[] { Local("February 28", "28 февраля"),
                 Local("March 1", "1 марта"), Local("Skip the year", "Пропускать год") });
+            startupBox.Text = Local("Automatic startup", "Автоматический запуск");
+            startupUnavailable.Text = Local("Automatic startup is unavailable in the portable version.",
+                "Автозапуск недоступен в портативной версии");
             notificationHeading.Text = Local("Notification methods", "Способы показа");
             compactCardBox.Text = Local("Compact card near the taskbar", "Компактная карточка у панели задач");
             toastBannerBox.Text = Local("Windows notification banner", "Всплывающее системное уведомление");

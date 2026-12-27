@@ -19,6 +19,7 @@ namespace BirthdayReminder
         private readonly ReminderState reminderState;
         private readonly Action<WindowsToast> sendToast;
         private readonly ITaskbarReminder taskbar;
+        private readonly IStartupRegistration startup;
         private readonly TestBirthday testBirthday;
         private readonly List<string> errors = new List<string>();
         private readonly IContainer components = new Container();
@@ -41,16 +42,18 @@ namespace BirthdayReminder
         private bool reminderStateUnavailable;
         private bool exiting;
         private string toastIssue;
+        private string startupIssue;
         private DateTime toastAttemptDay;
         private DateTime nextToastAttemptUtc;
 
         public MainWindow(AppPaths paths, Func<DateTime> now, Action<WindowsToast> sendToast = null,
-            ITaskbarReminder taskbar = null, Func<long> testTimestamp = null)
+            ITaskbarReminder taskbar = null, Func<long> testTimestamp = null, IStartupRegistration startup = null)
         {
             this.paths = paths;
             this.now = now;
             this.sendToast = sendToast;
             this.taskbar = taskbar;
+            this.startup = paths.IsPortable ? null : startup;
             testBirthday = new TestBirthday(testTimestamp);
             try
             {
@@ -97,13 +100,26 @@ namespace BirthdayReminder
             };
             timer = new Timer(components) { Interval = 2000 };
             timer.Tick += (sender, args) => RefreshSchedule();
-            Shown += (sender, args) =>
-            {
-                trayIcon.Visible = true;
-                RefreshSchedule();
-                timer.Start();
-            };
+            Shown += (sender, args) => StartReminders();
+            Activated += (sender, args) => RefreshStartupOnSettingsTab();
+            tabs.SelectedIndexChanged += (sender, args) => RefreshStartupOnSettingsTab();
             ReloadCatalog();
+        }
+
+        internal void StartInTray()
+        {
+            if (!IsHandleCreated)
+                CreateHandle();
+            BeginInvoke(new Action(StartReminders));
+        }
+
+        private void StartReminders()
+        {
+            if (timer.Enabled)
+                return;
+            trayIcon.Visible = true;
+            RefreshSchedule();
+            timer.Start();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -619,6 +635,8 @@ namespace BirthdayReminder
                 issues.Add(Local("Windows notifications — ", "Уведомления Windows — ") + toastIssue);
             if (taskbarIssue != null)
                 issues.Add(Local("Windows 10 taskbar — ", "Панель задач Windows 10 — ") + taskbarIssue);
+            if (startupIssue != null)
+                issues.Add(Local("Automatic startup — ", "Автоматический запуск — ") + startupIssue);
             diagnostics.Text = issues.Count == 0
                 ? Local("No issues.", "Ошибок нет.")
                 : string.Join(Environment.NewLine + Environment.NewLine, issues);

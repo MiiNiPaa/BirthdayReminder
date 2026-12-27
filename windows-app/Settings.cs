@@ -12,12 +12,14 @@ namespace BirthdayReminder
         public readonly string SettingsFile;
         public readonly string DeviceStateFile;
         public readonly CatalogStore Catalogs;
+        public readonly bool IsPortable;
 
         public AppPaths(string programFolder, string roamingFolder, string deviceFolder)
         {
             CatalogFolder = Path.Combine(roamingFolder, "data");
             string portable = Path.Combine(programFolder, "portable.json");
-            SettingsFile = File.Exists(portable) ? portable : Path.Combine(roamingFolder, "settings.json");
+            IsPortable = File.Exists(portable);
+            SettingsFile = IsPortable ? portable : Path.Combine(roamingFolder, "settings.json");
             DeviceStateFile = Path.Combine(deviceFolder, "reminder-state.json");
             Catalogs = new CatalogStore(Path.Combine(programFolder, "data"), CatalogFolder);
         }

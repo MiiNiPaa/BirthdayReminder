@@ -13,27 +13,35 @@ namespace BirthdayReminder
         private static extern bool SetProcessDPIAware();
 
         [STAThread]
-        public static void Main()
+        public static void Main(string[] args)
         {
-            string user = WindowsIdentity.GetCurrent().User.Value;
+            bool fromStartup = Array.IndexOf(args, StartupRegistration.Argument) >= 0;
+            string user;
+            using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
+                user = identity.User.Value;
             bool firstInstance;
             using (var instance = new Mutex(true, @"Local\BirthdayReminder-" + user, out firstInstance))
             {
                 if (!firstInstance)
                 {
-                    MessageBox.Show("Birthday Reminder is already running.", "Birthday Reminder",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    if (!fromStartup)
+                        MessageBox.Show("Birthday Reminder is already running.", "Birthday Reminder",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
+
+                string roaming = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BirthdayReminder");
+                string local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BirthdayReminder");
+                var paths = new AppPaths(AppDomain.CurrentDomain.BaseDirectory, roaming, local);
+                if (fromStartup && paths.IsPortable)
+                    return;
 
                 SetProcessDPIAware();
                 WindowsNotifications.SetProcessIdentity();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 
-                string roaming = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BirthdayReminder");
-                string local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BirthdayReminder");
-                var paths = new AppPaths(AppDomain.CurrentDomain.BaseDirectory, roaming, local);
+                var startup = paths.IsPortable ? null : new StartupRegistration(Application.ExecutablePath, user);
                 MainWindow window = null;
                 NotificationTarget pendingActivation = null;
                 using (var taskbar = new TaskbarReminder(AppDomain.CurrentDomain.BaseDirectory))
@@ -44,14 +52,30 @@ namespace BirthdayReminder
                     else
                         pendingActivation = target;
                 }))
-                using (window = new MainWindow(paths, () => DateTime.Now, notifications.Send, taskbar))
+                using (window = new MainWindow(paths, () => DateTime.Now, notifications.Send, taskbar, startup: startup))
                 {
-                    window.Shown += (sender, args) =>
+                    Action openPending = () =>
                     {
-                        if (pendingActivation != null)
-                            window.OpenNotification(pendingActivation);
+                        NotificationTarget target = pendingActivation;
+                        pendingActivation = null;
+                        if (target != null)
+                            window.OpenNotification(target);
                     };
-                    Application.Run(window);
+                    if (fromStartup)
+                    {
+                        using (var context = new ApplicationContext())
+                        {
+                            window.FormClosed += (sender, eventArgs) => context.ExitThread();
+                            window.StartInTray();
+                            window.BeginInvoke(openPending);
+                            Application.Run(context);
+                        }
+                    }
+                    else
+                    {
+                        window.Shown += (sender, eventArgs) => openPending();
+                        Application.Run(window);
+                    }
                 }
             }
         }
