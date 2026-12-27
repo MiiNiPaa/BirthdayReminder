@@ -13,6 +13,8 @@ internal static class DesktopCheck
     private const string ReminderTitle = "Birthday Reminder Prototype";
     private const uint MouseLeftDown = 0x0002;
     private const uint MouseLeftUp = 0x0004;
+    private const uint RootWindow = 2;
+    private const int Show = 5;
 
     [STAThread]
     private static int Main()
@@ -130,31 +132,40 @@ internal static class DesktopCheck
 
         // A background runner may need an ordinary click to activate its test window.
         // This happens before the prototype is launched or focus loss is measured.
-        report.WriteLine("Direct activation did not focus the test editor. Clicking the editor before starting the test.");
+        report.WriteLine("Direct activation did not focus the test editor. Activating the test window before starting the test.");
+        if (!IsWindowVisible(window.Handle))
+        {
+            ShowWindow(window.Handle, Show);
+        }
         window.TopMost = true;
-        var editorPoint = editor.PointToScreen(new Point(editor.ClientSize.Width / 2, editor.ClientSize.Height / 2));
+        var windowPoint = window.PointToScreen(new Point(window.ClientSize.Width / 2, window.ClientSize.Height / 2));
         Point previousCursor = Cursor.Position;
         try
         {
-            Require(WindowFromPoint(editorPoint) == editor.Handle, "The test editor is covered; a setup click would hit another window.");
-            Cursor.Position = editorPoint;
-            Require(Cursor.Position == editorPoint && WindowFromPoint(editorPoint) == editor.Handle,
-                "The cursor is outside the test editor.");
+            IntPtr hit = WindowFromPoint(windowPoint);
+            IntPtr hitRoot = GetAncestor(hit, RootWindow);
+            report.WriteLine("Setup: window {0}, foreground {1}, bounds {2}, input point {3}, hit {4}, root {5}, visible {6}.",
+                window.Handle, GetForegroundWindow(), BoundsOf(window.Handle), windowPoint, hit, hitRoot, IsWindowVisible(window.Handle));
+            Require(hitRoot == window.Handle, "The test window is not the input target at its center.");
+            Cursor.Position = windowPoint;
+            Require(Cursor.Position == windowPoint && GetAncestor(WindowFromPoint(windowPoint), RootWindow) == window.Handle,
+                "The cursor is outside the test window.");
             SendMouseClick();
-            for (int attempt = 0; attempt < 40 && !EditorHasFocus(window, editor); attempt++)
+            for (int attempt = 0; attempt < 40 && GetForegroundWindow() != window.Handle; attempt++)
             {
                 await Task.Delay(50);
             }
+            editor.Focus();
         }
         finally
         {
             window.TopMost = false;
-            if (Cursor.Position == editorPoint)
+            if (Cursor.Position == windowPoint)
             {
                 Cursor.Position = previousCursor;
             }
         }
-        Require(EditorHasFocus(window, editor), "The checker could not get foreground and keyboard focus after clicking its editor.");
+        Require(EditorHasFocus(window, editor), "The checker could not get foreground and keyboard focus after clicking its window.");
     }
 
     private static bool EditorHasFocus(Form window, TextBox editor)
@@ -273,6 +284,10 @@ internal static class DesktopCheck
     private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     [DllImport("user32.dll")]
     private static extern IntPtr WindowFromPoint(Point point);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll")]
     private static extern uint SendInput(uint count, Input[] inputs, int size);
 }
