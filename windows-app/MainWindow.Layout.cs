@@ -22,16 +22,6 @@ namespace BirthdayReminder
         private readonly Button dismissFromMain = new Button();
         private readonly ListView todayList = new ListView();
         private readonly ListView upcomingList = new ListView();
-        private readonly Button importButton = new Button();
-        private readonly Button reloadButton = new Button();
-        private readonly ComboBox universeBox = new ComboBox();
-        private readonly Label selectionCount = new Label();
-        private readonly Label seriesHeading = new Label();
-        private readonly CheckedListBox seriesBox = new CheckedListBox();
-        private readonly ListView characterList = new ListView();
-        private readonly Label characterHeading = new Label();
-        private readonly TextBox description = new TextBox();
-        private readonly ComboBox overrideBox = new ComboBox();
         private readonly Label settingsHeading = new Label();
         private readonly ComboBox languageBox = new ComboBox();
         private readonly Label languageLabel = new Label();
@@ -127,70 +117,6 @@ namespace BirthdayReminder
             content.Controls.Add(upcomingList, 0, 4);
         }
 
-        private void BuildCatalogLayout()
-        {
-            var content = PageGrid(catalogTab, 4);
-            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 43));
-            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
-            content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 116));
-
-            var toolbar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3 };
-            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            StyleCombo(universeBox);
-            universeBox.SelectedIndexChanged += (sender, args) => SelectUniverse();
-            StyleButton(importButton, true);
-            importButton.Click += (sender, args) => Import();
-            StyleButton(reloadButton, false);
-            reloadButton.Click += (sender, args) => ReloadCatalog();
-            toolbar.Controls.Add(universeBox, 0, 0);
-            toolbar.Controls.Add(reloadButton, 1, 0);
-            toolbar.Controls.Add(importButton, 2, 0);
-            content.Controls.Add(toolbar, 0, 0);
-
-            TextLabel(selectionCount);
-            selectionCount.ForeColor = Muted;
-            content.Controls.Add(selectionCount, 0, 1);
-
-            var selection = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
-            selection.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 27));
-            selection.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 73));
-            var series = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = new Padding(0, 0, 8, 0) };
-            series.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-            series.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            TextLabel(seriesHeading);
-            seriesBox.Dock = DockStyle.Fill;
-            seriesBox.BorderStyle = BorderStyle.FixedSingle;
-            seriesBox.CheckOnClick = true;
-            seriesBox.HorizontalScrollbar = true;
-            seriesBox.IntegralHeight = false;
-            seriesBox.ItemCheck += (sender, args) => ToggleSeries(args);
-            series.Controls.Add(seriesHeading, 0, 0);
-            series.Controls.Add(seriesBox, 0, 1);
-            selection.Controls.Add(series, 0, 0);
-            StyleList(characterList);
-            characterList.SelectedIndexChanged += (sender, args) => SelectCharacter();
-            selection.Controls.Add(characterList, 1, 0);
-            content.Controls.Add(selection, 0, 2);
-
-            var details = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Padding = new Padding(0, 4, 0, 0) };
-            details.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 67));
-            details.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
-            details.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
-            details.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            Heading(characterHeading);
-            StyleCombo(overrideBox);
-            overrideBox.SelectedIndexChanged += (sender, args) => ChangeOverride();
-            ReadOnlyText(description, false);
-            details.Controls.Add(characterHeading, 0, 0);
-            details.Controls.Add(overrideBox, 1, 0);
-            details.Controls.Add(description, 0, 1);
-            details.SetColumnSpan(description, 2);
-            content.Controls.Add(details, 0, 3);
-        }
-
         private void BuildSettingsLayout()
         {
             var content = PageGrid(settingsTab, 6);
@@ -278,15 +204,7 @@ namespace BirthdayReminder
             diagnosticNotice.Text = Local("Diagnostics", "Диагностика");
             dismissFromMain.Text = Local("Dismiss reminder", "Закрыть карточку");
             upcomingHeading.Text = Local("Next 30 days", "Ближайшие 30 дней");
-            importButton.Text = Local("Import JSON", "Импортировать JSON");
-            reloadButton.Text = Local("Reload", "Перечитать");
-            universeBox.AccessibleName = Local("Universe", "Вселенная");
-            seriesHeading.Text = seriesBox.AccessibleName = Local("Series", "Серии");
-            overrideBox.AccessibleName = Local("Character reminder preference", "Режим напоминаний о персонаже");
-            overrideBox.Items.Clear();
-            overrideBox.Items.AddRange(new object[] { Local("Follow series", "По сериям"),
-                Local("Always include", "Всегда включать"), Local("Always exclude", "Всегда исключать") });
-            description.AccessibleName = Local("Character description and series", "Описание и серии персонажа");
+            LocalizeCatalog();
             settingsHeading.Text = Local("Reminders and language", "Напоминания и язык");
             languageLabel.Text = languageBox.AccessibleName = Local("Language", "Язык");
             timeLabel.Text = timePicker.AccessibleName = Local("Reminder time", "Время напоминания");
@@ -299,10 +217,8 @@ namespace BirthdayReminder
             diagnosticsHeading.Text = diagnostics.AccessibleName = Local("Catalog and storage diagnostics", "Диагностика каталога и хранилища");
             todayList.AccessibleName = todayTab.Text;
             upcomingList.AccessibleName = upcomingHeading.Text;
-            characterList.AccessibleName = Local("Characters", "Персонажи");
-            SetColumns(todayList, Local("Character", "Персонаж"), universeBox.AccessibleName, Local("Date", "Дата"));
-            SetColumns(upcomingList, Local("Character", "Персонаж"), universeBox.AccessibleName, Local("Date", "Дата"));
-            SetColumns(characterList, Local("Character", "Персонаж"), Local("Birthday", "День рождения"), Local("Reminders", "Напоминания"));
+            SetColumns(todayList, Local("Character", "Персонаж"), Local("Universe", "Вселенная"), Local("Date", "Дата"));
+            SetColumns(upcomingList, Local("Character", "Персонаж"), Local("Universe", "Вселенная"), Local("Date", "Дата"));
         }
 
         private static TableLayoutPanel PageGrid(TabPage page, int rows)

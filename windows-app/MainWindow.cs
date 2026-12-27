@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -19,7 +18,6 @@ namespace BirthdayReminder
         private readonly Timer timer;
         private Catalog catalog;
         private CultureInfo culture;
-        private Universe universe;
         private DateTime renderedDate;
         private List<BirthdayEvent> today = new List<BirthdayEvent>();
         private DateTime cardDate;
@@ -75,7 +73,6 @@ namespace BirthdayReminder
 
         private void ReloadCatalog()
         {
-            string universeId = universe == null ? null : universe.Id;
             try
             {
                 culture = CultureInfo.GetCultureInfo(settings.Language);
@@ -100,13 +97,7 @@ namespace BirthdayReminder
             leapDayBox.SelectedIndex = settings.LeapDayPolicy == "mar1" ? 1 : settings.LeapDayPolicy == "skip" ? 2 : 0;
             compactCardBox.Checked = settings.CompactCard;
 
-            universeBox.Items.Clear();
-            var ordered = catalog.Universes.OrderBy(item => item.Name, NameComparer()).ToList();
-            foreach (Universe item in ordered)
-                universeBox.Items.Add(new Choice(item.Id, item.Name));
-            universe = ordered.FirstOrDefault(item => item.Id == universeId) ?? ordered.FirstOrDefault();
-            universeBox.SelectedIndex = universe == null ? -1 : ordered.IndexOf(universe);
-            PopulateUniverse();
+            RebuildCatalogTree();
             RefreshToday();
             RefreshDiagnostics();
             refreshing = false;
@@ -167,115 +158,6 @@ namespace BirthdayReminder
                     throw;
                 MessageBox.Show(this, error.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-        }
-
-        private void SelectUniverse()
-        {
-            if (refreshing)
-                return;
-            var choice = universeBox.SelectedItem as Choice;
-            universe = choice == null ? null : catalog.Universes.First(item => item.Id == choice.Id);
-            refreshing = true;
-            PopulateUniverse();
-            refreshing = false;
-        }
-
-        private void PopulateUniverse()
-        {
-            seriesBox.Items.Clear();
-            characterList.Items.Clear();
-            if (universe != null)
-            {
-                foreach (CatalogEntry series in universe.Series.OrderBy(item => item.Name, NameComparer()))
-                {
-                    int total = universe.Characters.Count(character => character.SeriesIds.Contains(series.Id));
-                    seriesBox.Items.Add(new Choice(series.Id, series.Name + " (" + total + ")"),
-                        settings.EnabledSeries(universe.Id).Contains(series.Id));
-                }
-                foreach (Character character in universe.Characters.OrderBy(item => item.Name, NameComparer()))
-                {
-                    var row = new ListViewItem(character.Name) { Tag = character };
-                    row.SubItems.Add(FormatBirthday(character.Birthday));
-                    row.SubItems.Add("");
-                    characterList.Items.Add(row);
-                }
-            }
-            UpdateReasons();
-            SelectCharacter();
-        }
-
-        private void ToggleSeries(ItemCheckEventArgs args)
-        {
-            if (refreshing || universe == null)
-                return;
-            var series = (Choice)seriesBox.Items[args.Index];
-            settings.SetSeries(universe.Id, series.Id, args.NewValue == CheckState.Checked);
-            SaveSettings();
-            UpdateReasons();
-            RefreshToday();
-            RefreshSchedule();
-        }
-
-        private void SelectCharacter()
-        {
-            Character selected = SelectedCharacter();
-            bool wasRefreshing = refreshing;
-            refreshing = true;
-            overrideBox.Enabled = selected != null;
-            overrideBox.SelectedIndex = -1;
-            if (selected == null)
-            {
-                characterHeading.Text = Local("Select a character for details.", "Выберите персонажа для просмотра карточки.");
-                description.Text = "";
-            }
-            else
-            {
-                characterHeading.Text = selected.Name + "  ·  " + FormatBirthday(selected.Birthday);
-                string appearances = string.Join(", ", universe.Series
-                    .Where(series => selected.SeriesIds.Contains(series.Id)).Select(series => series.Name));
-                description.Text = string.Join(Environment.NewLine, new[]
-                {
-                    selected.Description,
-                    appearances
-                }.Where(line => !string.IsNullOrWhiteSpace(line)));
-                string choice = settings.CharacterOverride(universe.Id, selected.Id);
-                overrideBox.SelectedIndex = choice == "include" ? 1 : choice == "exclude" ? 2 : 0;
-            }
-            refreshing = wasRefreshing;
-        }
-
-        private void ChangeOverride()
-        {
-            Character selected = SelectedCharacter();
-            if (refreshing || selected == null || overrideBox.SelectedIndex < 0)
-                return;
-            string mode = overrideBox.SelectedIndex == 1 ? "include" : overrideBox.SelectedIndex == 2 ? "exclude" : null;
-            settings.SetCharacterOverride(universe.Id, selected.Id, mode);
-            SaveSettings();
-            UpdateReasons();
-            RefreshToday();
-            RefreshSchedule();
-        }
-
-        private Character SelectedCharacter()
-        {
-            return characterList.SelectedItems.Count == 1 ? (Character)characterList.SelectedItems[0].Tag : null;
-        }
-
-        private void UpdateReasons()
-        {
-            int selected = 0;
-            foreach (ListViewItem row in characterList.Items)
-            {
-                Character character = (Character)row.Tag;
-                SelectionReason reason = ReminderRules.Reason(universe, character, settings);
-                if (ReminderRules.IsSelected(reason))
-                    selected++;
-                row.SubItems[2].Text = FormatReason(reason, character);
-            }
-            selectionCount.Text = universe == null
-                ? Local("Import a catalog to see its series and characters.", "Импортируйте каталог, чтобы увидеть серии и персонажей.")
-                : Local("Included in reminders: ", "В напоминаниях: ") + selected + " / " + universe.Characters.Count;
         }
 
         private void RefreshToday(DateTime? date = null)

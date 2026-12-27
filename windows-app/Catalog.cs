@@ -25,6 +25,8 @@ namespace BirthdayReminder
     {
         public Birthday Birthday;
         public List<string> SeriesIds;
+        public string[] SearchNames;
+        public string BirthdaySource;
     }
 
     internal sealed class Birthday
@@ -122,9 +124,7 @@ namespace BirthdayReminder
                 if (!entry.Value.TryGetValue("EN-US", out baseVersion))
                     continue;
 
-                MergedUniverse translation;
-                entry.Value.TryGetValue(language, out translation);
-                Universe universe = BuildUniverse(entry.Key, baseVersion, translation, catalog.Issues);
+                Universe universe = BuildUniverse(entry.Key, baseVersion, entry.Value, language, catalog.Issues);
                 if (universe != null)
                 {
                     catalog.Universes.Add(universe);
@@ -284,7 +284,8 @@ namespace BirthdayReminder
             return true;
         }
 
-        private static Universe BuildUniverse(string id, MergedUniverse source, MergedUniverse translation, List<string> issues)
+        private static Universe BuildUniverse(string id, MergedUniverse source, Dictionary<string, MergedUniverse> versions,
+            string language, List<string> issues)
         {
             string color = JsonFiles.Text(source.Fields, "backgroundColor");
             int rgb;
@@ -295,6 +296,8 @@ namespace BirthdayReminder
                 return null;
             }
 
+            MergedUniverse translation;
+            versions.TryGetValue(language, out translation);
             var universe = new Universe { Color = rgb };
             FillEntry(universe, id, source.Fields, translation == null ? null : translation.Fields);
             foreach (var series in source.Series)
@@ -314,7 +317,11 @@ namespace BirthdayReminder
                 var entry = new Character
                 {
                     Birthday = ReadBirthday(character.Value, source.Location, character.Key, issues),
-                    SeriesIds = new List<string>()
+                    SeriesIds = new List<string>(),
+                    BirthdaySource = JsonFiles.Text(character.Value, "birthdaySource"),
+                    SearchNames = versions.Values
+                        .Select(version => JsonFiles.Text(Record(version.Characters, character.Key), "name"))
+                        .Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.Ordinal).ToArray()
                 };
                 FillEntry(entry, character.Key, character.Value, Record(translation == null ? null : translation.Characters, character.Key));
                 foreach (object value in JsonFiles.Array(character.Value, "seriesIds") ?? new List<object>())
@@ -399,7 +406,7 @@ namespace BirthdayReminder
                 CopyFields(Fields, version.Fields, structure ? new[] { "name", "description", "backgroundColor" } : new[] { "name", "description" });
                 MergeRecords(Series, JsonFiles.Array(version.Fields, "series"), new[] { "name", "description" });
                 MergeRecords(Characters, JsonFiles.Array(version.Fields, "characters"),
-                    structure ? new[] { "name", "description", "birthday", "seriesIds" } : new[] { "name", "description" });
+                    structure ? new[] { "name", "description", "birthday", "birthdaySource", "seriesIds" } : new[] { "name", "description" });
             }
 
             private static void MergeRecords(Dictionary<string, Dictionary<string, object>> entries, List<object> updates, string[] keys)

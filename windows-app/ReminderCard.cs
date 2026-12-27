@@ -72,7 +72,7 @@ namespace BirthdayReminder
 
             foreach (BirthdayEvent birthday in events.Take(3))
             {
-                var color = Color.FromArgb(unchecked((int)0xff000000) | birthday.Universe.Color);
+                Color color = UniverseColors.Background(birthday.Universe);
                 var name = new Label
                 {
                     Text = birthday.Character.Name,
@@ -84,7 +84,7 @@ namespace BirthdayReminder
                     Margin = new Padding(0, 0, 0, 2),
                     TextAlign = ContentAlignment.MiddleLeft,
                     BackColor = color,
-                    ForeColor = TextColor(color)
+                    ForeColor = UniverseColors.TextOn(color)
                 };
                 AddRow(name, 40);
             }
@@ -158,19 +158,6 @@ namespace BirthdayReminder
         {
             using (Graphics graphics = CreateGraphics())
                 return (int)Math.Round(value * graphics.DpiX / 96f);
-        }
-
-        private static Color TextColor(Color background)
-        {
-            double luminance = 0.2126 * LinearChannel(background.R)
-                + 0.7152 * LinearChannel(background.G) + 0.0722 * LinearChannel(background.B);
-            return luminance > 0.179 ? Color.Black : Color.White;
-        }
-
-        private static double LinearChannel(byte channel)
-        {
-            double srgb = channel / 255.0;
-            return srgb <= 0.04045 ? srgb / 12.92 : Math.Pow((srgb + 0.055) / 1.055, 2.4);
         }
 
         private sealed class CardButton : Button

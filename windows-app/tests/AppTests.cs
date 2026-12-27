@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace BirthdayReminder
@@ -28,6 +29,7 @@ namespace BirthdayReminder
                 CheckPatches(Path.Combine(root, "patches"));
                 CheckSettingsAndRules(Path.Combine(root, "settings"));
                 CheckWindow(Path.Combine(root, "window"), args[0]);
+                CheckCatalogView(Path.Combine(root, "catalog-view"), args[0]);
                 return 0;
             }
             catch (Exception error)
@@ -129,6 +131,8 @@ namespace BirthdayReminder
             Require(universe.Name == "World" && universe.Characters.Count == 2, "Conflict excluded while patch adds entries");
             Character character = universe.Characters.Single(item => item.Id == "c");
             Require(character.Name == "Перевод" && character.Description == "EN description", "Localized field fallback");
+            Require(character.SearchNames.OrderBy(name => name, StringComparer.Ordinal).SequenceEqual(new[] { "Base", "Перевод" }),
+                "Search names come from the merged language versions");
             Require(character.Birthday.Day == 29 && !character.Birthday.Year.HasValue && character.SeriesIds.SequenceEqual(new[] { "s" }),
                 "Replace full birthday, ignore translated structure, skip unknown association");
             Require(catalog.Issues.Any(issue => issue.Contains("duplicate timestamp") && issue.Contains("[2]"))
@@ -251,6 +255,114 @@ namespace BirthdayReminder
                     yield return descendant;
             }
         }
+
+        private static void CheckCatalogView(string root, string fixtures)
+        {
+            var paths = TestPaths(root);
+            ImportLuckyStar(paths, fixtures);
+            JsonFiles.Write(Path.Combine(paths.CatalogFolder, "third-language.json"), @"{
+                ""universeId"":""lucky-star"",""language"":""JA-JP"",""timestamp"":""2026-07-01T00:00:00Z"",
+                ""characters"":[{""id"":""konata-izumi"",""name"":""泉こなた""}]
+            }", false);
+            JsonFiles.Write(Path.Combine(paths.CatalogFolder, "other.json"), @"{
+                ""universeId"":""other"",""language"":""EN-US"",""timestamp"":""2026-07-01T00:00:00Z"",
+                ""name"":""Other World"",""backgroundColor"":""#FFDDB5"",
+                ""characters"":[{""id"":""walker"",""name"":""Walker""}]
+            }", false);
+
+            using (var window = new MainWindow(paths, () => new DateTime(2026, 7, 7, 8, 59, 0)))
+            {
+                window.Show();
+                Application.DoEvents();
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                tabs.SelectedTab = tabs.TabPages.Cast<TabPage>().Single(page => page.Text == "Catalog");
+                Application.DoEvents();
+                var controls = Descendants(tabs.SelectedTab).ToArray();
+                var tree = controls.OfType<CatalogTree>().Single();
+                var search = controls.OfType<TextBox>().Single();
+                var mode = controls.OfType<ComboBox>().Single();
+                var luckyStar = tree.Rows.Single(node => node.Key.Equals(Tuple.Create<string, string, string>("lucky-star", null, null)));
+                var other = tree.Rows.Single(node => node.Key.Equals(Tuple.Create<string, string, string>("other", null, null)));
+                Require(tree.Nodes.Count == 2 && !luckyStar.IsExpanded && !other.IsExpanded, "Each universe starts as a collapsed root");
+                Require(other.Nodes.Count == 1 && ((CatalogTreeNode)other.Nodes[0]).Character.Id == "walker", "Unlinked characters remain accessible");
+                Require(search.PointToScreen(Point.Empty).Y < tree.PointToScreen(Point.Empty).Y, "Search sits above the tree");
+                using (var bitmap = new Bitmap(tree.ClientSize.Width, tree.ClientSize.Height))
+                {
+                    tree.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
+                    int x = bitmap.Width - 20;
+                    Require(bitmap.GetPixel(x, luckyStar.Bounds.Top + luckyStar.Bounds.Height / 2).ToArgb() == UniverseColors.Background(luckyStar.Universe).ToArgb()
+                        && bitmap.GetPixel(x, other.Bounds.Top + other.Bounds.Height / 2).ToArgb() == UniverseColors.Background(other.Universe).ToArgb(),
+                        "Universe rows use their own full-width colors");
+                }
+
+                ClickTreeLane(tree, luckyStar, 0);
+                var manga = tree.Rows.Single(node => node.IsSeries && node.Series.Id == "manga");
+                var anime = tree.Rows.Single(node => node.IsSeries && node.Series.Id == "tv-anime");
+                Require(luckyStar.IsExpanded && manga.Nodes.Count == 31 && anime.Nodes.Count == 35, "Expand a universe into its series");
+                Require(!manga.IsExpanded && !manga.SeriesChecked, "Series starts collapsed and unchecked");
+                Require(KonataRows(tree).All(row => row.Mark == ""), "No mark without a reminder");
+                ClickTreeLane(tree, manga, 1);
+                Require(manga.SeriesChecked && !manga.IsExpanded && KonataRows(tree).All(row => row.Mark == "✓"),
+                    "Checking a series leaves it collapsed and updates duplicate reminders");
+                ClickTreeLane(tree, manga, 0);
+                anime.Expand();
+                Require(manga.IsExpanded && anime.IsExpanded && !anime.SeriesChecked, "Expand independently of the checkbox");
+
+                CatalogTreeNode mangaKonata = KonataRows(tree).Single(row => row.Parent == manga);
+                mangaKonata.EnsureVisible();
+                ClickTree(tree, tree.ClientSize.Width - 25, mangaKonata.Bounds.Top + mangaKonata.Bounds.Height / 2);
+                Application.DoEvents();
+                var heading = controls.OfType<Label>().Single(label => label.Visible && label.Text == "Konata Izumi");
+                Require(tree.SelectedNode == mangaKonata && heading.PointToScreen(Point.Empty).X > tree.PointToScreen(Point.Empty).X
+                    && mode.PointToScreen(Point.Empty).X > heading.PointToScreen(Point.Empty).X, "Click opens the card with mode on the right");
+                Require(controls.OfType<LinkLabel>().Single().Visible
+                    && controls.OfType<Label>().Any(label => label.Visible && label.Text == "28 May")
+                    && controls.OfType<Label>().Any(label => label.Visible && label.Text.Contains("Original manga") && label.Text.Contains("TV anime")),
+                    "Card displays birthday, both series and source");
+
+                mode.SelectedIndex = 2;
+                Require(KonataRows(tree).All(row => row.Mark == "×"), "Manual exclusion affects both occurrences");
+                mode.SelectedIndex = 1;
+                Require(KonataRows(tree).All(row => row.Mark == "✓✓"), "Manual inclusion affects both occurrences");
+                mode.SelectedIndex = 0;
+                Require(KonataRows(tree).All(row => row.Mark == "✓"), "Return to series selection");
+
+                foreach (string query in new[] { "кОНАТА", "泉こなた", "Konata Идзуми" })
+                {
+                    search.Text = query;
+                    Require(tree.Nodes.Count == 1 && tree.Rows.Where(row => row.Character != null).SequenceEqual(KonataRows(tree))
+                        && KonataRows(tree).Count() == 2 && KonataRows(tree).All(row => row.Text == "Konata Izumi" && row.Parent.IsExpanded),
+                        "Search all loaded languages and preserve both localized-display appearances: " + query);
+                }
+                search.Text = "zz-no-characters";
+                Require(tree.Nodes.Count == 0 && controls.OfType<Label>().Any(label => label.Visible && label.Text == "No matching characters."),
+                    "Empty search result is clear");
+                search.Clear();
+                Require(tree.Nodes.Count == 2 && tree.Rows.Where(row => row.IsSeries).All(row => row.IsExpanded)
+                    && ((CatalogTreeNode)tree.SelectedNode).Character.Id == "konata-izumi", "Clear search restores expanded branches and selection");
+                window.Close();
+            }
+            Console.WriteLine("PASS: catalog tree, independent controls, character card and multilingual search.");
+        }
+
+        private static IEnumerable<CatalogTreeNode> KonataRows(CatalogTree tree)
+        {
+            return tree.Rows.Where(row => row.Character != null && row.Character.Id == "konata-izumi");
+        }
+
+        private static void ClickTreeLane(CatalogTree tree, CatalogTreeNode row, int lane)
+        {
+            int width = Math.Max(19, tree.ItemHeight - 4);
+            ClickTree(tree, 9 + row.Level * tree.Indent + lane * width + width / 2, row.Bounds.Top + row.Bounds.Height / 2);
+        }
+
+        private static void ClickTree(CatalogTree tree, int x, int y)
+        {
+            SendMessage(tree.Handle, 0x0201, new IntPtr(1), new IntPtr((y << 16) | x));
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
 
         private static List<BirthdayEvent> On(Catalog catalog, AppSettings settings, DateTime day)
         {
