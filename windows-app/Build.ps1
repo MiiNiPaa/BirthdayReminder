@@ -1,4 +1,4 @@
-param([switch]$Test, [switch]$DesktopCheck)
+param([switch]$Test, [switch]$DesktopCheck, [switch]$NotificationCheck)
 
 $ErrorActionPreference = 'Stop'
 
@@ -31,7 +31,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Application compilation failed with exit code $LASTEXITCODE."
 }
 
-if ($Test -or $DesktopCheck) {
+if ($Test -or $DesktopCheck -or $NotificationCheck) {
     $testExecutable = Join-Path $outputDirectory 'BirthdayReminder.Tests.exe'
     $testSources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'tests') -Filter '*.cs' -File | ForEach-Object FullName)
     & $compiler /nologo /codepage:65001 /target:exe /main:BirthdayReminder.AppTests "/out:$testExecutable" @iconOptions @references @sources @testSources
@@ -43,6 +43,9 @@ if ($Test -or $DesktopCheck) {
     if ($DesktopCheck) {
         & (Join-Path $repository 'windows-prototype\Test-InteractiveDesktop.ps1')
         & $testExecutable (Join-Path $repository 'data') --desktop
+    }
+    elseif ($NotificationCheck) {
+        & $testExecutable --notification
     }
     else {
         & $testExecutable (Join-Path $repository 'data')

@@ -2,6 +2,11 @@ name: Windows 11 ARM desktop check
 
 on:
   workflow_dispatch:
+    inputs:
+      notifications_only:
+        description: "Verify the application and native notification history without the desktop focus test"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,7 +29,19 @@ jobs:
         run: |
           & .\windows-app\Build.ps1 -Test
 
+      - name: Verify quiet notification and activation on Windows 11 ARM
+        if: ${{ inputs.notifications_only }}
+        run: |
+          $os = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+          if ($os.InstallationType -ne 'Client' -or [int]$os.CurrentBuildNumber -lt 22000 -or
+              [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'Arm64') {
+            throw 'Expected a Windows 11 ARM64 client.'
+          }
+          & .\windows-app\Build.ps1 -NotificationCheck
+          'Quiet toast found in Windows 11 ARM notification history. The activation callback received the date.' >> $env:GITHUB_STEP_SUMMARY
+
       - name: Check Windows 11 ARM and the interactive desktop
+        if: ${{ !inputs.notifications_only }}
         run: |
           $report = 'windows-11-arm-environment.log'
           $os = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
@@ -45,11 +62,13 @@ jobs:
           }
 
       - name: Build the prototype and desktop checker
+        if: ${{ !inputs.notifications_only }}
         run: |
           & .\windows-prototype\Build.ps1
           & .\windows-prototype\Build.ps1 -DesktopCheck
 
       - name: Verify position, working area, and focus
+        if: ${{ !inputs.notifications_only }}
         run: |
           $checker = (Resolve-Path -LiteralPath '.\windows-prototype\bin\BirthdayReminder.DesktopCheck.exe').Path
           $process = [System.Diagnostics.Process]::Start($checker)
@@ -68,7 +87,7 @@ jobs:
           'Passed on Windows 11 ARM. The card stayed by the taskbar for 15 seconds. The working area and focus survived show and close.' >> $env:GITHUB_STEP_SUMMARY
 
       - name: Upload diagnostic reports
-        if: ${{ always() }}
+        if: ${{ always() && !inputs.notifications_only }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: windows-11-arm-desktop-reports

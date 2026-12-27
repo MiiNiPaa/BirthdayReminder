@@ -52,22 +52,32 @@ namespace BirthdayReminder
     {
         internal const string AppId = "MiiNiPaa.BirthdayReminder";
         private static readonly Guid ClassId = new Guid("7d38fd3e-1b5e-46e2-8666-c03d3f592928");
+        private readonly string appId;
+        private readonly Guid classId;
+        private readonly string displayName;
         private readonly ToastClassFactory factory;
         private readonly int activationResult;
         private readonly uint cookie;
         private ToastNotifier notifier;
 
         public WindowsNotifications(Action<DateTime> activate)
+            : this(AppId, ClassId, "Birthday Reminder", activate)
         {
-            Application.OleRequired();
-            factory = new ToastClassFactory(activate);
-            Guid id = ClassId;
-            activationResult = CoRegisterClassObject(ref id, factory, 4, 1, out cookie);
         }
 
-        public static void SetProcessIdentity()
+        internal WindowsNotifications(string appId, Guid classId, string displayName, Action<DateTime> activate)
         {
-            SetCurrentProcessExplicitAppUserModelID(AppId);
+            this.appId = appId;
+            this.classId = classId;
+            this.displayName = displayName;
+            Application.OleRequired();
+            factory = new ToastClassFactory(appId, activate);
+            activationResult = CoRegisterClassObject(ref classId, factory, 4, 1, out cookie);
+        }
+
+        public static void SetProcessIdentity(string appId = AppId)
+        {
+            SetCurrentProcessExplicitAppUserModelID(appId);
         }
 
         public void Send(WindowsToast request)
@@ -76,7 +86,7 @@ namespace BirthdayReminder
             if (notifier == null)
             {
                 RegisterInstallation();
-                notifier = ToastNotificationManager.CreateToastNotifier(AppId);
+                notifier = ToastNotificationManager.CreateToastNotifier(appId);
             }
             NotificationSetting setting;
             try
@@ -95,27 +105,27 @@ namespace BirthdayReminder
             notifier.Show(request.CreateNotification());
         }
 
-        private static void RegisterInstallation()
+        private void RegisterInstallation()
         {
             string executable = Application.ExecutablePath;
-            using (RegistryKey server = Registry.CurrentUser.CreateSubKey(@"Software\Classes\CLSID\" + ClassId.ToString("B") + @"\LocalServer32"))
+            using (RegistryKey server = Registry.CurrentUser.CreateSubKey(@"Software\Classes\CLSID\" + classId.ToString("B") + @"\LocalServer32"))
             {
                 server.SetValue("", "\"" + executable + "\"");
             }
             // Register the unpackaged identity before the first notification, without waiting for Start menu indexing.
-            using (RegistryKey identity = Registry.CurrentUser.CreateSubKey(@"Software\Classes\AppUserModelId\" + AppId))
+            using (RegistryKey identity = Registry.CurrentUser.CreateSubKey(@"Software\Classes\AppUserModelId\" + appId))
             {
-                identity.SetValue("DisplayName", "Birthday Reminder");
-                identity.SetValue("CustomActivator", ClassId.ToString("B"));
+                identity.SetValue("DisplayName", displayName);
+                identity.SetValue("CustomActivator", classId.ToString("B"));
             }
 
             // The shell uses this shortcut to associate the app ID with an activator and keep toasts in history.
             string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
             if (string.IsNullOrEmpty(programs))
                 throw new InvalidOperationException("The user's Start menu directory is unavailable.");
-            string folder = Path.Combine(programs, "Birthday Reminder");
+            string folder = Path.Combine(programs, displayName);
             Directory.CreateDirectory(folder);
-            ToastShortcut.Save(Path.Combine(folder, "Birthday Reminder.lnk"), executable, AppId, ClassId);
+            ToastShortcut.Save(Path.Combine(folder, displayName + ".lnk"), executable, appId, classId);
         }
 
         public void Dispose()
@@ -145,16 +155,21 @@ namespace BirthdayReminder
     [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
     public sealed class ToastClassFactory : IToastClassFactory
     {
+        private readonly string appId;
         private readonly Action<DateTime> activate;
 
-        internal ToastClassFactory(Action<DateTime> activate) { this.activate = activate; }
+        internal ToastClassFactory(string appId, Action<DateTime> activate)
+        {
+            this.appId = appId;
+            this.activate = activate;
+        }
 
         public int CreateInstance(IntPtr outer, ref Guid interfaceId, out IntPtr instance)
         {
             instance = IntPtr.Zero;
             if (outer != IntPtr.Zero)
                 return unchecked((int)0x80040110); // CLASS_E_NOAGGREGATION
-            IntPtr unknown = Marshal.GetIUnknownForObject(new ToastActivation(activate));
+            IntPtr unknown = Marshal.GetIUnknownForObject(new ToastActivation(appId, activate));
             try { return Marshal.QueryInterface(unknown, ref interfaceId, out instance); }
             finally { Marshal.Release(unknown); }
         }
@@ -173,14 +188,19 @@ namespace BirthdayReminder
     [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
     public sealed class ToastActivation : IToastActivation
     {
+        private readonly string appId;
         private readonly Action<DateTime> activate;
 
-        internal ToastActivation(Action<DateTime> activate) { this.activate = activate; }
+        internal ToastActivation(string appId, Action<DateTime> activate)
+        {
+            this.appId = appId;
+            this.activate = activate;
+        }
 
         public int Activate(string appId, string arguments, IntPtr input, uint inputCount)
         {
             DateTime day;
-            if (string.Equals(appId, WindowsNotifications.AppId, StringComparison.OrdinalIgnoreCase)
+            if (string.Equals(appId, this.appId, StringComparison.OrdinalIgnoreCase)
                 && DateTime.TryParseExact(arguments, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day))
                 activate(day);
             return 0;

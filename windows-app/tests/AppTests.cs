@@ -18,6 +18,11 @@ namespace BirthdayReminder
             try
             {
                 Directory.CreateDirectory(root);
+                if (args.Contains("--notification"))
+                {
+                    CheckNativeNotifications.Run();
+                    return 0;
+                }
                 if (args.Contains("--desktop"))
                 {
                     var paths = TestPaths(root);
