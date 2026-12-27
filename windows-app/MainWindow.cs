@@ -19,6 +19,8 @@ namespace BirthdayReminder
         private readonly List<string> errors = new List<string>();
         private readonly IContainer components = new Container();
         private readonly Timer timer;
+        private readonly Icon windowIcon;
+        private readonly Icon trayImage;
         private readonly NotifyIcon trayIcon;
         private readonly ToolStripMenuItem trayOpen;
         private readonly ToolStripMenuItem trayExit;
@@ -61,13 +63,20 @@ namespace BirthdayReminder
             }
 
             BuildLayout();
+            using (Stream artwork = typeof(MainWindow).Assembly.GetManifestResourceStream("BirthdayReminder.AppIcon.ico"))
+            {
+                windowIcon = new Icon(artwork, SystemInformation.IconSize);
+                artwork.Position = 0;
+                trayImage = new Icon(artwork, SystemInformation.SmallIconSize);
+            }
+            Icon = windowIcon;
             trayOpen = new ToolStripMenuItem();
             trayOpen.Click += (sender, args) => RestoreMainWindow();
             trayExit = new ToolStripMenuItem();
             trayExit.Click += (sender, args) => ExitApplication();
             var trayMenu = new ContextMenuStrip(components);
             trayMenu.Items.AddRange(new ToolStripItem[] { trayOpen, new ToolStripSeparator(), trayExit });
-            trayIcon = new NotifyIcon(components) { Icon = SystemIcons.Application, Text = Text, ContextMenuStrip = trayMenu };
+            trayIcon = new NotifyIcon(components) { Icon = trayImage, Text = Text, ContextMenuStrip = trayMenu };
             trayIcon.MouseClick += (sender, args) =>
             {
                 if (args.Button == MouseButtons.Left)
@@ -112,6 +121,13 @@ namespace BirthdayReminder
                     card.Dispose();
             }
             base.Dispose(disposing);
+            if (disposing)
+            {
+                if (trayImage != null)
+                    trayImage.Dispose();
+                if (windowIcon != null)
+                    windowIcon.Dispose();
+            }
         }
 
         internal void RestoreMainWindow()

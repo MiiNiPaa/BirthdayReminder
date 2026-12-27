@@ -8,6 +8,8 @@ if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
 }
 
 $outputDirectory = Join-Path $PSScriptRoot 'bin'
+$iconPath = Join-Path $PSScriptRoot 'assets\BirthdayReminder.ico'
+$iconOptions = @("/win32icon:$iconPath", "/resource:$iconPath,BirthdayReminder.AppIcon.ico")
 $sources = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' -File | ForEach-Object FullName)
 $references = @(
     '/reference:System.Drawing.dll'
@@ -17,7 +19,7 @@ $references = @(
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 
 $executable = Join-Path $outputDirectory 'BirthdayReminder.exe'
-& $compiler /nologo /codepage:65001 /target:winexe /main:BirthdayReminder.Program "/out:$executable" @references @sources
+& $compiler /nologo /codepage:65001 /target:winexe /main:BirthdayReminder.Program "/out:$executable" @iconOptions @references @sources
 if ($LASTEXITCODE -ne 0) {
     throw "Application compilation failed with exit code $LASTEXITCODE."
 }
@@ -25,7 +27,7 @@ if ($LASTEXITCODE -ne 0) {
 if ($Test -or $DesktopCheck) {
     $testExecutable = Join-Path $outputDirectory 'BirthdayReminder.Tests.exe'
     $testSources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'tests') -Filter '*.cs' -File | ForEach-Object FullName)
-    & $compiler /nologo /codepage:65001 /target:exe /main:BirthdayReminder.AppTests "/out:$testExecutable" @references @sources @testSources
+    & $compiler /nologo /codepage:65001 /target:exe /main:BirthdayReminder.AppTests "/out:$testExecutable" @iconOptions @references @sources @testSources
     if ($LASTEXITCODE -ne 0) {
         throw "Test compilation failed with exit code $LASTEXITCODE."
     }
