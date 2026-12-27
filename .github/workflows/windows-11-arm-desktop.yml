@@ -1,0 +1,75 @@
+name: Windows 11 ARM desktop check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop-check:
+    if: ${{ github.event.repository.private }}
+    runs-on: windows-11-arm
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Windows 11 ARM and the interactive desktop
+        run: |
+          $report = 'windows-11-arm-environment.log'
+          $os = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+          $architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+          "Windows build $($os.CurrentBuildNumber) ($($os.InstallationType)), architecture $architecture" |
+            Tee-Object -FilePath $report
+
+          try {
+            if ($os.InstallationType -ne 'Client' -or [int]$os.CurrentBuildNumber -lt 22000 -or $architecture -ne 'Arm64') {
+              throw 'Expected a Windows 11 ARM64 client.'
+            }
+            & .\windows-prototype\Test-InteractiveDesktop.ps1 | Tee-Object -FilePath $report -Append
+          }
+          catch {
+            "BLOCKED: $($_.Exception.Message)" | Tee-Object -FilePath $report -Append
+            'The desktop test did not run. See the environment report.' >> $env:GITHUB_STEP_SUMMARY
+            throw
+          }
+
+      - name: Build the prototype and desktop checker
+        run: |
+          & .\windows-prototype\Build.ps1
+          & .\windows-prototype\Build.ps1 -DesktopCheck
+
+      - name: Verify position, working area, and focus
+        run: |
+          $checker = (Resolve-Path -LiteralPath '.\windows-prototype\bin\BirthdayReminder.DesktopCheck.exe').Path
+          $process = [System.Diagnostics.Process]::Start($checker)
+          $process.WaitForExit()
+
+          $report = '.\windows-prototype\bin\BirthdayReminder.DesktopCheck.log'
+          if (-not (Test-Path -LiteralPath $report -PathType Leaf)) {
+            throw "The desktop checker exited with code $($process.ExitCode) without a report."
+          }
+          $result = @(Get-Content -LiteralPath $report)
+          $result | Write-Output
+          if ($process.ExitCode -ne 0 -or $result.Count -eq 0 -or $result[-1] -ne 'PASS') {
+            'The desktop check failed. See the checker report.' >> $env:GITHUB_STEP_SUMMARY
+            throw "The desktop check did not pass (exit code $($process.ExitCode))."
+          }
+          'Passed on Windows 11 ARM. The card stayed by the taskbar for 15 seconds. The working area and focus survived show and close.' >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload diagnostic reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: windows-11-arm-desktop-reports
+          path: |
+            windows-11-arm-environment.log
+            windows-prototype/bin/BirthdayReminder.DesktopCheck.log
+          if-no-files-found: warn
+          retention-days: 7
