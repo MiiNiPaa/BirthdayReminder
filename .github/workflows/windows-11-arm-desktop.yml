@@ -20,6 +20,10 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Build and test the Windows application
+        run: |
+          & .\windows-app\Build.ps1 -Test
+
       - name: Check Windows 11 ARM and the interactive desktop
         run: |
           $report = 'windows-11-arm-environment.log'

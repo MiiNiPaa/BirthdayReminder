@@ -1,0 +1,282 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace BirthdayReminder
+{
+    internal static class AppTests
+    {
+        [STAThread]
+        public static int Main(string[] args)
+        {
+            string root = Path.Combine(Path.GetTempPath(), "BirthdayReminder-tests-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(root);
+                if (args.Contains("--desktop"))
+                {
+                    var paths = TestPaths(root);
+                    ImportLuckyStar(paths, args[0]);
+                    CheckDesktop.Run(paths);
+                    return 0;
+                }
+                CheckJson();
+                CheckLuckyStar(Path.Combine(root, "lucky-star"), args[0]);
+                CheckPatches(Path.Combine(root, "patches"));
+                CheckSettingsAndRules(Path.Combine(root, "settings"));
+                CheckWindow(Path.Combine(root, "window"), args[0]);
+                return 0;
+            }
+            catch (Exception error)
+            {
+                Console.Error.WriteLine(error);
+                return 1;
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                    Directory.Delete(root, true);
+            }
+        }
+
+        private static void CheckJson()
+        {
+            var example = (Dictionary<string, object>)JsonFiles.Parse(
+                "{\"with space\":{},\"x:y\":[],\"words\":\"Счастливая звезда\",\"month\":2}");
+            Require(JsonFiles.Object(example, "with space").Count == 0, "JSON object key with a space");
+            Require(JsonFiles.Array(example, "x:y").Count == 0, "JSON array and colon in key");
+            Require(JsonFiles.Text(example, "words") == "Счастливая звезда" && JsonFiles.Integer(example, "month") == 2,
+                "JSON Unicode and numeric fields");
+            foreach (string invalid in new[] { "", "{} {}", "{unquoted:1}", "{'key':1}", "{\"key\":1,}", "[{},]", "{\"key\":01}" })
+            {
+                bool rejected = false;
+                try { JsonFiles.Parse(invalid); }
+                catch (FormatException) { rejected = true; }
+                Require(rejected, "Rejected malformed JSON: " + invalid);
+            }
+            Console.WriteLine("PASS: JSON syntax and UTF-8.");
+        }
+
+        private static void CheckLuckyStar(string root, string fixtures)
+        {
+            var paths = TestPaths(root);
+            ImportLuckyStar(paths, fixtures);
+            Catalog english = paths.Catalogs.Load("EN-US");
+            Catalog russian = paths.Catalogs.Load("RU-RU");
+            Universe universe = russian.Universes.Single();
+            Require(english.Issues.Count == 0 && russian.Issues.Count == 0, string.Join(Environment.NewLine, russian.Issues));
+            Require(universe.Name == "Счастливая звезда" && universe.Characters.Count == 41, "Lucky Star localized universe");
+            Require(universe.Characters.Count(character => character.SeriesIds.Contains("manga")) == 31, "Lucky Star manga count");
+            Require(universe.Characters.Count(character => character.SeriesIds.Contains("tv-anime")) == 35, "Lucky Star anime count");
+            Require(english.Universes.Single().Characters.Select(character => character.Id).OrderBy(id => id)
+                .SequenceEqual(universe.Characters.Select(character => character.Id).OrderBy(id => id)), "Localized IDs");
+
+            var settings = new AppSettings(paths.SettingsFile);
+            DateTime july = new DateTime(2026, 7, 7);
+            Require(On(russian, settings, july).Count == 0, "First launch has no enabled series");
+            settings.SetSeries(universe.Id, "tv-anime", true);
+            settings.SetSeries(universe.Id, "manga", true);
+            Require(On(russian, settings, july).Select(item => item.Character.Name).OrderBy(name => name)
+                .SequenceEqual(new[] { "Кагами Хиираги", "Цукаса Хиираги" }), "One birthday per twin despite two selected series");
+            DateTime february = new DateTime(2026, 2, 3);
+            settings.SetSeries(universe.Id, "manga", false);
+            Require(On(russian, settings, february).Count == 0, "Manga-only birthday stays out of TV selection");
+            settings.SetCharacterOverride(universe.Id, "kou-yasaka", "include");
+            Require(On(russian, settings, february).Single().Character.Name == "Ко Ясака", "Manual inclusion");
+            settings.SetSeries(universe.Id, "manga", true);
+            settings.SetCharacterOverride(universe.Id, "kou-yasaka", "exclude");
+            Require(On(russian, settings, february).Count == 0, "Manual exclusion");
+            settings.SetCharacterOverride(universe.Id, "kou-yasaka", null);
+            Require(On(russian, settings, february).Single().Character.Id == "kou-yasaka", "Return to series selection");
+            settings.SetCharacterOverride(universe.Id, "misao-kusakabe", "include");
+            Character misao = universe.Characters.Single(character => character.Id == "misao-kusakabe");
+            Require(ReminderRules.Reason(universe, misao, settings) == SelectionReason.UnknownDate, "Missing birthday cannot be forced in");
+            Console.WriteLine("PASS: Lucky Star imports, localization, series and overrides.");
+        }
+
+        private static void CheckPatches(string root)
+        {
+            string bundled = Path.Combine(root, "bundled");
+            string imported = Path.Combine(root, "imported");
+            string input = Path.Combine(root, "update.json");
+            var store = new CatalogStore(bundled, imported);
+            JsonFiles.Write(Path.Combine(bundled, "arbitrary.json"), @"[
+                {""universeId"":""u"",""language"":""EN-US"",""timestamp"":""2026-07-01T00:00:00Z"",""name"":""World"",
+                ""backgroundColor"":""#65379C"",""series"":[{""id"":""s"",""name"":""Series""}],
+                ""characters"":[{""id"":""c"",""name"":""Base"",""description"":""EN description"",
+                ""seriesIds"":[""s"",""unknown""],""birthday"":{""year"":2000,""month"":2,""day"":28}}]},
+                {""universeId"":""u"",""language"":""EN-US"",""timestamp"":""2026-07-03T00:00:00Z"",""name"":""Ignore this""},
+                false,
+                {""universeId"":""v"",""language"":""EN-US"",""timestamp"":""2026-07-03T00:00:00Z"",""name"":""Other world"",
+                ""backgroundColor"":""#65379C"",""series"":[],""characters"":[]}
+            ]", false);
+            JsonFiles.Write(input, @"[
+                {""universeId"":""u"",""language"":""EN-US"",""timestamp"":""2026-07-02T09:30:00+02:00"",
+                ""characters"":[{""id"":""c"",""birthday"":{""month"":2,""day"":29}},{""id"":""d"",""name"":""Additional""}]},
+                {""universeId"":""u"",""language"":""EN-US"",""timestamp"":""2026-07-02T22:00:00-02:00"",""name"":""Ignore this too""},
+                {""universeId"":""u"",""language"":""ru-ru"",""timestamp"":""2026-07-04T00:00:00Z"",
+                ""characters"":[{""id"":""c"",""name"":""Перевод"",""seriesIds"":[""ignored""],""birthday"":{""month"":7,""day"":7}},
+                {""id"":""ghost"",""name"":""Пропустить""}]}
+            ]", false);
+            var issues = new List<string>();
+            Require(store.Import(input, issues, partial => true) && issues.Count == 0, "Import versioned catalog");
+            Catalog catalog = store.Load("RU-RU");
+            Require(catalog.Universes.Count == 2, "Unrelated universe loads despite conflict and invalid sibling");
+            Universe universe = catalog.Universes.Single(item => item.Id == "u");
+            Require(universe.Name == "World" && universe.Characters.Count == 2, "Conflict excluded while patch adds entries");
+            Character character = universe.Characters.Single(item => item.Id == "c");
+            Require(character.Name == "Перевод" && character.Description == "EN description", "Localized field fallback");
+            Require(character.Birthday.Day == 29 && !character.Birthday.Year.HasValue && character.SeriesIds.SequenceEqual(new[] { "s" }),
+                "Replace full birthday, ignore translated structure, skip unknown association");
+            Require(catalog.Issues.Any(issue => issue.Contains("duplicate timestamp") && issue.Contains("[2]"))
+                && catalog.Issues.Any(issue => issue.Contains("[3]")) && catalog.Issues.Any(issue => issue.Contains("unknown series")),
+                "Catalog diagnostics identify failing objects and links");
+            JsonFiles.Write(input, "[{}, false]", true);
+            Require(!store.Import(input, issues, partial => true) && Directory.GetFiles(imported, "*.json").Length == 1,
+                "Do not import a file with no valid objects");
+            JsonFiles.Write(input, @"[false,{""universeId"":""w"",""language"":""EN-US"",""timestamp"":""2026-07-04T00:00:00Z"",
+                 ""name"":""Third"", ""backgroundColor"":""#65379C""}]", true);
+            Require(!store.Import(input, issues, partial => false), "Declined partial import");
+            Require(store.Import(input, issues, partial => true) && File.Exists(Path.Combine(imported, "update-2.json")),
+                "Accept partial import without overwriting the old file");
+            Console.WriteLine("PASS: catalog patches, timestamp conflicts, partial import and fallback.");
+        }
+
+        private static void CheckSettingsAndRules(string root)
+        {
+            Directory.CreateDirectory(root);
+            string portable = Path.Combine(root, "portable.json");
+            JsonFiles.Write(portable, @"{""notifications"":{""channels"":{""windows"":[],""android"":[""systemNotification""]}}}", false);
+            var paths = new AppPaths(root, Path.Combine(root, "roaming"), Path.Combine(root, "device"));
+            Require(paths.SettingsFile == portable && paths.DeviceStateFile != portable, "Separate portable settings and device state");
+            var settings = new AppSettings(portable);
+            Require(!settings.CompactCard && settings.ReminderTime == TimeSpan.FromHours(9), "Manual mode and default time");
+            settings.SetSeries("temporarily-missing", "s", true);
+            settings.CompactCard = true;
+            settings.ReminderTime = TimeSpan.FromHours(10.5);
+            settings.Save();
+            var reloaded = new AppSettings(portable);
+            var saved = (Dictionary<string, object>)JsonFiles.Parse(JsonFiles.ReadText(portable));
+            var channels = JsonFiles.Object(JsonFiles.Object(saved, "notifications"), "channels");
+            Require(JsonFiles.Array(channels, "android").SequenceEqual(new[] { "systemNotification" }), "Keep other platform settings");
+            Require(reloaded.CompactCard && reloaded.EnabledSeries("temporarily-missing").Single() == "s"
+                && reloaded.ReminderTime == TimeSpan.FromHours(10.5), "Persist settings and unknown series IDs");
+
+            var february29 = new Birthday { Month = 2, Day = 29 };
+            Require(ReminderRules.BirthdayInYear(february29, 2025, "feb28") == new DateTime(2025, 2, 28), "Leap day to February 28");
+            Require(ReminderRules.BirthdayInYear(february29, 2025, "mar1") == new DateTime(2025, 3, 1), "Leap day to March 1");
+            Require(ReminderRules.BirthdayInYear(february29, 2025, "skip") == null
+                && ReminderRules.BirthdayInYear(february29, 2024, "skip") == new DateTime(2024, 2, 29), "Leap day skip rule");
+            Require(ReminderRules.BirthdayInYear(new Birthday { Month = 2, Year = 2000 }, 2026, "feb28") == null,
+                "Partial date");
+            DateTime day = new DateTime(2026, 7, 7);
+            var state = new ReminderState(paths.DeviceStateFile);
+            Require(!ReminderRules.ShouldShow(day.AddHours(10), reloaded, state.For(day), 2), "Before schedule");
+            Require(ReminderRules.ShouldShow(day.AddHours(11), reloaded, state.For(day), 2), "Late start");
+            state.Save(day, Delivery.Open);
+            state = new ReminderState(paths.DeviceStateFile);
+            Require(ReminderRules.ShouldShow(day.AddHours(8), reloaded, state.For(day), 2), "Restore open summary");
+            state.Save(day, Delivery.Dismissed);
+            state = new ReminderState(paths.DeviceStateFile);
+            Require(!ReminderRules.ShouldShow(day.AddHours(16), reloaded, state.For(day), 2)
+                && state.For(day.AddDays(1)) == Delivery.Pending, "No repeat on the same date");
+            Require(!ReminderRules.ShouldShow(day.AddDays(1).AddHours(16), reloaded, Delivery.Pending, 0), "No past events or empty summary");
+            reloaded.CompactCard = false;
+            Require(!ReminderRules.ShouldShow(day.AddHours(11), reloaded, Delivery.Open, 2), "Manual mode disables automatic reminder");
+            Console.WriteLine("PASS: settings, portable mode, leap day and delivery state.");
+        }
+
+        private static void CheckWindow(string root, string fixtures)
+        {
+            var paths = TestPaths(root);
+            ImportLuckyStar(paths, fixtures);
+            var settings = new AppSettings(paths.SettingsFile);
+            settings.Language = "RU-RU";
+            settings.SetSeries("lucky-star", "manga", true);
+            settings.Save();
+            DateTime clock = new DateTime(2026, 7, 7, 8, 59, 0);
+
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            using (var window = new MainWindow(paths, () => clock))
+            {
+                window.Show();
+                Application.DoEvents();
+                var today = Descendants(window).OfType<ListView>().Single(view => view.AccessibleName == "Сегодня");
+                Require(today.Items.Count == 2 && !Application.OpenForms.OfType<ReminderCard>().Any(), "Today view before reminder time");
+                Rectangle work = Screen.PrimaryScreen.WorkingArea;
+                clock = clock.AddMinutes(1);
+                window.RefreshSchedule();
+                var card = Application.OpenForms.OfType<ReminderCard>().Single();
+                Require(card.Visible && work.Contains(card.Bounds) && Screen.PrimaryScreen.WorkingArea == work,
+                    "Card appears inside unchanged work area");
+                var names = Descendants(card).OfType<Label>().Where(label => label.BackColor.ToArgb() == Color.FromArgb(101, 55, 156).ToArgb())
+                    .Select(label => label.Text).OrderBy(name => name).ToArray();
+                Require(names.SequenceEqual(new[] { "Кагами Хиираги", "Цукаса Хиираги" }), "Correct names and universe color");
+                window.Close();
+            }
+
+            using (var restarted = new MainWindow(paths, () => clock))
+            {
+                restarted.Show();
+                Application.DoEvents();
+                Require(Application.OpenForms.OfType<ReminderCard>().Single().Visible, "Open card restored on restart");
+                var dismiss = Descendants(restarted).OfType<Button>().Single(button => button.Text == "Закрыть карточку");
+                dismiss.PerformClick();
+                Require(!Application.OpenForms.OfType<ReminderCard>().Any(), "Dismissed via the main window");
+                restarted.Close();
+            }
+
+            using (var restarted = new MainWindow(paths, () => clock.AddHours(1)))
+            {
+                restarted.Show();
+                Application.DoEvents();
+                var today = Descendants(restarted).OfType<ListView>().Single(view => view.AccessibleName == "Сегодня");
+                Require(today.Items.Count == 2 && !Application.OpenForms.OfType<ReminderCard>().Any(),
+                    "Dismissed card stays closed after restart while Today retains both events");
+                restarted.Close();
+            }
+            Console.WriteLine("PASS: Windows form, scheduled colored card, restart and dismissal.");
+        }
+
+        private static IEnumerable<Control> Descendants(Control control)
+        {
+            foreach (Control child in control.Controls)
+            {
+                yield return child;
+                foreach (Control descendant in Descendants(child))
+                    yield return descendant;
+            }
+        }
+
+        private static List<BirthdayEvent> On(Catalog catalog, AppSettings settings, DateTime day)
+        {
+            return ReminderRules.Between(catalog, settings, day, day);
+        }
+
+        private static AppPaths TestPaths(string root)
+        {
+            return new AppPaths(Path.Combine(root, "app"), Path.Combine(root, "roaming"), Path.Combine(root, "device"));
+        }
+
+        private static void ImportLuckyStar(AppPaths paths, string fixtures)
+        {
+            var diagnostics = new List<string>();
+            foreach (string language in new[] { "EN-US", "RU-RU" })
+            {
+                Require(paths.Catalogs.Import(Path.Combine(fixtures, language + "-Lucky-Star.json"), diagnostics, partial => false),
+                    "Import " + language + " fixture");
+            }
+            Require(diagnostics.Count == 0, "Lucky Star fixture diagnostics");
+        }
+
+        private static void Require(bool condition, string message)
+        {
+            if (!condition)
+                throw new InvalidOperationException(message);
+        }
+    }
+}

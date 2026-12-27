@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+
+namespace BirthdayReminder
+{
+    internal sealed class AppPaths
+    {
+        public readonly string CatalogFolder;
+        public readonly string SettingsFile;
+        public readonly string DeviceStateFile;
+        public readonly CatalogStore Catalogs;
+
+        public AppPaths(string programFolder, string roamingFolder, string deviceFolder)
+        {
+            CatalogFolder = Path.Combine(roamingFolder, "data");
+            string portable = Path.Combine(programFolder, "portable.json");
+            SettingsFile = File.Exists(portable) ? portable : Path.Combine(roamingFolder, "settings.json");
+            DeviceStateFile = Path.Combine(deviceFolder, "reminder-state.json");
+            Catalogs = new CatalogStore(Path.Combine(programFolder, "data"), CatalogFolder);
+        }
+    }
+
+    internal sealed class AppSettings
+    {
+        private readonly string path;
+        private readonly Dictionary<string, object> fields;
+
+        public AppSettings(string path)
+        {
+            this.path = path;
+            fields = File.Exists(path)
+                ? JsonFiles.Parse(JsonFiles.ReadText(path)) as Dictionary<string, object>
+                : new Dictionary<string, object>(StringComparer.Ordinal);
+            if (fields == null)
+                throw new FormatException("The settings file must contain a JSON object.");
+            object version = JsonFiles.Field(fields, "schemaVersion");
+            if (version != null && JsonFiles.Integer(fields, "schemaVersion") != 1)
+                throw new FormatException("This version of Birthday Reminder cannot read the settings format.");
+        }
+
+        private AppSettings()
+        {
+            fields = new Dictionary<string, object>(StringComparer.Ordinal);
+        }
+
+        public static AppSettings SessionDefaults()
+        {
+            return new AppSettings();
+        }
+
+        public string Language
+        {
+            get
+            {
+                string value = JsonFiles.Text(fields, "language");
+                return string.IsNullOrWhiteSpace(value) ? "EN-US" : value.ToUpperInvariant();
+            }
+            set { fields["language"] = value; }
+        }
+
+        public TimeSpan ReminderTime
+        {
+            get
+            {
+                DateTime time;
+                return DateTime.TryParseExact(JsonFiles.Text(Notifications, "time"), "HH:mm", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out time) ? time.TimeOfDay : TimeSpan.FromHours(9);
+            }
+            set { Notifications["time"] = value.ToString(@"hh\:mm", CultureInfo.InvariantCulture); }
+        }
+
+        public string LeapDayPolicy
+        {
+            get
+            {
+                string value = JsonFiles.Text(Notifications, "leapDayPolicy");
+                return value == "mar1" || value == "skip" ? value : "feb28";
+            }
+            set { Notifications["leapDayPolicy"] = value; }
+        }
+
+        public bool CompactCard
+        {
+            get
+            {
+                List<object> windows = JsonFiles.Array(JsonFiles.Object(Notifications, "channels"), "windows");
+                return windows == null || windows.Contains("compactCard");
+            }
+            set
+            {
+                var channels = Section(Notifications, "channels");
+                var windows = JsonFiles.Array(channels, "windows") ?? new List<object> { "compactCard" };
+                windows.RemoveAll(mode => object.Equals(mode, "compactCard"));
+                if (value)
+                {
+                    windows.RemoveAll(mode => object.Equals(mode, "toastBanner"));
+                    windows.Add("compactCard");
+                }
+                channels["windows"] = windows;
+            }
+        }
+
+        public IEnumerable<string> EnabledSeries(string universeId)
+        {
+            var selection = JsonFiles.Object(fields, "selection");
+            var entries = JsonFiles.Array(JsonFiles.Object(selection, "enabledSeries"), universeId);
+            return entries == null ? Enumerable.Empty<string>() : entries.OfType<string>();
+        }
+
+        public void SetSeries(string universeId, string seriesId, bool enabled)
+        {
+            var all = Section(Section(fields, "selection"), "enabledSeries");
+            var ids = JsonFiles.Array(all, universeId) ?? new List<object>();
+            ids.RemoveAll(id => object.Equals(id, seriesId));
+            if (enabled)
+                ids.Add(seriesId);
+
+            if (ids.Count == 0)
+                all.Remove(universeId);
+            else
+                all[universeId] = ids;
+        }
+
+        public string CharacterOverride(string universeId, string characterId)
+        {
+            var selection = JsonFiles.Object(fields, "selection");
+            var all = JsonFiles.Object(selection, "characterOverrides");
+            string mode = JsonFiles.Text(JsonFiles.Object(all, universeId), characterId);
+            return mode == "include" || mode == "exclude" ? mode : null;
+        }
+
+        public void SetCharacterOverride(string universeId, string characterId, string mode)
+        {
+            var all = Section(Section(fields, "selection"), "characterOverrides");
+            var entries = Section(all, universeId);
+            if (mode == null)
+                entries.Remove(characterId);
+            else
+                entries[characterId] = mode;
+            if (entries.Count == 0)
+                all.Remove(universeId);
+        }
+
+        public void Save()
+        {
+            if (path == null)
+                throw new IOException("Repair the settings file before saving preferences.");
+            fields["schemaVersion"] = 1;
+            JsonFiles.Save(path, fields);
+        }
+
+        private Dictionary<string, object> Notifications
+        {
+            get { return Section(fields, "notifications"); }
+        }
+
+        private static Dictionary<string, object> Section(Dictionary<string, object> parent, string key)
+        {
+            var value = JsonFiles.Object(parent, key);
+            if (value == null)
+            {
+                value = new Dictionary<string, object>(StringComparer.Ordinal);
+                parent[key] = value;
+            }
+            return value;
+        }
+    }
+
+    internal enum Delivery
+    {
+        Pending,
+        Open,
+        Dismissed
+    }
+
+    internal sealed class ReminderState
+    {
+        private readonly string path;
+        private readonly Dictionary<string, object> dates;
+
+        public ReminderState(string path)
+        {
+            this.path = path;
+            dates = File.Exists(path)
+                ? JsonFiles.Parse(JsonFiles.ReadText(path)) as Dictionary<string, object>
+                : new Dictionary<string, object>(StringComparer.Ordinal);
+            if (dates == null)
+                throw new FormatException("The reminder state must contain a JSON object.");
+        }
+
+        public Delivery For(DateTime date)
+        {
+            string state = JsonFiles.Text(dates, Key(date));
+            if (state == "dismissed")
+                return Delivery.Dismissed;
+            return state == "open" ? Delivery.Open : Delivery.Pending;
+        }
+
+        public void Save(DateTime date, Delivery state)
+        {
+            string key = Key(date);
+            var updated = new Dictionary<string, object>(dates, StringComparer.Ordinal);
+            updated[key] = state == Delivery.Dismissed ? "dismissed" : "open";
+            JsonFiles.Save(path, updated);
+            dates[key] = updated[key];
+        }
+
+        private static string Key(DateTime date)
+        {
+            return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+    }
+}
