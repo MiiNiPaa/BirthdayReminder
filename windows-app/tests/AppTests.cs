@@ -566,6 +566,11 @@ namespace BirthdayReminder
                 Require(windows10.Date == clock.Date && windows10.Text == "Kagami Hiiragi +1" && windows10.Background == 0x65379c
                     && !new ReminderState(paths.DeviceStateFile).For(clock).Started && sent.Count == 0,
                     "The taskbar updates at midnight without consuming the scheduled reminder");
+                window.Close();
+                windows10.OpenRequested = true;
+                window.RefreshSchedule();
+                Require(window.Visible && tabs.SelectedIndex == 0, "Taskbar activation restores the window on Today");
+                tabs.SelectedIndex = 2;
                 var preview = Descendants(tabs.SelectedTab).OfType<Button>().Single(button => button.Text == "Send a test notification");
                 preview.PerformClick();
                 Require(windows10.Text == "Тестовна +2" && sent.Count == 0 && !Application.OpenForms.OfType<ReminderCard>().Any(),
@@ -679,6 +684,9 @@ namespace BirthdayReminder
                 single = NotificationTarget.Parse(sent[1].Target.Encode());
                 Require(sent.Count == 2 && sent[1].Title == "Тестовна" && single.Destination == NotificationDestination.TestCharacter
                     && today.Items.Count == 1 && taskbar.Text == "Тестовна", "The normal single-birthday payload links directly to the test character");
+                taskbar.OpenRequested = true;
+                window.RefreshSchedule();
+                Require(tabs.SelectedIndex == 0 && today.Items.Count == 1, "The taskbar opens the list even for a single birthday");
                 window.OpenNotification(single);
                 Require(HasLabel(tabs.SelectedTab, "Тестовна") && HasLabel(tabs.SelectedTab, "6 July"), "Single toast opens the active test card");
                 testTimestamp += 60 * Stopwatch.Frequency;
@@ -718,6 +726,7 @@ namespace BirthdayReminder
             public DateTime Date;
             public string Text;
             public int Background;
+            public bool OpenRequested;
 
             public RecordedTaskbar(bool supported) { Supported = supported; }
 
@@ -729,7 +738,12 @@ namespace BirthdayReminder
                 Background = background;
             }
 
-            public bool TakeOpenRequest() { return false; }
+            public bool TakeOpenRequest()
+            {
+                bool requested = OpenRequested;
+                OpenRequested = false;
+                return requested;
+            }
             public void Clear() { Text = null; }
         }
 

@@ -29,7 +29,7 @@ namespace BirthdayReminder
             }
 
             if (taskbar.TakeOpenRequest())
-                OpenNotification(current.Date);
+                OpenSummary(current.Date, EventsForNotification(current.Date));
             DateTime utcNow = DateTime.UtcNow;
             if (utcNow < nextTaskbarAttemptUtc)
                 return;

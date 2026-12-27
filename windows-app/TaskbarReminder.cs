@@ -38,7 +38,7 @@ namespace BirthdayReminder
 
         public TaskbarReminder(string programFolder)
         {
-            modulePath = Path.Combine(programFolder, "BirthdayReminder.Taskbar.dll");
+            modulePath = Path.Combine(programFolder, "BirthdayReminder.Taskbar.2.dll");
             using (Process process = Process.GetCurrentProcess())
                 processId = process.Id;
             var version = new WindowsVersion { Size = Marshal.SizeOf(typeof(WindowsVersion)) };

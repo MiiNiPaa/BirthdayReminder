@@ -113,9 +113,9 @@ public:
         if (info->dwMask & DBIM_MAXSIZE) info->ptMaxSize = {-1, -1};
         if (info->dwMask & DBIM_INTEGRAL) info->ptIntegral = {1, 1};
         if (info->dwMask & DBIM_ACTUAL) info->ptActual = {200, 25};
-        if (info->dwMask & DBIM_TITLE) lstrcpynW(info->wszTitle, L"Birthday Reminder", ARRAYSIZE(info->wszTitle));
+        if (info->dwMask & DBIM_TITLE) info->wszTitle[0] = L'\0';
         if (info->dwMask & DBIM_MODEFLAGS) info->dwModeFlags = DBIMF_NORMAL;
-        info->dwMask &= ~DBIM_BKCOLOR;
+        info->dwMask &= ~(DBIM_TITLE | DBIM_BKCOLOR);
         return S_OK;
     }
     HRESULT STDMETHODCALLTYPE CanRenderComposited(BOOL* result) override {
@@ -152,7 +152,7 @@ public:
             SetSite(nullptr);
             return FAILED(result) ? result : E_FAIL;
         }
-        window_ = CreateWindowExW(0, L"STATIC", L"Birthday Reminder", WS_CHILD | WS_TABSTOP,
+        window_ = CreateWindowExW(0, L"STATIC", L"Birthday Reminder", WS_CHILD | WS_TABSTOP | SS_NOTIFY,
             0, 0, 0, 0, host, nullptr, nullptr, nullptr);
         if (!window_ || !SetWindowSubclass(window_, WindowProcedure, 1, reinterpret_cast<DWORD_PTR>(this))) {
             SetSite(nullptr);
@@ -221,6 +221,9 @@ private:
                 return 0;
             }
             break;
+        case WM_LBUTTONDOWN:
+        case WM_LBUTTONDBLCLK:
+            return 0;
         case WM_LBUTTONUP:
             band.OpenApp();
             return 0;
