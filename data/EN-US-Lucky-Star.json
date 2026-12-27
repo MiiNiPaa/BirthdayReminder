@@ -1,7 +1,7 @@
 {
   "universeId": "lucky-star",
   "language": "EN-US",
-  "timestamp": "2026-12-27T13:23:02Z",
+  "timestamp": "2026-12-27T13:56:25Z",
   "name": "Lucky Star",
   "description": "A school comedy about Konata Izumi and her friends, their hobbies, and the funny side of everyday life.",
   "backgroundColor": "#65379C",
@@ -269,6 +269,54 @@
       "name": "Aya Hirano",
       "description": "A performer who makes a brief singing cameo as herself.",
       "seriesIds": ["tv-anime"]
+    },
+    {
+      "id": "kou-yasaka",
+      "name": "Kō Yasaka",
+      "description": "The head of the school's animation club and a fighting game enthusiast.",
+      "birthday": { "month": 2, "day": 3 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga"]
+    },
+    {
+      "id": "fuyuki-amahara",
+      "name": "Fuyuki Amahara",
+      "description": "The school nurse, adviser to the tea ceremony club, and a childhood friend of Hikaru Sakuraba.",
+      "birthday": { "month": 9, "day": 17 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga"]
+    },
+    {
+      "id": "yamato-nagamori",
+      "name": "Yamato Nagamori",
+      "description": "A friend of Kō Yasaka from middle school who appears in the manga's bonus material.",
+      "birthday": { "month": 11, "day": 26 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga"]
+    },
+    {
+      "id": "tamaki-yamanobe",
+      "name": "Tamaki Yamanobe",
+      "description": "A classmate of Kō Yasaka and a member of the animation club. She and Miku have been friends since childhood.",
+      "birthday": { "month": 11, "day": 10 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga"]
+    },
+    {
+      "id": "miku-busujima",
+      "name": "Miku Busujima",
+      "description": "A quiet, dependable class representative who belongs to the animation club with Kō and Tamaki.",
+      "birthday": { "month": 4, "day": 22 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga"]
+    },
+    {
+      "id": "izumi-wakase",
+      "name": "Izumi Wakase",
+      "description": "Yutaka's class representative, who keeps her interest in anime, manga, and games quiet until her classmates find out.",
+      "birthday": { "month": 1, "day": 3 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga"]
     }
   ],
   "series": [
