@@ -19,6 +19,7 @@ namespace BirthdayReminder
         private readonly ReminderState reminderState;
         private readonly Action<WindowsToast> sendToast;
         private readonly ITaskbarReminder taskbar;
+        private readonly TestBirthday testBirthday;
         private readonly List<string> errors = new List<string>();
         private readonly IContainer components = new Container();
         private readonly Timer timer;
@@ -31,6 +32,7 @@ namespace BirthdayReminder
         private CultureInfo culture;
         private DateTime renderedDate;
         private List<BirthdayEvent> today = new List<BirthdayEvent>();
+        private List<BirthdayEvent> scheduledToday = new List<BirthdayEvent>();
         private DateTime cardDate;
         private List<BirthdayEvent> cardEvents;
         private ReminderCard card;
@@ -42,12 +44,14 @@ namespace BirthdayReminder
         private DateTime toastAttemptDay;
         private DateTime nextToastAttemptUtc;
 
-        public MainWindow(AppPaths paths, Func<DateTime> now, Action<WindowsToast> sendToast = null, ITaskbarReminder taskbar = null)
+        public MainWindow(AppPaths paths, Func<DateTime> now, Action<WindowsToast> sendToast = null,
+            ITaskbarReminder taskbar = null, Func<long> testTimestamp = null)
         {
             this.paths = paths;
             this.now = now;
             this.sendToast = sendToast;
             this.taskbar = taskbar;
+            testBirthday = new TestBirthday(testTimestamp);
             try
             {
                 settings = new AppSettings(paths.SettingsFile);
@@ -132,6 +136,8 @@ namespace BirthdayReminder
                 if (card != null)
                     card.Dispose();
                 ClosePreviewCard();
+                if (birthdayCharacterTab.Parent == null)
+                    birthdayCharacterTab.Dispose();
             }
             base.Dispose(disposing);
             if (disposing)
@@ -252,28 +258,34 @@ namespace BirthdayReminder
         private void RefreshToday(DateTime? date = null)
         {
             renderedDate = (date ?? now()).Date;
+            testBirthday.Expire(renderedDate);
             List<BirthdayEvent> events = Sorted(ReminderRules.Between(catalog, settings, renderedDate, renderedDate.AddDays(30))).ToList();
-            today = events.Where(item => item.Date == renderedDate).ToList();
+            scheduledToday = events.Where(item => item.Date == renderedDate).ToList();
+            today = new List<BirthdayEvent>(scheduledToday);
+            BirthdayEvent test = testBirthday.For(renderedDate);
+            if (test != null)
+                today.Insert(0, test);
             todayDate.Text = renderedDate.ToString("D", culture);
             FillEvents(todayList, today);
             FillEvents(upcomingList, events.Where(item => item.Date > renderedDate));
+            UpdateOpenedCharacter();
 
             List<Universe> enabledUniverses = catalog.Universes.Where(item => settings.IsUniverseEnabled(item.Id)).ToList();
             bool hasSelection = enabledUniverses.Any(item =>
                 item.Series.Any(series => settings.EnabledSeries(item.Id).Contains(series.Id))
                 || item.Characters.Any(character => settings.CharacterOverride(item.Id, character.Id) == "include"));
-            if (catalog.Universes.Count == 0)
+            if (today.Count > 0)
+                todaySummary.Text = Local("Birthdays today: ", "Дни рождения сегодня: ") + today.Count;
+            else if (catalog.Universes.Count == 0)
                 todaySummary.Text = Local("Import a catalog to choose characters.", "Импортируйте каталог, чтобы выбрать персонажей.");
             else if (enabledUniverses.Count == 0)
                 todaySummary.Text = Local("All universes are disabled.", "Все вселенные выключены.");
             else if (!hasSelection)
                 todaySummary.Text = Local("Choose a series or include individual characters.", "Выберите серию или включите отдельных персонажей.");
-            else if (today.Count == 0)
-                todaySummary.Text = Local("No birthdays today.", "Сегодня дней рождения нет.");
             else
-                todaySummary.Text = Local("Birthdays today: ", "Дни рождения сегодня: ") + today.Count;
+                todaySummary.Text = Local("No birthdays today.", "Сегодня дней рождения нет.");
 
-            todayAction.Visible = !hasSelection;
+            todayAction.Visible = !hasSelection && today.Count == 0;
             todayAction.Text = catalog.Universes.Count == 0
                 ? Local("Import JSON", "Импортировать JSON") : Local("Open catalog", "Открыть каталог");
         }
@@ -287,7 +299,7 @@ namespace BirthdayReminder
                 string date = item.Date.ToString("d MMMM", culture);
                 if (item.Character.Birthday.Month == 2 && item.Character.Birthday.Day == 29 && item.Date.Day != 29)
                     date += Local(" (from Feb 29)", " (перенос с 29 февраля)");
-                list.Items.Add(new ListViewItem(new[] { item.Character.Name, item.Universe.Name, date }));
+                list.Items.Add(new ListViewItem(new[] { item.Character.Name, item.Universe.Name, date }) { Tag = item });
             }
             list.EndUpdate();
         }
@@ -301,19 +313,19 @@ namespace BirthdayReminder
         internal void RefreshSchedule()
         {
             DateTime current = now();
-            if (current.Date != renderedDate)
+            if (current.Date != renderedDate || testBirthday.Expire(current.Date))
                 RefreshToday(current.Date);
             RefreshTaskbar(current);
 
             if (!settings.CompactCard && card != null)
                 HideCard();
-            if (reminderStateUnavailable || today.Count == 0)
+            if (reminderStateUnavailable || scheduledToday.Count == 0)
                 return;
 
             DailyDelivery delivery = reminderState.For(current.Date);
             if (!delivery.Started || (delivery.Card == Delivery.Pending && delivery.ToastPending))
             {
-                DailyDelivery planned = ReminderRules.PlanDelivery(current, settings, today.Count);
+                DailyDelivery planned = ReminderRules.PlanDelivery(current, settings, scheduledToday.Count);
                 if (planned == null)
                     return;
                 if ((planned.Card != delivery.Card || planned.Toast != delivery.Toast) && !SaveDelivery(current.Date, planned))
@@ -330,13 +342,18 @@ namespace BirthdayReminder
         private void ShowCard(DateTime date)
         {
             cardDate = date;
-            cardEvents = today;
+            cardEvents = scheduledToday;
             if (card == null)
-                card = new ReminderCard(DismissCard, ShowCardList);
-            card.UpdateSummary(cardDate, cardEvents, culture, IsRussian);
-            if (!card.Visible)
-                card.Show();
+                card = new ReminderCard(DismissCard, ShowCardList, OpenCharacter);
+            DisplayCard(card, cardDate, cardEvents);
             dismissFromMain.Visible = true;
+        }
+
+        private void DisplayCard(ReminderCard window, DateTime date, IList<BirthdayEvent> events)
+        {
+            window.UpdateSummary(date, events, culture, IsRussian);
+            if (!window.Visible)
+                window.Show();
         }
 
         private void DismissCard()
@@ -374,21 +391,56 @@ namespace BirthdayReminder
 
         private void ShowCardList()
         {
-            OpenSummary(cardDate, cardEvents);
+            OpenCardDestination(cardDate, cardEvents);
+        }
+
+        private void OpenCardDestination(DateTime date, IList<BirthdayEvent> events)
+        {
+            if (events.Count == 1)
+                OpenCharacter(events[0]);
+            else
+                OpenSummary(date, EventsForNotification(date));
         }
 
         internal void OpenNotification(DateTime date)
         {
-            if (date.Date != now().Date)
-            {
-                List<BirthdayEvent> events = Sorted(ReminderRules.Between(catalog, settings, date, date)).ToList();
-                OpenSummary(date, events);
-            }
+            IList<BirthdayEvent> events = EventsForNotification(date);
+            if (events.Count == 1)
+                OpenCharacter(events[0]);
             else
+                OpenSummary(date, events);
+        }
+
+        internal void OpenNotification(NotificationTarget target)
+        {
+            if (target.Destination == NotificationDestination.TestCharacter)
             {
                 RefreshToday();
-                OpenSummary(date, today);
+                OpenCharacter(testBirthday.EventOn(target.Date));
+                return;
             }
+            if (target.Destination == NotificationDestination.Character)
+            {
+                Universe universe;
+                Character character = FindCharacter(target.UniverseId, target.CharacterId, out universe);
+                if (character != null)
+                {
+                    OpenCharacter(new BirthdayEvent { Date = target.Date, Universe = universe, Character = character });
+                    return;
+                }
+            }
+            if (target.Destination == NotificationDestination.Live)
+                OpenNotification(target.Date);
+            else
+                OpenSummary(target.Date, EventsForNotification(target.Date));
+        }
+
+        private IList<BirthdayEvent> EventsForNotification(DateTime date)
+        {
+            if (date.Date != now().Date)
+                return Sorted(ReminderRules.Between(catalog, settings, date, date)).ToList();
+            RefreshToday();
+            return today;
         }
 
         private void OpenSummary(DateTime date, IList<BirthdayEvent> events)
@@ -410,15 +462,20 @@ namespace BirthdayReminder
             toastAttemptDay = date;
             nextToastAttemptUtc = DateTime.UtcNow.AddMinutes(1);
 
-            string title = today.Count == 1 ? today[0].Character.Name
-                : Local("Birthdays today · ", "Дни рождения сегодня · ") + today.Count;
-            string body = today.Count == 1 ? today[0].Universe.Name
-                : string.Join(", ", today.Take(3).Select(item => item.Character.Name));
-            if (today.Count > 3)
-                body += Local(" and ", " и ещё ") + (today.Count - 3) + Local(" more", "");
             bool silent = delivery.Toast != ToastDelivery.Banner || !settings.ToastBanner;
-            if (TrySendToast(new WindowsToast(date, title, body, silent)))
+            if (TrySendToast(CreateToast(date, scheduledToday, silent)))
                 SaveDelivery(date, new DailyDelivery(delivery.Card, ToastDelivery.Sent));
+        }
+
+        private WindowsToast CreateToast(DateTime date, IList<BirthdayEvent> events, bool silent, bool preview = false)
+        {
+            string title = events.Count == 1 ? events[0].Character.Name
+                : Local("Birthdays today · ", "Дни рождения сегодня · ") + events.Count;
+            string body = events.Count == 1 ? events[0].Universe.Name
+                : string.Join(", ", events.Take(3).Select(item => item.Character.Name));
+            if (events.Count > 3)
+                body += Local(" and ", " и ещё ") + (events.Count - 3) + Local(" more", "");
+            return new WindowsToast(date, title, body, silent, preview, NotificationTarget.ForSummary(date, events));
         }
 
         private bool TrySendToast(WindowsToast toast)
@@ -476,28 +533,28 @@ namespace BirthdayReminder
 
         private void PreviewNotification()
         {
-            DateTime day = now().Date;
-            string name = Local("Test birthday reminder", "Пробное напоминание");
-            var sample = new BirthdayEvent
-            {
-                Date = day,
-                Character = new Character { Name = name },
-                Universe = new Universe { Name = Text, Color = 0x65379c }
-            };
+            DateTime current = now();
+            DateTime day = current.Date;
+            testBirthday.Start(day);
+            RefreshToday(day);
+            IList<BirthdayEvent> events = today;
             var issues = new List<string>();
             if (settings.CompactCard)
             {
                 ClosePreviewCard();
-                var events = new List<BirthdayEvent> { sample };
-                previewCard = new ReminderCard(ClosePreviewCard, () => OpenSummary(day, events));
-                previewCard.UpdateSummary(day, events, culture, IsRussian);
-                previewCard.Show();
+                previewCard = new ReminderCard(ClosePreviewCard, () => OpenCardDestination(day, events), OpenCharacter);
+                DisplayCard(previewCard, day, events);
             }
             if ((settings.ToastBanner || settings.NotificationCenter)
-                && !TrySendToast(new WindowsToast(day, name, Text, !settings.ToastBanner, preview: true)))
+                && !TrySendToast(CreateToast(day, events, !settings.ToastBanner, preview: true)))
                 issues.Add(toastIssue);
-            if (TaskbarActive && !PreviewTaskbar(sample))
-                issues.Add(taskbarIssue);
+            if (TaskbarActive)
+            {
+                nextTaskbarAttemptUtc = DateTime.MinValue;
+                RefreshTaskbar(current);
+                if (taskbarIssue != null)
+                    issues.Add(taskbarIssue);
+            }
             if (issues.Count > 0)
                 MessageBox.Show(this, string.Join(Environment.NewLine, issues), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }

@@ -20,11 +20,13 @@ namespace BirthdayReminder
         private readonly TableLayoutPanel layout;
         private readonly Action dismiss;
         private readonly Action showList;
+        private readonly Action<BirthdayEvent> showCharacter;
 
-        public ReminderCard(Action dismiss, Action showList)
+        public ReminderCard(Action dismiss, Action showList, Action<BirthdayEvent> showCharacter)
         {
             this.dismiss = dismiss;
             this.showList = showList;
+            this.showCharacter = showCharacter;
             Text = "Birthday Reminder — Daily reminder";
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
@@ -52,12 +54,14 @@ namespace BirthdayReminder
             var title = new Label
             {
                 Dock = DockStyle.Fill,
+                Cursor = Cursors.Hand,
                 AutoEllipsis = true,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Padding = new Padding(7, 0, 0, 0),
                 Text = events.Count == 1 ? day : day + "  ·  " +
                     (russian ? "Дни рождения" : "Birthdays") + " (" + events.Count + ")"
             };
+            title.Click += (sender, args) => showList();
             var close = new CardButton
             {
                 Text = "×",
@@ -78,6 +82,7 @@ namespace BirthdayReminder
                     Text = birthday.Character.Name,
                     AccessibleName = birthday.Character.Name + ", " + birthday.Universe.Name,
                     Dock = DockStyle.Fill,
+                    Cursor = Cursors.Hand,
                     AutoEllipsis = true,
                     Font = new Font(Font.FontFamily, 12, FontStyle.Bold),
                     Padding = new Padding(10, 0, 6, 0),
@@ -86,6 +91,7 @@ namespace BirthdayReminder
                     BackColor = color,
                     ForeColor = UniverseColors.TextOn(color)
                 };
+                name.Click += (sender, args) => showCharacter(birthday);
                 AddRow(name, 40);
             }
 

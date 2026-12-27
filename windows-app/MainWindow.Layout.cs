@@ -119,6 +119,15 @@ namespace BirthdayReminder
 
             StyleList(todayList);
             StyleList(upcomingList);
+            foreach (ListView list in new[] { todayList, upcomingList })
+            {
+                list.Activation = ItemActivation.OneClick;
+                list.ItemActivate += (sender, args) =>
+                {
+                    if (list.SelectedItems.Count == 1)
+                        OpenCharacter((BirthdayEvent)list.SelectedItems[0].Tag);
+                };
+            }
             content.Controls.Add(todayList, 0, 2);
             Heading(upcomingHeading);
             content.Controls.Add(upcomingHeading, 0, 3);

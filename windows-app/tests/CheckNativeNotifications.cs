@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -24,14 +23,16 @@ namespace BirthdayReminder
             string folder = Path.Combine(programs, name);
             string shortcut = Path.Combine(folder, name + ".lnk");
             DateTime day = DateTime.Today;
-            DateTime? activatedDate = null;
+            NotificationTarget activated = null;
 
             try
             {
                 WindowsNotifications.SetProcessIdentity(appId);
-                using (var notifications = new WindowsNotifications(appId, classId, name, date => activatedDate = date))
+                using (var notifications = new WindowsNotifications(appId, classId, name, target => activated = target))
                 {
-                    var sample = new WindowsToast(day, "Birthday Reminder check", "Quiet notification history check.", true, preview: true);
+                    var destination = NotificationTarget.ForSummary(day, new[] { new TestBirthday(null).EventOn(day) });
+                    var sample = new WindowsToast(day, "Birthday Reminder check", "Quiet notification history check.",
+                        true, preview: true, target: destination);
                     notifications.Send(sample);
                     Stopwatch elapsed = Stopwatch.StartNew();
                     while (!ToastNotificationManager.History.GetHistory(appId).Any(toast => toast.Group == "birthdays" && toast.Tag == "preview"))
@@ -45,8 +46,7 @@ namespace BirthdayReminder
                     object instance = Activator.CreateInstance(Type.GetTypeFromCLSID(classId, true));
                     try
                     {
-                        int result = ((IToastActivation)instance).Activate(appId, day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                            IntPtr.Zero, 0);
+                        int result = ((IToastActivation)instance).Activate(appId, destination.Encode(), IntPtr.Zero, 0);
                         Marshal.ThrowExceptionForHR(result);
                     }
                     finally
@@ -54,9 +54,9 @@ namespace BirthdayReminder
                         if (Marshal.IsComObject(instance))
                             Marshal.FinalReleaseComObject(instance);
                     }
-                    if (activatedDate != day)
-                        throw new InvalidOperationException("The Windows activation callback did not receive the reminder date.");
-                    Console.WriteLine("PASS: the registered COM activation callback received the reminder date.");
+                    if (activated == null || activated.Date != day || activated.Destination != NotificationDestination.TestCharacter)
+                        throw new InvalidOperationException("The Windows activation callback did not receive the reminder date and character target.");
+                    Console.WriteLine("PASS: the registered COM activation callback received the reminder date and character target.");
                 }
             }
             finally

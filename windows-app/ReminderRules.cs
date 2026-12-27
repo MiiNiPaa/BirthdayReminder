@@ -19,6 +19,7 @@ namespace BirthdayReminder
         public Universe Universe;
         public Character Character;
         public DateTime Date;
+        public bool IsTest;
     }
 
     internal static class ReminderRules

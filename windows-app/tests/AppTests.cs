@@ -38,6 +38,7 @@ namespace BirthdayReminder
                 CheckCatalogView(Path.Combine(root, "catalog-view"), args[0]);
                 CheckWindowsNotifications(Path.Combine(root, "notifications"), args[0]);
                 CheckTaskbarOptions(Path.Combine(root, "taskbar-options"), args[0]);
+                CheckHiddenTestBirthday(Path.Combine(root, "test-birthday"), args[0]);
                 return 0;
             }
             catch (Exception error)
@@ -467,6 +468,7 @@ namespace BirthdayReminder
                 Require(compact.Checked && center.Checked && !banner.Checked, "The card and center can be combined");
                 preview.PerformClick();
                 Require(sent.Count == 1 && sent[0].Preview && sent[0].Silent && Application.OpenForms.OfType<ReminderCard>().Single().Visible
+                    && sent[0].Body.Contains("Тестовна") && sent[0].Body.Contains("Kagami Hiiragi")
                     && !new ReminderState(paths.DeviceStateFile).For(clock).Started,
                     "The test shows both the card and silent toast without using daily delivery");
                 Application.OpenForms.OfType<ReminderCard>().Single().Close();
@@ -474,7 +476,8 @@ namespace BirthdayReminder
                 clock = clock.AddMinutes(1);
                 window.RefreshSchedule();
                 Require(sent.Count == 2 && !sent[1].Preview && sent[1].Silent && sent[1].Body.Contains("Kagami Hiiragi")
-                    && sent[1].Body.Contains("Tsukasa Hiiragi") && Application.OpenForms.OfType<ReminderCard>().Single().Visible,
+                    && sent[1].Body.Contains("Tsukasa Hiiragi") && !sent[1].Body.Contains("Тестовна")
+                    && Application.OpenForms.OfType<ReminderCard>().Single().Visible,
                     "Card and center receive the same daily birthday summary");
                 banner.Checked = true;
                 Require(!compact.Checked && banner.Checked && center.Checked && sent.Count == 2
@@ -565,12 +568,12 @@ namespace BirthdayReminder
                     "The taskbar updates at midnight without consuming the scheduled reminder");
                 var preview = Descendants(tabs.SelectedTab).OfType<Button>().Single(button => button.Text == "Send a test notification");
                 preview.PerformClick();
-                Require(windows10.Text == "Test birthday reminder" && sent.Count == 0 && !Application.OpenForms.OfType<ReminderCard>().Any(),
+                Require(windows10.Text == "Тестовна +2" && sent.Count == 0 && !Application.OpenForms.OfType<ReminderCard>().Any(),
                     "The taskbar can be tested on its own");
                 checks["Windows notification center"].Checked = true;
                 checks["Compact card near the taskbar"].Checked = true;
                 preview.PerformClick();
-                Require(sent.Count == 1 && sent[0].Preview && sent[0].Silent && windows10.Text == "Test birthday reminder"
+                Require(sent.Count == 1 && sent[0].Preview && sent[0].Silent && windows10.Text == "Тестовна +2"
                     && Application.OpenForms.OfType<ReminderCard>().Single().Visible
                     && !new ReminderState(paths.DeviceStateFile).For(clock).Started, "All three compatible methods receive one preview");
                 checks["Windows notification center"].Checked = false;
@@ -605,6 +608,107 @@ namespace BirthdayReminder
                 window.ExitApplication();
             }
             Console.WriteLine("PASS: preview for every enabled channel, Windows 10 taskbar scheduling and Windows 11 portable settings.");
+        }
+
+        private static void CheckHiddenTestBirthday(string root, string fixtures)
+        {
+            var paths = TestPaths(root);
+            ImportLuckyStar(paths, fixtures);
+            var settings = new AppSettings(paths.SettingsFile);
+            settings.SetSeries("lucky-star", "manga", true);
+            settings.NotificationCenter = true;
+            settings.TaskbarBand = true;
+            settings.Save();
+            DateTime clock = new DateTime(2026, 7, 7, 8, 0, 0);
+            long testTimestamp = 0;
+            var sent = new List<WindowsToast>();
+            var taskbar = new RecordedTaskbar(true);
+            NotificationTarget single;
+            using (var window = new MainWindow(paths, () => clock, sent.Add, taskbar, () => testTimestamp))
+            {
+                window.Show();
+                Application.DoEvents();
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                var today = Descendants(tabs.TabPages[0]).OfType<ListView>().Single(list => list.AccessibleName == "Today");
+                tabs.SelectedIndex = 2;
+                var button = Descendants(tabs.SelectedTab).OfType<Button>().Single(item => item.Text == "Send a test notification");
+                Require(today.Items.Count == 2 && taskbar.Text == "Kagami Hiiragi +1", "No built-in birthday before pressing Preview");
+                button.PerformClick();
+                ReminderCard card = Application.OpenForms.OfType<ReminderCard>().Single();
+                Require(today.Items.Cast<ListViewItem>().Select(item => item.Text).SequenceEqual(new[] { "Тестовна", "Kagami Hiiragi", "Tsukasa Hiiragi" })
+                    && sent.Count == 1 && sent[0].Target.Destination == NotificationDestination.Summary && sent[0].Body.StartsWith("Тестовна,")
+                    && taskbar.Text == "Тестовна +2", "A single test event joins the normal summary on every enabled channel");
+                Require(Descendants(card).OfType<Label>().Any(label => label.Text == "Тестовна")
+                    && Descendants(card).OfType<Label>().Any(label => label.Text == "Tsukasa Hiiragi"), "Compact card shows the test and real names");
+                Require(!new ReminderState(paths.DeviceStateFile).For(clock).Started, "Test delivery stays separate from the scheduled delivery");
+
+                tabs.SelectedIndex = 1;
+                var tree = Descendants(tabs.SelectedTab).OfType<CatalogTree>().Single();
+                var search = Descendants(tabs.SelectedTab).OfType<TextBox>().Single();
+                Require(tree.Nodes.Count == 1 && tree.Rows.All(row => row.Universe.Name != "Тест"), "Test universe is absent from the catalog");
+                search.Text = "Тестовна";
+                Require(tree.Nodes.Count == 0, "Catalog search cannot see the built-in character");
+                search.Clear();
+
+                window.OpenNotification(NotificationTarget.Parse(sent[0].Target.Encode()));
+                Require(tabs.SelectedIndex == 0 && today.Items.Count == 3, "Clicking a grouped toast opens the birthday list");
+                ActivateBirthdayRow(today, 0);
+                Require(tabs.SelectedTab.Text == "Character"
+                    && HasLabel(tabs.SelectedTab, "Тестовна") && HasLabel(tabs.SelectedTab, "День рождения сегодня. Любого дня.")
+                    && HasLabel(tabs.SelectedTab, "Тест") && HasLabel(tabs.SelectedTab, "Тестовая")
+                    && HasLabel(tabs.SelectedTab, "7 July"), "The birthday list opens the built-in card with its real details");
+
+                testTimestamp = 59 * Stopwatch.Frequency;
+                window.RefreshSchedule();
+                Require(today.Items.Count == 3 && taskbar.Text == "Тестовна +2", "The test stays active for the whole minute");
+                testTimestamp = 60 * Stopwatch.Frequency;
+                window.RefreshSchedule();
+                Require(today.Items.Count == 2 && taskbar.Text == "Kagami Hiiragi +1" && sent.Count == 1
+                    && card.Visible && HasLabel(card, "Тестовна") && HasLabel(tabs.SelectedTab, "Birthday unknown"),
+                    "Expiry clears the live birthday and taskbar without closing the card or touching the sent toast");
+                window.OpenNotification(sent[0].Target);
+                Require(tabs.SelectedIndex == 0 && today.Items.Count == 2, "The old grouped toast still opens the live list without expired records");
+                ActivateBirthdayRow(today, 0);
+                Require(HasLabel(tabs.SelectedTab, "Kagami Hiiragi") && Descendants(tabs.SelectedTab).OfType<ComboBox>().Single().Enabled,
+                    "Regular birthdays open the same character card with editable reminder options");
+
+                clock = clock.AddDays(-1);
+                window.RefreshSchedule();
+                tabs.SelectedIndex = 2;
+                button.PerformClick();
+                single = NotificationTarget.Parse(sent[1].Target.Encode());
+                Require(sent.Count == 2 && sent[1].Title == "Тестовна" && single.Destination == NotificationDestination.TestCharacter
+                    && today.Items.Count == 1 && taskbar.Text == "Тестовна", "The normal single-birthday payload links directly to the test character");
+                window.OpenNotification(single);
+                Require(HasLabel(tabs.SelectedTab, "Тестовна") && HasLabel(tabs.SelectedTab, "6 July"), "Single toast opens the active test card");
+                testTimestamp += 60 * Stopwatch.Frequency;
+                window.RefreshSchedule();
+                Require(today.Items.Count == 0 && taskbar.Text == "" && sent.Count == 2, "A test-only day clears completely after expiry");
+                window.ExitApplication();
+            }
+            using (var restarted = new MainWindow(paths, () => clock, sent.Add))
+            {
+                restarted.Show();
+                Application.DoEvents();
+                restarted.OpenNotification(single);
+                var tabs = Descendants(restarted).OfType<TabControl>().Single();
+                Require(HasLabel(tabs.SelectedTab, "Тестовна") && HasLabel(tabs.SelectedTab, "Birthday unknown")
+                    && sent.Count == 2, "The previously sent toast still opens the hidden character after a restart");
+                restarted.ExitApplication();
+            }
+            Console.WriteLine("PASS: hidden test birthday, shared summary, click targets and one-minute expiry.");
+        }
+
+        private static bool HasLabel(Control parent, string text)
+        {
+            return Descendants(parent).OfType<Label>().Any(label => label.Text == text);
+        }
+
+        private static void ActivateBirthdayRow(ListView list, int index)
+        {
+            list.Items[index].Selected = true;
+            typeof(ListView).GetMethod("OnItemActivate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(list, new object[] { EventArgs.Empty });
         }
 
         private sealed class RecordedTaskbar : ITaskbarReminder

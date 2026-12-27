@@ -35,21 +35,21 @@ namespace BirthdayReminder
                 string local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BirthdayReminder");
                 var paths = new AppPaths(AppDomain.CurrentDomain.BaseDirectory, roaming, local);
                 MainWindow window = null;
-                DateTime? pendingActivation = null;
+                NotificationTarget pendingActivation = null;
                 using (var taskbar = new TaskbarReminder(AppDomain.CurrentDomain.BaseDirectory))
-                using (var notifications = new WindowsNotifications(date =>
+                using (var notifications = new WindowsNotifications(target =>
                 {
                     if (window != null && window.IsHandleCreated && !window.IsDisposed)
-                        window.BeginInvoke(new Action(() => window.OpenNotification(date)));
+                        window.BeginInvoke(new Action(() => window.OpenNotification(target)));
                     else
-                        pendingActivation = date;
+                        pendingActivation = target;
                 }))
                 using (window = new MainWindow(paths, () => DateTime.Now, notifications.Send, taskbar))
                 {
                     window.Shown += (sender, args) =>
                     {
-                        if (pendingActivation.HasValue)
-                            window.OpenNotification(pendingActivation.Value);
+                        if (pendingActivation != null)
+                            window.OpenNotification(pendingActivation);
                     };
                     Application.Run(window);
                 }

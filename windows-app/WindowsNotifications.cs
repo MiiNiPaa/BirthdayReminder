@@ -17,21 +17,23 @@ namespace BirthdayReminder
         public readonly string Body;
         public readonly bool Silent;
         public readonly bool Preview;
+        public readonly NotificationTarget Target;
 
-        public WindowsToast(DateTime date, string title, string body, bool silent, bool preview = false)
+        public WindowsToast(DateTime date, string title, string body, bool silent, bool preview = false, NotificationTarget target = null)
         {
             Date = date.Date;
             Title = title;
             Body = body;
             Silent = silent;
             Preview = preview;
+            Target = target;
         }
 
         internal ToastNotification CreateNotification()
         {
             string day = Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var content = new XElement("toast",
-                new XAttribute("launch", day),
+                new XAttribute("launch", Target == null ? day : Target.Encode()),
                 new XElement("visual", new XElement("binding", new XAttribute("template", "ToastGeneric"),
                     new XElement("text", Title), new XElement("text", Body))));
             if (Silent)
@@ -60,12 +62,12 @@ namespace BirthdayReminder
         private readonly uint cookie;
         private ToastNotifier notifier;
 
-        public WindowsNotifications(Action<DateTime> activate)
+        public WindowsNotifications(Action<NotificationTarget> activate)
             : this(AppId, ClassId, "Birthday Reminder", activate)
         {
         }
 
-        internal WindowsNotifications(string appId, Guid classId, string displayName, Action<DateTime> activate)
+        internal WindowsNotifications(string appId, Guid classId, string displayName, Action<NotificationTarget> activate)
         {
             this.appId = appId;
             this.classId = classId;
@@ -156,9 +158,9 @@ namespace BirthdayReminder
     public sealed class ToastClassFactory : IToastClassFactory
     {
         private readonly string appId;
-        private readonly Action<DateTime> activate;
+        private readonly Action<NotificationTarget> activate;
 
-        internal ToastClassFactory(string appId, Action<DateTime> activate)
+        internal ToastClassFactory(string appId, Action<NotificationTarget> activate)
         {
             this.appId = appId;
             this.activate = activate;
@@ -189,9 +191,9 @@ namespace BirthdayReminder
     public sealed class ToastActivation : IToastActivation
     {
         private readonly string appId;
-        private readonly Action<DateTime> activate;
+        private readonly Action<NotificationTarget> activate;
 
-        internal ToastActivation(string appId, Action<DateTime> activate)
+        internal ToastActivation(string appId, Action<NotificationTarget> activate)
         {
             this.appId = appId;
             this.activate = activate;
@@ -199,10 +201,12 @@ namespace BirthdayReminder
 
         public int Activate(string appId, string arguments, IntPtr input, uint inputCount)
         {
-            DateTime day;
-            if (string.Equals(appId, this.appId, StringComparison.OrdinalIgnoreCase)
-                && DateTime.TryParseExact(arguments, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day))
-                activate(day);
+            if (string.Equals(appId, this.appId, StringComparison.OrdinalIgnoreCase))
+            {
+                NotificationTarget target = NotificationTarget.Parse(arguments);
+                if (target != null)
+                    activate(target);
+            }
             return 0;
         }
     }

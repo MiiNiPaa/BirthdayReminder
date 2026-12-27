@@ -9,8 +9,6 @@ namespace BirthdayReminder
     {
         private string taskbarIssue;
         private DateTime nextTaskbarAttemptUtc;
-        private DateTime taskbarPreviewDay;
-        private DateTime taskbarPreviewUntilUtc;
 
         private bool TaskbarAvailable { get { return taskbar != null && taskbar.Supported; } }
         private bool TaskbarActive { get { return TaskbarAvailable && settings.TaskbarBand; } }
@@ -22,7 +20,6 @@ namespace BirthdayReminder
             if (!TaskbarActive)
             {
                 taskbar.Clear();
-                taskbarPreviewUntilUtc = DateTime.MinValue;
                 if (taskbarIssue != null)
                 {
                     taskbarIssue = null;
@@ -34,7 +31,7 @@ namespace BirthdayReminder
             if (taskbar.TakeOpenRequest())
                 OpenNotification(current.Date);
             DateTime utcNow = DateTime.UtcNow;
-            if ((taskbarPreviewDay == current.Date && utcNow < taskbarPreviewUntilUtc) || utcNow < nextTaskbarAttemptUtc)
+            if (utcNow < nextTaskbarAttemptUtc)
                 return;
 
             BirthdayEvent first = today.Count > 0 ? today[0] : null;
@@ -43,16 +40,6 @@ namespace BirthdayReminder
                 text += " +" + (today.Count - 1);
             if (!PublishTaskbar(current.Date, text, first == null ? null : first.Universe))
                 nextTaskbarAttemptUtc = utcNow.AddMinutes(1);
-        }
-
-        private bool PreviewTaskbar(BirthdayEvent sample)
-        {
-            if (!PublishTaskbar(sample.Date, sample.Character.Name, sample.Universe))
-                return false;
-            nextTaskbarAttemptUtc = DateTime.MinValue;
-            taskbarPreviewDay = sample.Date.Date;
-            taskbarPreviewUntilUtc = DateTime.UtcNow.AddSeconds(10);
-            return true;
         }
 
         private bool PublishTaskbar(DateTime date, string text, Universe universe)
