@@ -6,6 +6,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace BirthdayReminder
@@ -16,6 +17,7 @@ namespace BirthdayReminder
         private readonly Func<DateTime> now;
         private readonly AppSettings settings;
         private readonly ReminderState reminderState;
+        private readonly Action<WindowsToast> sendToast;
         private readonly List<string> errors = new List<string>();
         private readonly IContainer components = new Container();
         private readonly Timer timer;
@@ -34,11 +36,15 @@ namespace BirthdayReminder
         private bool refreshing;
         private bool reminderStateUnavailable;
         private bool exiting;
+        private string toastIssue;
+        private DateTime toastAttemptDay;
+        private DateTime nextToastAttemptUtc;
 
-        public MainWindow(AppPaths paths, Func<DateTime> now)
+        public MainWindow(AppPaths paths, Func<DateTime> now, Action<WindowsToast> sendToast = null)
         {
             this.paths = paths;
             this.now = now;
+            this.sendToast = sendToast;
             try
             {
                 settings = new AppSettings(paths.SettingsFile);
@@ -171,7 +177,7 @@ namespace BirthdayReminder
             languageBox.SelectedItem = languageBox.Items.Cast<Choice>().First(choice => choice.Id == settings.Language);
             timePicker.Value = DateTime.Today.Add(settings.ReminderTime);
             leapDayBox.SelectedIndex = settings.LeapDayPolicy == "mar1" ? 1 : settings.LeapDayPolicy == "skip" ? 2 : 0;
-            compactCardBox.Checked = settings.CompactCard;
+            RefreshNotificationOptions();
 
             RebuildCatalogTree();
             RefreshToday();
@@ -291,21 +297,31 @@ namespace BirthdayReminder
             if (current.Date != renderedDate)
                 RefreshToday(current.Date);
 
-            if (!settings.CompactCard)
-            {
+            if (!settings.CompactCard && card != null)
                 HideCard();
+            if (reminderStateUnavailable || today.Count == 0)
                 return;
+
+            DailyDelivery delivery = reminderState.For(current.Date);
+            if (!delivery.Started || (delivery.Card == Delivery.Pending && delivery.ToastPending))
+            {
+                DailyDelivery planned = ReminderRules.PlanDelivery(current, settings, today.Count);
+                if (planned == null)
+                    return;
+                if ((planned.Card != delivery.Card || planned.Toast != delivery.Toast) && !SaveDelivery(current.Date, planned))
+                    return;
+                delivery = planned;
             }
-            if (reminderStateUnavailable)
-                return;
 
-            Delivery delivery = reminderState.For(current.Date);
-            if ((card != null && cardDate == current.Date) || !ReminderRules.ShouldShow(current, settings, delivery, today.Count))
-                return;
-            if (delivery == Delivery.Pending && !SaveDelivery(current.Date, Delivery.Open))
-                return;
+            if (settings.CompactCard && delivery.Card == Delivery.Open && (card == null || cardDate != current.Date))
+                ShowCard(current.Date);
+            if (delivery.ToastPending && (settings.ToastBanner || settings.NotificationCenter))
+                SendScheduledToast(current.Date, delivery);
+        }
 
-            cardDate = current.Date;
+        private void ShowCard(DateTime date)
+        {
+            cardDate = date;
             cardEvents = today;
             if (card == null)
                 card = new ReminderCard(DismissCard, ShowCardList);
@@ -317,7 +333,7 @@ namespace BirthdayReminder
 
         private void DismissCard()
         {
-            if (card != null && SaveDelivery(cardDate, Delivery.Dismissed))
+            if (card != null && SaveDelivery(cardDate, new DailyDelivery(Delivery.Dismissed, reminderState.For(cardDate).Toast)))
                 HideCard();
         }
 
@@ -350,16 +366,123 @@ namespace BirthdayReminder
 
         private void ShowCardList()
         {
-            tabs.SelectedTab = todayTab;
-            RestoreMainWindow();
-            if (cardDate != now().Date)
+            OpenSummary(cardDate, cardEvents);
+        }
+
+        internal void OpenNotification(DateTime date)
+        {
+            if (date.Date != now().Date)
             {
-                MessageBox.Show(this, string.Join(Environment.NewLine, cardEvents.Select(item =>
-                    item.Character.Name + " · " + item.Universe.Name)), cardDate.ToString("D", culture));
+                List<BirthdayEvent> events = Sorted(ReminderRules.Between(catalog, settings, date, date)).ToList();
+                OpenSummary(date, events);
+            }
+            else
+            {
+                RefreshToday();
+                OpenSummary(date, today);
             }
         }
 
-        private bool SaveDelivery(DateTime date, Delivery delivery)
+        private void OpenSummary(DateTime date, IList<BirthdayEvent> events)
+        {
+            tabs.SelectedTab = todayTab;
+            RestoreMainWindow();
+            if (date.Date != now().Date)
+            {
+                string text = events.Count == 0 ? Local("No birthdays for this date.", "На эту дату нет дней рождения.")
+                    : string.Join(Environment.NewLine, events.Select(item => item.Character.Name + " · " + item.Universe.Name));
+                MessageBox.Show(this, text, date.ToString("D", culture));
+            }
+        }
+
+        private void SendScheduledToast(DateTime date, DailyDelivery delivery)
+        {
+            if (toastAttemptDay == date && DateTime.UtcNow < nextToastAttemptUtc)
+                return;
+            toastAttemptDay = date;
+            nextToastAttemptUtc = DateTime.UtcNow.AddMinutes(1);
+
+            string title = today.Count == 1 ? today[0].Character.Name
+                : Local("Birthdays today · ", "Дни рождения сегодня · ") + today.Count;
+            string body = today.Count == 1 ? today[0].Universe.Name
+                : string.Join(", ", today.Take(3).Select(item => item.Character.Name));
+            if (today.Count > 3)
+                body += Local(" and ", " и ещё ") + (today.Count - 3) + Local(" more", "");
+            bool silent = delivery.Toast != ToastDelivery.Banner || !settings.ToastBanner;
+            if (TrySendToast(new WindowsToast(date, title, body, silent)))
+                SaveDelivery(date, new DailyDelivery(delivery.Card, ToastDelivery.Sent));
+        }
+
+        private bool TrySendToast(WindowsToast toast)
+        {
+            try
+            {
+                if (sendToast == null)
+                    throw new InvalidOperationException("The Windows notification service is unavailable.");
+                sendToast(toast);
+                if (toastIssue != null)
+                {
+                    toastIssue = null;
+                    RefreshDiagnostics();
+                }
+                return true;
+            }
+            catch (Exception error)
+            {
+                if (!(StorageError(error) || error is ExternalException || error.GetType() == typeof(Exception) || error is InvalidOperationException
+                    || error is System.Security.SecurityException || error is System.Xml.XmlException))
+                    throw;
+                toastIssue = error.Message;
+                RefreshDiagnostics();
+                return false;
+            }
+        }
+
+        private void ChangeNotificationOptions(Action change)
+        {
+            if (refreshing)
+                return;
+            change();
+            RefreshNotificationOptions();
+            SaveSettings();
+            nextToastAttemptUtc = DateTime.MinValue;
+            RefreshSchedule();
+        }
+
+        private void RefreshNotificationOptions()
+        {
+            bool wasRefreshing = refreshing;
+            refreshing = true;
+            compactCardBox.Checked = settings.CompactCard;
+            toastBannerBox.Checked = settings.ToastBanner;
+            notificationCenterBox.Checked = settings.NotificationCenter;
+            bannerHint.Visible = settings.ToastBanner && !settings.NotificationCenter;
+            notificationPreview.Enabled = settings.ToastBanner || settings.NotificationCenter;
+            refreshing = wasRefreshing;
+        }
+
+        private void PreviewNotification()
+        {
+            var toast = new WindowsToast(now(), Local("Test birthday reminder", "Пробное напоминание"),
+                Local("Birthday Reminder is ready to send Windows notifications.", "Birthday Reminder проверяет выбранный способ показа."),
+                !settings.ToastBanner, preview: true);
+            if (!TrySendToast(toast))
+                MessageBox.Show(this, toastIssue, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        private void OpenWindowsNotificationsSettings()
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true });
+            }
+            catch (Win32Exception error)
+            {
+                MessageBox.Show(this, error.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private bool SaveDelivery(DateTime date, DailyDelivery delivery)
         {
             try
             {
@@ -394,11 +517,13 @@ namespace BirthdayReminder
 
         private void RefreshDiagnostics()
         {
-            var issues = errors.Concat(catalog.Issues).Distinct().ToArray();
-            diagnostics.Text = issues.Length == 0
-                ? Local("No catalog or storage issues.", "Ошибок каталога и хранилища нет.")
+            var issues = errors.Concat(catalog.Issues).Distinct().ToList();
+            if (toastIssue != null)
+                issues.Add(Local("Windows notifications — ", "Уведомления Windows — ") + toastIssue);
+            diagnostics.Text = issues.Count == 0
+                ? Local("No issues.", "Ошибок нет.")
                 : string.Join(Environment.NewLine + Environment.NewLine, issues);
-            diagnosticNotice.Visible = issues.Length > 0;
+            diagnosticNotice.Visible = issues.Count > 0;
         }
 
         private string FormatBirthday(Birthday birthday)

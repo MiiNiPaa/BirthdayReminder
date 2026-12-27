@@ -29,7 +29,13 @@ namespace BirthdayReminder
         private readonly DateTimePicker timePicker = new DateTimePicker();
         private readonly Label leapDayLabel = new Label();
         private readonly ComboBox leapDayBox = new ComboBox();
+        private readonly Label notificationHeading = new Label();
         private readonly CheckBox compactCardBox = new CheckBox();
+        private readonly CheckBox toastBannerBox = new CheckBox();
+        private readonly CheckBox notificationCenterBox = new CheckBox();
+        private readonly Label bannerHint = new Label();
+        private readonly Button notificationPreview = new Button();
+        private readonly LinkLabel windowsNotificationsLink = new LinkLabel();
         private readonly Button folderButton = new Button();
         private readonly Label diagnosticsHeading = new Label();
         private readonly TextBox diagnostics = new TextBox();
@@ -122,7 +128,7 @@ namespace BirthdayReminder
             var content = PageGrid(settingsTab, 6);
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 120));
-            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 39));
+            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 158));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 43));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 37));
             content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -176,16 +182,7 @@ namespace BirthdayReminder
             preferences.Controls.Add(leapDayBox, 1, 2);
             content.Controls.Add(preferences, 0, 1);
 
-            compactCardBox.Dock = DockStyle.Fill;
-            compactCardBox.CheckedChanged += (sender, args) =>
-            {
-                if (refreshing)
-                    return;
-                settings.CompactCard = compactCardBox.Checked;
-                SaveSettings();
-                RefreshSchedule();
-            };
-            content.Controls.Add(compactCardBox, 0, 2);
+            content.Controls.Add(BuildNotificationOptions(), 0, 2);
             StyleButton(folderButton, false);
             folderButton.Anchor = AnchorStyles.Left | AnchorStyles.Top;
             folderButton.Click += (sender, args) => OpenCatalogFolder();
@@ -194,6 +191,42 @@ namespace BirthdayReminder
             content.Controls.Add(diagnosticsHeading, 0, 4);
             ReadOnlyText(diagnostics, true);
             content.Controls.Add(diagnostics, 0, 5);
+        }
+
+        private TableLayoutPanel BuildNotificationOptions()
+        {
+            var options = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6 };
+            options.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            options.RowStyles.Add(new RowStyle(SizeType.Absolute, 27));
+            for (int row = 1; row <= 3; row++)
+                options.RowStyles.Add(new RowStyle(SizeType.Absolute, 25));
+            options.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
+            options.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            Heading(notificationHeading);
+            options.Controls.Add(notificationHeading, 0, 0);
+            foreach (CheckBox box in new[] { compactCardBox, toastBannerBox, notificationCenterBox })
+                box.Dock = DockStyle.Fill;
+            compactCardBox.CheckedChanged += (sender, args) => ChangeNotificationOptions(() => settings.CompactCard = compactCardBox.Checked);
+            toastBannerBox.CheckedChanged += (sender, args) => ChangeNotificationOptions(() => settings.ToastBanner = toastBannerBox.Checked);
+            notificationCenterBox.CheckedChanged += (sender, args) => ChangeNotificationOptions(() => settings.NotificationCenter = notificationCenterBox.Checked);
+            options.Controls.Add(compactCardBox, 0, 1);
+            options.Controls.Add(toastBannerBox, 0, 2);
+            options.Controls.Add(notificationCenterBox, 0, 3);
+            TextLabel(bannerHint);
+            bannerHint.ForeColor = Muted;
+            options.Controls.Add(bannerHint, 0, 4);
+
+            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
+            StyleButton(notificationPreview, false);
+            notificationPreview.Click += (sender, args) => PreviewNotification();
+            windowsNotificationsLink.AutoSize = true;
+            windowsNotificationsLink.LinkColor = Accent;
+            windowsNotificationsLink.Margin = new Padding(12, 9, 0, 0);
+            windowsNotificationsLink.LinkClicked += (sender, args) => OpenWindowsNotificationsSettings();
+            actions.Controls.Add(notificationPreview);
+            actions.Controls.Add(windowsNotificationsLink);
+            options.Controls.Add(actions, 0, 5);
+            return options;
         }
 
         private void LocalizeControls()
@@ -212,7 +245,13 @@ namespace BirthdayReminder
             leapDayBox.Items.Clear();
             leapDayBox.Items.AddRange(new object[] { Local("February 28", "28 февраля"),
                 Local("March 1", "1 марта"), Local("Skip the year", "Пропускать год") });
-            compactCardBox.Text = Local("Show the compact card near the taskbar", "Показывать компактную карточку у панели задач");
+            notificationHeading.Text = Local("Notification methods", "Способы показа");
+            compactCardBox.Text = Local("Compact card near the taskbar", "Компактная карточка у панели задач");
+            toastBannerBox.Text = Local("Windows notification banner", "Всплывающее системное уведомление");
+            notificationCenterBox.Text = Local("Windows notification center", "Центр уведомлений Windows");
+            bannerHint.Text = Local("Windows may keep the banner in notification history.", "Windows может сохранить баннер в центре уведомлений.");
+            notificationPreview.Text = Local("Send a test notification", "Отправить пробное уведомление");
+            windowsNotificationsLink.Text = Local("Windows notification settings", "Настройки уведомлений Windows");
             folderButton.Text = Local("Open catalog folder", "Открыть папку каталога");
             diagnosticsHeading.Text = diagnostics.AccessibleName = Local("Catalog and storage diagnostics", "Диагностика каталога и хранилища");
             todayList.AccessibleName = todayTab.Text;

@@ -27,13 +27,31 @@ namespace BirthdayReminder
                 }
 
                 SetProcessDPIAware();
+                WindowsNotifications.SetProcessIdentity();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 
                 string roaming = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BirthdayReminder");
                 string local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BirthdayReminder");
                 var paths = new AppPaths(AppDomain.CurrentDomain.BaseDirectory, roaming, local);
-                Application.Run(new MainWindow(paths, () => DateTime.Now));
+                MainWindow window = null;
+                DateTime? pendingActivation = null;
+                using (var notifications = new WindowsNotifications(date =>
+                {
+                    if (window != null && window.IsHandleCreated && !window.IsDisposed)
+                        window.BeginInvoke(new Action(() => window.OpenNotification(date)));
+                    else
+                        pendingActivation = date;
+                }))
+                using (window = new MainWindow(paths, () => DateTime.Now, notifications.Send))
+                {
+                    window.Shown += (sender, args) =>
+                    {
+                        if (pendingActivation.HasValue)
+                            window.OpenNotification(pendingActivation.Value);
+                    };
+                    Application.Run(window);
+                }
             }
         }
     }

@@ -89,18 +89,41 @@ namespace BirthdayReminder
                 List<object> windows = JsonFiles.Array(JsonFiles.Object(Notifications, "channels"), "windows");
                 return windows == null || windows.Contains("compactCard");
             }
-            set
+            set { SetWindowsChannel("compactCard", value, "toastBanner"); }
+        }
+
+        public bool ToastBanner
+        {
+            get
             {
-                var channels = Section(Notifications, "channels");
-                var windows = JsonFiles.Array(channels, "windows") ?? new List<object> { "compactCard" };
-                windows.RemoveAll(mode => object.Equals(mode, "compactCard"));
-                if (value)
-                {
-                    windows.RemoveAll(mode => object.Equals(mode, "toastBanner"));
-                    windows.Add("compactCard");
-                }
-                channels["windows"] = windows;
+                List<object> windows = JsonFiles.Array(JsonFiles.Object(Notifications, "channels"), "windows");
+                return windows != null && windows.Contains("toastBanner") && !CompactCard;
             }
+            set { SetWindowsChannel("toastBanner", value, "compactCard"); }
+        }
+
+        public bool NotificationCenter
+        {
+            get
+            {
+                List<object> windows = JsonFiles.Array(JsonFiles.Object(Notifications, "channels"), "windows");
+                return windows != null && windows.Contains("notificationCenter");
+            }
+            set { SetWindowsChannel("notificationCenter", value); }
+        }
+
+        private void SetWindowsChannel(string channel, bool enabled, string incompatible = null)
+        {
+            var channels = Section(Notifications, "channels");
+            var windows = JsonFiles.Array(channels, "windows") ?? new List<object> { "compactCard" };
+            windows.RemoveAll(mode => object.Equals(mode, channel));
+            if (enabled)
+            {
+                if (incompatible != null)
+                    windows.RemoveAll(mode => object.Equals(mode, incompatible));
+                windows.Add(channel);
+            }
+            channels["windows"] = windows;
         }
 
         public bool IsUniverseEnabled(string universeId)
@@ -196,6 +219,29 @@ namespace BirthdayReminder
         Dismissed
     }
 
+    internal enum ToastDelivery
+    {
+        None,
+        Silent,
+        Banner,
+        Sent
+    }
+
+    internal sealed class DailyDelivery
+    {
+        public readonly Delivery Card;
+        public readonly ToastDelivery Toast;
+
+        public DailyDelivery(Delivery card, ToastDelivery toast)
+        {
+            Card = card;
+            Toast = toast;
+        }
+
+        public bool Started { get { return Card != Delivery.Pending || Toast != ToastDelivery.None; } }
+        public bool ToastPending { get { return Toast == ToastDelivery.Silent || Toast == ToastDelivery.Banner; } }
+    }
+
     internal sealed class ReminderState
     {
         private readonly string path;
@@ -211,19 +257,27 @@ namespace BirthdayReminder
                 throw new FormatException("The reminder state must contain a JSON object.");
         }
 
-        public Delivery For(DateTime date)
+        public DailyDelivery For(DateTime date)
         {
-            string state = JsonFiles.Text(dates, Key(date));
-            if (state == "dismissed")
-                return Delivery.Dismissed;
-            return state == "open" ? Delivery.Open : Delivery.Pending;
+            string key = Key(date);
+            var state = JsonFiles.Object(dates, key);
+            string card = JsonFiles.Text(state, "card") ?? JsonFiles.Text(dates, key);
+            string toast = JsonFiles.Text(state, "toast");
+            var cardState = card == "open" ? Delivery.Open : card == "dismissed" ? Delivery.Dismissed : Delivery.Pending;
+            var toastState = toast == "sent" ? ToastDelivery.Sent :
+                toast == "banner" ? ToastDelivery.Banner : toast == "silent" ? ToastDelivery.Silent : ToastDelivery.None;
+            return new DailyDelivery(cardState, toastState);
         }
 
-        public void Save(DateTime date, Delivery state)
+        public void Save(DateTime date, DailyDelivery state)
         {
             string key = Key(date);
             var updated = new Dictionary<string, object>(dates, StringComparer.Ordinal);
-            updated[key] = state == Delivery.Dismissed ? "dismissed" : "open";
+            updated[key] = new Dictionary<string, object>
+            {
+                { "card", state.Card == Delivery.Open ? "open" : state.Card == Delivery.Dismissed ? "dismissed" : null },
+                { "toast", state.Toast.ToString().ToLowerInvariant() }
+            };
             JsonFiles.Save(path, updated);
             dates[key] = updated[key];
         }

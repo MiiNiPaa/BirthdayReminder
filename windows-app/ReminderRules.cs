@@ -80,10 +80,13 @@ namespace BirthdayReminder
             return events;
         }
 
-        public static bool ShouldShow(DateTime localNow, AppSettings settings, Delivery delivery, int eventCount)
+        public static DailyDelivery PlanDelivery(DateTime localNow, AppSettings settings, int eventCount)
         {
-            return settings.CompactCard && eventCount > 0 && delivery != Delivery.Dismissed
-                && (delivery == Delivery.Open || localNow.TimeOfDay >= settings.ReminderTime);
+            if (eventCount == 0 || localNow.TimeOfDay < settings.ReminderTime)
+                return null;
+            var delivery = new DailyDelivery(settings.CompactCard ? Delivery.Open : Delivery.Pending,
+                settings.ToastBanner ? ToastDelivery.Banner : settings.NotificationCenter ? ToastDelivery.Silent : ToastDelivery.None);
+            return delivery.Started ? delivery : null;
         }
     }
 }

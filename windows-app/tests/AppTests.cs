@@ -31,6 +31,7 @@ namespace BirthdayReminder
                 CheckSettingsAndRules(Path.Combine(root, "settings"));
                 CheckWindow(Path.Combine(root, "window"), args[0]);
                 CheckCatalogView(Path.Combine(root, "catalog-view"), args[0]);
+                CheckWindowsNotifications(Path.Combine(root, "notifications"), args[0]);
                 return 0;
             }
             catch (Exception error)
@@ -193,18 +194,18 @@ namespace BirthdayReminder
                 "Partial date");
             DateTime day = new DateTime(2026, 7, 7);
             var state = new ReminderState(paths.DeviceStateFile);
-            Require(!ReminderRules.ShouldShow(day.AddHours(10), reloaded, state.For(day), 2), "Before schedule");
-            Require(ReminderRules.ShouldShow(day.AddHours(11), reloaded, state.For(day), 2), "Late start");
-            state.Save(day, Delivery.Open);
+            Require(ReminderRules.PlanDelivery(day.AddHours(10), reloaded, 2) == null, "Before schedule");
+            Require(ReminderRules.PlanDelivery(day.AddHours(11), reloaded, 2).Card == Delivery.Open, "Late start");
+            JsonFiles.Save(paths.DeviceStateFile, new Dictionary<string, object> { { "2026-07-07", "open" } });
             state = new ReminderState(paths.DeviceStateFile);
-            Require(ReminderRules.ShouldShow(day.AddHours(8), reloaded, state.For(day), 2), "Restore open summary");
-            state.Save(day, Delivery.Dismissed);
+            Require(state.For(day).Card == Delivery.Open && state.For(day).Toast == ToastDelivery.None, "Restore legacy open summary");
+            state.Save(day, new DailyDelivery(Delivery.Dismissed, ToastDelivery.Sent));
             state = new ReminderState(paths.DeviceStateFile);
-            Require(!ReminderRules.ShouldShow(day.AddHours(16), reloaded, state.For(day), 2)
-                && state.For(day.AddDays(1)) == Delivery.Pending, "No repeat on the same date");
-            Require(!ReminderRules.ShouldShow(day.AddDays(1).AddHours(16), reloaded, Delivery.Pending, 0), "No past events or empty summary");
+            Require(state.For(day).Card == Delivery.Dismissed && state.For(day).Toast == ToastDelivery.Sent
+                && !state.For(day.AddDays(1)).Started, "Persist independent card and toast outcomes by date");
+            Require(ReminderRules.PlanDelivery(day.AddDays(1).AddHours(16), reloaded, 0) == null, "No past events or empty summary");
             reloaded.CompactCard = false;
-            Require(!ReminderRules.ShouldShow(day.AddHours(11), reloaded, Delivery.Open, 2), "Manual mode disables automatic reminder");
+            Require(ReminderRules.PlanDelivery(day.AddHours(11), reloaded, 2) == null, "Manual mode disables automatic reminder");
             Console.WriteLine("PASS: settings, portable mode, leap day and delivery state.");
         }
 
@@ -268,7 +269,7 @@ namespace BirthdayReminder
                 ClickTreeLane(tree, other, 1);
                 Require(today.Items.Count == 0 && !Application.OpenForms.OfType<ReminderCard>().Any()
                     && Descendants(window).OfType<Label>().Any(label => label.Text == "Все вселенные выключены.")
-                    && new ReminderState(paths.DeviceStateFile).For(clock) == Delivery.Open,
+                    && new ReminderState(paths.DeviceStateFile).For(clock).Card == Delivery.Open,
                     "Disabling the final universe hides the card without dismissing the daily summary");
                 ClickTreeLane(tree, lucky, 1);
                 Require(today.Items.Count == 2 && Application.OpenForms.OfType<ReminderCard>().Single().Visible,
@@ -426,6 +427,87 @@ namespace BirthdayReminder
         private static IEnumerable<CatalogTreeNode> KonataRows(CatalogTree tree)
         {
             return tree.Rows.Where(row => row.Character != null && row.Character.Id == "konata-izumi");
+        }
+
+        private static void CheckWindowsNotifications(string root, string fixtures)
+        {
+            var paths = TestPaths(root);
+            ImportLuckyStar(paths, fixtures);
+            var settings = new AppSettings(paths.SettingsFile);
+            settings.SetSeries("lucky-star", "manga", true);
+            settings.Save();
+
+            DateTime clock = new DateTime(2026, 7, 7, 8, 59, 0);
+            var sent = new List<WindowsToast>();
+            using (var window = new MainWindow(paths, () => clock, sent.Add))
+            {
+                window.Show();
+                Application.DoEvents();
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                tabs.SelectedIndex = 2;
+                var checks = Descendants(tabs.SelectedTab).OfType<CheckBox>().ToDictionary(box => box.Text);
+                CheckBox compact = checks["Compact card near the taskbar"];
+                CheckBox banner = checks["Windows notification banner"];
+                CheckBox center = checks["Windows notification center"];
+                Require(compact.Checked && !banner.Checked && !center.Checked, "Only the card is selected by default");
+
+                center.Checked = true;
+                Require(compact.Checked && center.Checked && !banner.Checked, "The card and center can be combined");
+                var preview = Descendants(tabs.SelectedTab).OfType<Button>().Single(button => button.Text == "Send a test notification");
+                preview.PerformClick();
+                Require(sent.Count == 1 && sent[0].Preview && sent[0].Silent && !new ReminderState(paths.DeviceStateFile).For(clock).Started,
+                    "The test sends a silent toast without using the daily delivery");
+
+                clock = clock.AddMinutes(1);
+                window.RefreshSchedule();
+                Require(sent.Count == 2 && !sent[1].Preview && sent[1].Silent && sent[1].Body.Contains("Kagami Hiiragi")
+                    && sent[1].Body.Contains("Tsukasa Hiiragi") && Application.OpenForms.OfType<ReminderCard>().Single().Visible,
+                    "Card and center receive the same daily birthday summary");
+                banner.Checked = true;
+                Require(!compact.Checked && banner.Checked && center.Checked && sent.Count == 2
+                    && !Application.OpenForms.OfType<ReminderCard>().Any(),
+                    "Enabling the banner turns off the card and preserves the center without resending");
+
+                clock = clock.AddYears(1);
+                window.RefreshSchedule();
+                Require(sent.Count == 3 && !sent[2].Silent, "Banner plus center produces a single Windows toast");
+                center.Checked = false;
+                Require(sent.Count == 3 && banner.Checked, "Changing channels after delivery does not resend");
+                compact.Checked = true;
+                Require(compact.Checked && !banner.Checked && !Application.OpenForms.OfType<ReminderCard>().Any(),
+                    "Enabling the card turns off the banner without reopening a notified date");
+                banner.Checked = true;
+                window.OpenNotification(clock);
+                Require(tabs.SelectedIndex == 0 && window.Visible, "Activation opens Today for a notification on the current date");
+                window.ExitApplication();
+            }
+            using (var restarted = new MainWindow(paths, () => clock, sent.Add))
+            {
+                restarted.Show();
+                Application.DoEvents();
+                Require(sent.Count == 3 && new AppSettings(paths.SettingsFile).ToastBanner, "Restart keeps the preference and does not send again");
+                var tabs = Descendants(restarted).OfType<TabControl>().Single();
+                tabs.SelectedIndex = 2;
+                var checks = Descendants(tabs.SelectedTab).OfType<CheckBox>().ToDictionary(box => box.Text);
+                checks["Windows notification banner"].Checked = false;
+                checks["Windows notification center"].Checked = true;
+                clock = clock.AddYears(1);
+                restarted.RefreshSchedule();
+                Require(sent.Count == 4 && sent[3].Silent && !Application.OpenForms.OfType<ReminderCard>().Any(),
+                    "Center-only mode sends one silent toast without opening a card");
+                restarted.ExitApplication();
+            }
+
+            var silent = new WindowsToast(clock, "<Name & name>", "Universe", true).CreateNotification();
+            var shown = new WindowsToast(clock, "Name", "Universe", false).CreateNotification();
+            Require(silent.SuppressPopup && silent.Content.GetXml().Contains("silent=\"true\"")
+                && silent.Content.GetXml().Contains("&lt;Name &amp; name&gt;")
+                && !shown.SuppressPopup && shown.Tag == silent.Tag && shown.Group == silent.Group,
+                "Native toast flags and stable daily identity");
+            string shortcut = Path.Combine(root, "notification-check.lnk");
+            ToastShortcut.Save(shortcut, Application.ExecutablePath, WindowsNotifications.AppId, Guid.NewGuid());
+            Require(File.Exists(shortcut) && new FileInfo(shortcut).Length > 76, "The shell can serialize a Start menu shortcut with app and activator IDs");
+            Console.WriteLine("PASS: system notification options, scheduling, deduplication, activation and native payload.");
         }
 
         private static void ClickTreeLane(CatalogTree tree, CatalogTreeNode row, int lane)

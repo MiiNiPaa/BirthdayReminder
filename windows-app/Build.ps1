@@ -8,6 +8,8 @@ if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
 }
 
 $outputDirectory = Join-Path $PSScriptRoot 'bin'
+$framework = Split-Path $compiler -Parent
+$windowsMetadata = Join-Path $env:WINDIR 'System32\WinMetadata'
 $iconPath = Join-Path $PSScriptRoot 'assets\BirthdayReminder.ico'
 $iconOptions = @("/win32icon:$iconPath", "/resource:$iconPath,BirthdayReminder.AppIcon.ico")
 $sources = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' -File | ForEach-Object FullName)
@@ -15,6 +17,11 @@ $references = @(
     '/reference:System.Drawing.dll'
     '/reference:System.Windows.Forms.dll'
     '/reference:System.Web.Extensions.dll'
+    "/reference:$framework\System.Runtime.dll"
+    "/reference:$framework\System.Runtime.WindowsRuntime.dll"
+    "/reference:$windowsMetadata\Windows.Foundation.winmd"
+    "/reference:$windowsMetadata\Windows.Data.winmd"
+    "/reference:$windowsMetadata\Windows.UI.winmd"
 )
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 
