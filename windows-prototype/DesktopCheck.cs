@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -15,6 +16,14 @@ internal static class DesktopCheck
     private const uint MouseLeftUp = 0x0004;
     private const uint RootWindow = 2;
     private const int Show = 5;
+    private const int ExtendedStyle = -20;
+    private const int TopmostStyle = 0x00000008;
+    private const uint CloakedAttribute = 14;
+    private const uint KeepPositionAndSize = 0x0001 | 0x0002;
+    private const uint NoActivate = 0x0010;
+    private const uint ShowWindowFlag = 0x0040;
+    private static readonly IntPtr Topmost = new IntPtr(-1);
+    private static readonly IntPtr NotTopmost = new IntPtr(-2);
 
     [STAThread]
     private static int Main()
@@ -58,6 +67,7 @@ internal static class DesktopCheck
         Require(taskbar != IntPtr.Zero && IsWindowVisible(taskbar), "Run in a signed-in desktop with a visible Explorer taskbar.");
         Require(FindWindow(null, ReminderTitle) == IntPtr.Zero, "Close the existing reminder before starting the check.");
 
+        report.WriteLine("Foreground before setup: {0}", DescribeWindow(GetForegroundWindow()));
         await PrepareFocusedEditor(window, editor, report);
 
         int focusLosses = 0;
@@ -68,8 +78,11 @@ internal static class DesktopCheck
 
         Action checkState = () =>
         {
-            Require(EditorHasFocus(window, editor) && focusLosses == 0,
-                "The test editor lost foreground or keyboard focus.");
+            if (!EditorHasFocus(window, editor) || focusLosses != 0)
+            {
+                report.WriteLine("Foreground after focus loss: {0}", DescribeWindow(GetForegroundWindow()));
+                throw new InvalidOperationException("The test editor lost foreground or keyboard focus.");
+            }
             Require(Screen.PrimaryScreen.WorkingArea == initialWorkArea && BoundsOf(window.Handle) == initialWindow,
                 "The work area or the maximized window changed.");
         };
@@ -133,22 +146,45 @@ internal static class DesktopCheck
         // A background runner may need an ordinary click to activate its test window.
         // This happens before the prototype is launched or focus loss is measured.
         report.WriteLine("Direct activation did not focus the test editor. Activating the test window before starting the test.");
+        report.WriteLine("Foreground after activation attempt: {0}", DescribeWindow(GetForegroundWindow()));
         if (!IsWindowVisible(window.Handle))
         {
             ShowWindow(window.Handle, Show);
         }
-        window.TopMost = true;
-        var windowPoint = window.PointToScreen(new Point(window.ClientSize.Width / 2, window.ClientSize.Height / 2));
         Point previousCursor = Cursor.Position;
+        Point? windowPoint = null;
+        bool raised = false;
         try
         {
-            IntPtr hit = WindowFromPoint(windowPoint);
-            IntPtr hitRoot = GetAncestor(hit, RootWindow);
-            report.WriteLine("Setup: window {0}, foreground {1}, bounds {2}, input point {3}, hit {4}, root {5}, visible {6}.",
-                window.Handle, GetForegroundWindow(), BoundsOf(window.Handle), windowPoint, hit, hitRoot, IsWindowVisible(window.Handle));
-            Require(hitRoot == window.Handle, "The test window is not the input target at its center.");
-            Cursor.Position = windowPoint;
-            Require(Cursor.Position == windowPoint && GetAncestor(WindowFromPoint(windowPoint), RootWindow) == window.Handle,
+            raised = SetWindowPos(window.Handle, Topmost, 0, 0, 0, 0, KeepPositionAndSize | NoActivate | ShowWindowFlag);
+            int raiseError = raised ? 0 : Marshal.GetLastWin32Error();
+            report.WriteLine("Test window after raising (result {0}, error {1}): {2}", raised, raiseError, DescribeWindow(window.Handle));
+
+            // Probe only inside the test form and accept a target only if its root is this form.
+            // A partial obstruction may leave a different point of the form usable.
+            var targets = new[]
+            {
+                new Point(window.ClientSize.Width / 2, window.ClientSize.Height / 2),
+                new Point(window.ClientSize.Width / 4, window.ClientSize.Height / 4),
+                new Point(window.ClientSize.Width * 3 / 4, window.ClientSize.Height / 4),
+                new Point(window.ClientSize.Width / 4, window.ClientSize.Height * 3 / 4),
+                new Point(window.ClientSize.Width * 3 / 4, window.ClientSize.Height * 3 / 4)
+            };
+            foreach (Point target in targets)
+            {
+                Point screenPoint = window.PointToScreen(target);
+                IntPtr hit = GetAncestor(WindowFromPoint(screenPoint), RootWindow);
+                if (hit == window.Handle)
+                {
+                    windowPoint = screenPoint;
+                    break;
+                }
+                report.WriteLine("Input target at {0}: {1}", screenPoint, DescribeWindow(hit));
+            }
+            Require(windowPoint.HasValue, "None of the tested input points belongs to the test window.");
+            Point clickPoint = windowPoint.Value;
+            Cursor.Position = clickPoint;
+            Require(Cursor.Position == clickPoint && GetAncestor(WindowFromPoint(clickPoint), RootWindow) == window.Handle,
                 "The cursor is outside the test window.");
             SendMouseClick();
             for (int attempt = 0; attempt < 40 && GetForegroundWindow() != window.Handle; attempt++)
@@ -159,13 +195,52 @@ internal static class DesktopCheck
         }
         finally
         {
-            window.TopMost = false;
-            if (Cursor.Position == windowPoint)
+            if (windowPoint.HasValue && Cursor.Position == windowPoint.Value)
             {
                 Cursor.Position = previousCursor;
             }
+            if (raised)
+            {
+                Require(SetWindowPos(window.Handle, NotTopmost, 0, 0, 0, 0, KeepPositionAndSize | NoActivate),
+                    "Could not restore the test window to normal stacking order.");
+            }
         }
         Require(EditorHasFocus(window, editor), "The checker could not get foreground and keyboard focus after clicking its window.");
+    }
+
+    private static string DescribeWindow(IntPtr window)
+    {
+        if (window == IntPtr.Zero)
+        {
+            return "no window";
+        }
+
+        uint processId;
+        GetWindowThreadProcessId(window, out processId);
+        string processName = "unavailable";
+        try
+        {
+            using (Process owner = Process.GetProcessById((int)processId))
+            {
+                processName = owner.ProcessName;
+            }
+        }
+        catch (ArgumentException) { }
+        catch (InvalidOperationException) { }
+        catch (System.ComponentModel.Win32Exception) { }
+
+        var windowClass = new StringBuilder(256);
+        GetClassName(window, windowClass, windowClass.Capacity);
+        NativeRect bounds;
+        string geometry = GetWindowRect(window, out bounds)
+            ? Rectangle.FromLTRB(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom).ToString()
+            : "unavailable";
+        int cloak;
+        int cloakResult = DwmGetWindowAttribute(window, CloakedAttribute, out cloak, sizeof(int));
+        return String.Format("HWND {0}, process {1} (PID {2}), class {3}, visible {4}, topmost {5}, cloaked {6}, bounds {7}",
+            window, processName, processId, windowClass, IsWindowVisible(window),
+            (GetWindowLong(window, ExtendedStyle) & TopmostStyle) != 0,
+            cloakResult == 0 ? cloak.ToString() : "unavailable", geometry);
     }
 
     private static bool EditorHasFocus(Form window, TextBox editor)
@@ -193,7 +268,8 @@ internal static class DesktopCheck
     {
         // The prototype has a 40-unit close button with an 8-unit right inset.
         var close = new Point(card.Right - card.Width * 28 / 304, card.Top + card.Height / 2);
-        Require(BelongsTo(WindowFromPoint(close), prototype), "Another window covers the close button.");
+        IntPtr hit = WindowFromPoint(close);
+        Require(BelongsTo(hit, prototype), "Another window covers the close button: " + DescribeWindow(GetAncestor(hit, RootWindow)));
         Point previousCursor = Cursor.Position;
         try
         {
@@ -276,6 +352,12 @@ internal static class DesktopCheck
     private static extern IntPtr GetFocus();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr FindWindow(string className, string windowName);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr window, StringBuilder className, int size);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowLong(IntPtr window, int index);
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(IntPtr window, uint attribute, out int value, int size);
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(IntPtr window, out NativeRect bounds);
     [DllImport("user32.dll")]
@@ -288,6 +370,8 @@ internal static class DesktopCheck
     private static extern IntPtr GetAncestor(IntPtr window, uint flags);
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr window, int command);
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")]
     private static extern uint SendInput(uint count, Input[] inputs, int size);
 }
