@@ -56,11 +56,7 @@ internal static class DesktopCheck
         Require(taskbar != IntPtr.Zero && IsWindowVisible(taskbar), "Run in a signed-in desktop with a visible Explorer taskbar.");
         Require(FindWindow(null, ReminderTitle) == IntPtr.Zero, "Close the existing reminder before starting the check.");
 
-        window.Activate();
-        editor.Focus();
-        await Task.Delay(300);
-        Require(GetForegroundWindow() == window.Handle && GetFocus() == editor.Handle,
-            "The checker could not get foreground and keyboard focus. Launch it from the unlocked Windows desktop.");
+        await PrepareFocusedEditor(window, editor, report);
 
         int focusLosses = 0;
         editor.LostFocus += (sender, args) => focusLosses++;
@@ -70,7 +66,7 @@ internal static class DesktopCheck
 
         Action checkState = () =>
         {
-            Require(GetForegroundWindow() == window.Handle && GetFocus() == editor.Handle && focusLosses == 0,
+            Require(EditorHasFocus(window, editor) && focusLosses == 0,
                 "The test editor lost foreground or keyboard focus.");
             Require(Screen.PrimaryScreen.WorkingArea == initialWorkArea && BoundsOf(window.Handle) == initialWindow,
                 "The work area or the maximized window changed.");
@@ -122,6 +118,50 @@ internal static class DesktopCheck
         }
     }
 
+    private static async Task PrepareFocusedEditor(Form window, TextBox editor, TextWriter report)
+    {
+        window.Activate();
+        editor.Focus();
+        await Task.Delay(300);
+        if (EditorHasFocus(window, editor))
+        {
+            return;
+        }
+
+        // A background runner may need an ordinary click to activate its test window.
+        // This happens before the prototype is launched or focus loss is measured.
+        report.WriteLine("Direct activation did not focus the test editor. Clicking the editor before starting the test.");
+        window.TopMost = true;
+        var editorPoint = editor.PointToScreen(new Point(editor.ClientSize.Width / 2, editor.ClientSize.Height / 2));
+        Point previousCursor = Cursor.Position;
+        try
+        {
+            Require(WindowFromPoint(editorPoint) == editor.Handle, "The test editor is covered; a setup click would hit another window.");
+            Cursor.Position = editorPoint;
+            Require(Cursor.Position == editorPoint && WindowFromPoint(editorPoint) == editor.Handle,
+                "The cursor is outside the test editor.");
+            SendMouseClick();
+            for (int attempt = 0; attempt < 40 && !EditorHasFocus(window, editor); attempt++)
+            {
+                await Task.Delay(50);
+            }
+        }
+        finally
+        {
+            window.TopMost = false;
+            if (Cursor.Position == editorPoint)
+            {
+                Cursor.Position = previousCursor;
+            }
+        }
+        Require(EditorHasFocus(window, editor), "The checker could not get foreground and keyboard focus after clicking its editor.");
+    }
+
+    private static bool EditorHasFocus(Form window, TextBox editor)
+    {
+        return GetForegroundWindow() == window.Handle && GetFocus() == editor.Handle;
+    }
+
     private static bool IsBeside(Rectangle card, Rectangle taskbar)
     {
         const int maximumGap = 24;
@@ -150,13 +190,7 @@ internal static class DesktopCheck
             checkState();
             Require(Cursor.Position == close && BelongsTo(WindowFromPoint(close), prototype),
                 "The cursor is outside the prototype.");
-            var click = new[]
-            {
-                new Input { Mouse = new MouseInput { Flags = MouseLeftDown } },
-                new Input { Mouse = new MouseInput { Flags = MouseLeftUp } }
-            };
-            uint sent = SendInput((uint)click.Length, click, Marshal.SizeOf(typeof(Input)));
-            Require(sent == click.Length, "Windows rejected the click.");
+            SendMouseClick();
             for (int attempt = 0; attempt < 60 && !prototype.HasExited; attempt++)
             {
                 await Task.Delay(50);
@@ -170,6 +204,17 @@ internal static class DesktopCheck
                 Cursor.Position = previousCursor;
             }
         }
+    }
+
+    private static void SendMouseClick()
+    {
+        var click = new[]
+        {
+            new Input { Mouse = new MouseInput { Flags = MouseLeftDown } },
+            new Input { Mouse = new MouseInput { Flags = MouseLeftUp } }
+        };
+        uint sent = SendInput((uint)click.Length, click, Marshal.SizeOf(typeof(Input)));
+        Require(sent == click.Length, "Windows rejected the click.");
     }
 
     private static bool BelongsTo(IntPtr window, Process process)
