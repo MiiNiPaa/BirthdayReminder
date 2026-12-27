@@ -96,6 +96,16 @@ namespace BirthdayReminder
             settings.SetCharacterOverride(universe.Id, "misao-kusakabe", "include");
             Character misao = universe.Characters.Single(character => character.Id == "misao-kusakabe");
             Require(ReminderRules.Reason(universe, misao, settings) == SelectionReason.UnknownDate, "Missing birthday cannot be forced in");
+
+            settings.SetCharacterOverride(universe.Id, "kagami-hiiragi", "include");
+            settings.SetCharacterOverride(universe.Id, "tsukasa-hiiragi", "exclude");
+            settings.SetUniverseEnabled(universe.Id, false);
+            Require(On(russian, settings, july).Count == 0, "Disabled universe filters out both series and manual inclusions");
+            Require(settings.EnabledSeries(universe.Id).Count() == 2
+                && settings.CharacterOverride(universe.Id, "kagami-hiiragi") == "include"
+                && settings.CharacterOverride(universe.Id, "tsukasa-hiiragi") == "exclude", "Disabling preserves both kinds of preferences");
+            settings.SetUniverseEnabled(universe.Id, true);
+            Require(On(russian, settings, july).Single().Character.Id == "kagami-hiiragi", "Re-enabled universe uses the same selection");
             Console.WriteLine("PASS: Lucky Star imports, localization, series and overrides.");
         }
 
@@ -158,7 +168,9 @@ namespace BirthdayReminder
             Require(paths.SettingsFile == portable && paths.DeviceStateFile != portable, "Separate portable settings and device state");
             var settings = new AppSettings(portable);
             Require(!settings.CompactCard && settings.ReminderTime == TimeSpan.FromHours(9), "Manual mode and default time");
+            Require(settings.IsUniverseEnabled("temporarily-missing"), "Profiles without a universe setting keep universes enabled");
             settings.SetSeries("temporarily-missing", "s", true);
+            settings.SetUniverseEnabled("temporarily-missing", false);
             settings.CompactCard = true;
             settings.ReminderTime = TimeSpan.FromHours(10.5);
             settings.Save();
@@ -168,6 +180,8 @@ namespace BirthdayReminder
             Require(JsonFiles.Array(channels, "android").SequenceEqual(new[] { "systemNotification" }), "Keep other platform settings");
             Require(reloaded.CompactCard && reloaded.EnabledSeries("temporarily-missing").Single() == "s"
                 && reloaded.ReminderTime == TimeSpan.FromHours(10.5), "Persist settings and unknown series IDs");
+            Require(!reloaded.IsUniverseEnabled("temporarily-missing") && reloaded.IsUniverseEnabled("another"),
+                "Portable profiles retain per-universe switches");
 
             var february29 = new Birthday { Month = 2, Day = 29 };
             Require(ReminderRules.BirthdayInYear(february29, 2025, "feb28") == new DateTime(2025, 2, 28), "Leap day to February 28");
@@ -197,9 +211,15 @@ namespace BirthdayReminder
         {
             var paths = TestPaths(root);
             ImportLuckyStar(paths, fixtures);
+            JsonFiles.Write(Path.Combine(paths.CatalogFolder, "other.json"), @"{
+                ""universeId"":""other"",""language"":""EN-US"",""timestamp"":""2026-07-01T00:00:00Z"",
+                ""name"":""Other World"",""backgroundColor"":""#FFDDB5"",
+                ""characters"":[{""id"":""walker"",""name"":""Walker"",""birthday"":{""month"":7,""day"":7}}]
+            }", false);
             var settings = new AppSettings(paths.SettingsFile);
             settings.Language = "RU-RU";
             settings.SetSeries("lucky-star", "manga", true);
+            settings.SetCharacterOverride("other", "walker", "include");
             settings.Save();
             DateTime clock = new DateTime(2026, 7, 7, 8, 59, 0);
 
@@ -210,7 +230,7 @@ namespace BirthdayReminder
                 window.Show();
                 Application.DoEvents();
                 var today = Descendants(window).OfType<ListView>().Single(view => view.AccessibleName == "Сегодня");
-                Require(today.Items.Count == 2 && !Application.OpenForms.OfType<ReminderCard>().Any(), "Today view before reminder time");
+                Require(today.Items.Count == 3 && !Application.OpenForms.OfType<ReminderCard>().Any(), "Today view before reminder time");
                 Rectangle work = Screen.PrimaryScreen.WorkingArea;
                 clock = clock.AddMinutes(1);
                 window.RefreshSchedule();
@@ -220,6 +240,25 @@ namespace BirthdayReminder
                 var names = Descendants(card).OfType<Label>().Where(label => label.BackColor.ToArgb() == Color.FromArgb(101, 55, 156).ToArgb())
                     .Select(label => label.Text).OrderBy(name => name).ToArray();
                 Require(names.SequenceEqual(new[] { "Кагами Хиираги", "Цукаса Хиираги" }), "Correct names and universe color");
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                tabs.SelectedIndex = 1;
+                Application.DoEvents();
+                var tree = Descendants(window).OfType<CatalogTree>().Single();
+                var lucky = tree.Nodes.Cast<CatalogTreeNode>().Single(node => node.Universe.Id == "lucky-star");
+                var other = tree.Nodes.Cast<CatalogTreeNode>().Single(node => node.Universe.Id == "other");
+                ClickTreeLane(tree, lucky, 1);
+                Require(today.Items.Count == 1 && today.Items[0].Text == "Walker" && card.Visible
+                    && Descendants(card).OfType<Label>().Any(label => label.Text == "Walker")
+                    && !Descendants(card).OfType<Label>().Any(label => names.Contains(label.Text)),
+                    "Disabling a universe removes its characters from Today and the visible card");
+                ClickTreeLane(tree, other, 1);
+                Require(today.Items.Count == 0 && !Application.OpenForms.OfType<ReminderCard>().Any()
+                    && Descendants(window).OfType<Label>().Any(label => label.Text == "Все вселенные выключены.")
+                    && new ReminderState(paths.DeviceStateFile).For(clock) == Delivery.Open,
+                    "Disabling the final universe hides the card without dismissing the daily summary");
+                ClickTreeLane(tree, lucky, 1);
+                Require(today.Items.Count == 2 && Application.OpenForms.OfType<ReminderCard>().Single().Visible,
+                    "Re-enabling restores the existing eligible summary");
                 window.Close();
             }
 
@@ -285,7 +324,14 @@ namespace BirthdayReminder
                 var other = tree.Rows.Single(node => node.Key.Equals(Tuple.Create<string, string, string>("other", null, null)));
                 Require(tree.Nodes.Count == 2 && !luckyStar.IsExpanded && !other.IsExpanded, "Each universe starts as a collapsed root");
                 Require(other.Nodes.Count == 1 && ((CatalogTreeNode)other.Nodes[0]).Character.Id == "walker", "Unlinked characters remain accessible");
-                Require(search.PointToScreen(Point.Empty).Y < tree.PointToScreen(Point.Empty).Y, "Search sits above the tree");
+                Rectangle searchBounds = search.RectangleToScreen(search.ClientRectangle);
+                var actions = controls.OfType<Button>().Where(button => button.Text == "Import JSON" || button.Text == "Reload").ToArray();
+                Require(actions.Length == 2 && actions.All(button =>
+                {
+                    Rectangle bounds = button.RectangleToScreen(button.ClientRectangle);
+                    return bounds.Left >= searchBounds.Right && bounds.Top < searchBounds.Bottom && bounds.Bottom > searchBounds.Top;
+                }),
+                    "Search and both catalog actions share one toolbar row");
                 using (var bitmap = new Bitmap(tree.ClientSize.Width, tree.ClientSize.Height))
                 {
                     tree.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
@@ -295,18 +341,22 @@ namespace BirthdayReminder
                         "Universe rows use their own full-width colors");
                 }
 
-                ClickTreeLane(tree, luckyStar, 0);
                 var manga = tree.Rows.Single(node => node.IsSeries && node.Series.Id == "manga");
                 var anime = tree.Rows.Single(node => node.IsSeries && node.Series.Id == "tv-anime");
-                Require(luckyStar.IsExpanded && manga.Nodes.Count == 31 && anime.Nodes.Count == 35, "Expand a universe into its series");
-                Require(!manga.IsExpanded && !manga.SeriesChecked, "Series starts collapsed and unchecked");
+                Require(luckyStar.IsChecked && !luckyStar.IsExpanded, "The universe is enabled by default without expanding");
+                ClickTreeLane(tree, luckyStar, 1);
+                Require(!luckyStar.IsChecked && !luckyStar.IsExpanded && other.IsChecked, "Disabling a universe leaves other universes and expansion alone");
+                ClickTreeLane(tree, luckyStar, 1);
+                Require(luckyStar.IsChecked && luckyStar.IsExpanded && manga.Nodes.Count == 31 && anime.Nodes.Count == 35,
+                    "Enabling a universe expands its series");
+                Require(!manga.IsExpanded && !manga.IsChecked && !anime.IsChecked, "Enabling the universe does not check or expand any series");
                 Require(KonataRows(tree).All(row => row.Mark == ""), "No mark without a reminder");
                 ClickTreeLane(tree, manga, 1);
-                Require(manga.SeriesChecked && !manga.IsExpanded && KonataRows(tree).All(row => row.Mark == "✓"),
+                Require(manga.IsChecked && !manga.IsExpanded && KonataRows(tree).All(row => row.Mark == "✓"),
                     "Checking a series leaves it collapsed and updates duplicate reminders");
                 ClickTreeLane(tree, manga, 0);
                 anime.Expand();
-                Require(manga.IsExpanded && anime.IsExpanded && !anime.SeriesChecked, "Expand independently of the checkbox");
+                Require(manga.IsExpanded && anime.IsExpanded && !anime.IsChecked, "Expand independently of the checkbox");
 
                 CatalogTreeNode mangaKonata = KonataRows(tree).Single(row => row.Parent == manga);
                 mangaKonata.EnsureVisible();
@@ -315,15 +365,27 @@ namespace BirthdayReminder
                 var heading = controls.OfType<Label>().Single(label => label.Visible && label.Text == "Konata Izumi");
                 Require(tree.SelectedNode == mangaKonata && heading.PointToScreen(Point.Empty).X > tree.PointToScreen(Point.Empty).X
                     && mode.PointToScreen(Point.Empty).X > heading.PointToScreen(Point.Empty).X, "Click opens the card with mode on the right");
+                var cardPanel = mode.Parent.Parent.Parent;
+                Require(tree.Parent.Top == cardPanel.Top && tree.Parent.Height == cardPanel.Height,
+                    "Tree and character card have aligned top and bottom edges");
                 Require(controls.OfType<LinkLabel>().Single().Visible
                     && controls.OfType<Label>().Any(label => label.Visible && label.Text == "28 May")
                     && controls.OfType<Label>().Any(label => label.Visible && label.Text.Contains("Original manga") && label.Text.Contains("TV anime")),
                     "Card displays birthday, both series and source");
+                Require(!controls.OfType<Label>().Any(label => label.Visible && (label.Text == "Reminders" || label.Text == "Character ID"
+                    || label.Text == "konata-izumi")), "Card omits the redundant reminder field and internal ID");
 
                 mode.SelectedIndex = 2;
                 Require(KonataRows(tree).All(row => row.Mark == "×"), "Manual exclusion affects both occurrences");
                 mode.SelectedIndex = 1;
                 Require(KonataRows(tree).All(row => row.Mark == "✓✓"), "Manual inclusion affects both occurrences");
+                luckyStar.EnsureVisible();
+                ClickTreeLane(tree, luckyStar, 1);
+                Require(!luckyStar.IsChecked && manga.IsChecked && mode.SelectedIndex == 1 && KonataRows(tree).All(row => row.Mark == ""),
+                    "Disabling the universe clears effective marks while preserving the series check and the override");
+                ClickTreeLane(tree, luckyStar, 1);
+                Require(luckyStar.IsChecked && manga.IsChecked && mode.SelectedIndex == 1 && KonataRows(tree).All(row => row.Mark == "✓✓"),
+                    "Re-enabling restores the saved character marks");
                 mode.SelectedIndex = 0;
                 Require(KonataRows(tree).All(row => row.Mark == "✓"), "Return to series selection");
 

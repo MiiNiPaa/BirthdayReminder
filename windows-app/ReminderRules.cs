@@ -6,6 +6,7 @@ namespace BirthdayReminder
 {
     internal enum SelectionReason
     {
+        UniverseDisabled,
         UnknownDate,
         Included,
         Excluded,
@@ -24,6 +25,8 @@ namespace BirthdayReminder
     {
         public static SelectionReason Reason(Universe universe, Character character, AppSettings settings)
         {
+            if (!settings.IsUniverseEnabled(universe.Id))
+                return SelectionReason.UniverseDisabled;
             if (!character.Birthday.IsAnnual)
                 return SelectionReason.UnknownDate;
 

@@ -169,11 +169,14 @@ namespace BirthdayReminder
             FillEvents(todayList, today);
             FillEvents(upcomingList, events.Where(item => item.Date > renderedDate));
 
-            bool hasSelection = catalog.Universes.Any(item =>
+            List<Universe> enabledUniverses = catalog.Universes.Where(item => settings.IsUniverseEnabled(item.Id)).ToList();
+            bool hasSelection = enabledUniverses.Any(item =>
                 item.Series.Any(series => settings.EnabledSeries(item.Id).Contains(series.Id))
                 || item.Characters.Any(character => settings.CharacterOverride(item.Id, character.Id) == "include"));
             if (catalog.Universes.Count == 0)
                 todaySummary.Text = Local("Import a catalog to choose characters.", "Импортируйте каталог, чтобы выбрать персонажей.");
+            else if (enabledUniverses.Count == 0)
+                todaySummary.Text = Local("All universes are disabled.", "Все вселенные выключены.");
             else if (!hasSelection)
                 todaySummary.Text = Local("Choose a series or include individual characters.", "Выберите серию или включите отдельных персонажей.");
             else if (today.Count == 0)
@@ -240,6 +243,23 @@ namespace BirthdayReminder
         {
             if (card != null && SaveDelivery(cardDate, Delivery.Dismissed))
                 HideCard();
+        }
+
+        private void RefreshVisibleCard()
+        {
+            if (card == null)
+                return;
+
+            List<BirthdayEvent> current = Sorted(ReminderRules.Between(catalog, settings, cardDate, cardDate)).ToList();
+            if (current.Count == 0)
+            {
+                HideCard();
+            }
+            else
+            {
+                cardEvents = current;
+                card.UpdateSummary(cardDate, cardEvents, culture, IsRussian);
+            }
         }
 
         private void HideCard()
@@ -331,6 +351,7 @@ namespace BirthdayReminder
         {
             switch (reason)
             {
+                case SelectionReason.UniverseDisabled: return Local("Universe disabled", "Вселенная выключена");
                 case SelectionReason.Included: return Local("Included manually", "Включён вручную");
                 case SelectionReason.Excluded: return Local("Excluded manually", "Исключён вручную");
                 case SelectionReason.SelectedSeries: return Local("Included by series", "Включён по серии");

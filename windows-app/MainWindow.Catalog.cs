@@ -27,12 +27,8 @@ namespace BirthdayReminder
         private readonly Label universeValue = new Label();
         private readonly Label appearancesLabel = new Label();
         private readonly Label appearancesValue = new Label();
-        private readonly Label reminderLabel = new Label();
-        private readonly Label reminderValue = new Label();
         private readonly Label descriptionLabel = new Label();
         private readonly Label descriptionValue = new Label();
-        private readonly Label characterIdLabel = new Label();
-        private readonly Label characterIdValue = new Label();
         private readonly LinkLabel birthdaySourceLink = new LinkLabel();
 
         private HashSet<Tuple<string, string, string>> expandedBeforeSearch;
@@ -44,7 +40,8 @@ namespace BirthdayReminder
             var content = PageGrid(catalogTab, 2);
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            var toolbar = new FlowLayoutPanel
+            var toolbar = CatalogColumns();
+            var actions = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false
             };
@@ -52,23 +49,19 @@ namespace BirthdayReminder
             StyleButton(reloadButton, false);
             importButton.Click += (sender, args) => Import();
             reloadButton.Click += (sender, args) => ReloadCatalog();
-            toolbar.Controls.Add(importButton);
-            toolbar.Controls.Add(reloadButton);
+            actions.Controls.Add(importButton);
+            actions.Controls.Add(reloadButton);
+            toolbar.Controls.Add(actions, 1, 0);
             content.Controls.Add(toolbar, 0, 0);
 
-            var panes = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
-            panes.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 43));
-            panes.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 57));
-            panes.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            content.Controls.Add(panes, 0, 1);
-
-            var navigation = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0, 0, 8, 0) };
-            navigation.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
-            navigation.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
-            navigation.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            TextLabel(searchLabel);
+            var search = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, 0, 8, 0) };
+            search.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            search.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            search.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            searchLabel.AutoSize = true;
+            searchLabel.Anchor = AnchorStyles.Left;
             searchLabel.ForeColor = Muted;
-            catalogSearch.Dock = DockStyle.Fill;
+            catalogSearch.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             catalogSearch.BorderStyle = BorderStyle.FixedSingle;
             catalogSearch.TextChanged += (sender, args) => RebuildCatalogTree();
             catalogSearch.KeyDown += (sender, args) =>
@@ -79,10 +72,14 @@ namespace BirthdayReminder
                     args.SuppressKeyPress = true;
                 }
             };
-            navigation.Controls.Add(searchLabel, 0, 0);
-            navigation.Controls.Add(catalogSearch, 0, 1);
+            search.Controls.Add(searchLabel, 0, 0);
+            search.Controls.Add(catalogSearch, 1, 0);
+            toolbar.Controls.Add(search, 0, 0);
 
-            var treePanel = new Panel { Dock = DockStyle.Fill };
+            var panes = CatalogColumns();
+            content.Controls.Add(panes, 0, 1);
+
+            var treePanel = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 3, 8, 3) };
             TextLabel(treePlaceholder);
             treePlaceholder.TextAlign = ContentAlignment.MiddleCenter;
             treePlaceholder.ForeColor = Muted;
@@ -91,11 +88,10 @@ namespace BirthdayReminder
                 if (!refreshing)
                     UpdateCharacterCard();
             };
-            catalogTree.SeriesToggled += ToggleCatalogSeries;
+            catalogTree.CheckToggled += ToggleCatalogCheck;
             treePanel.Controls.Add(catalogTree);
             treePanel.Controls.Add(treePlaceholder);
-            navigation.Controls.Add(treePanel, 0, 2);
-            panes.Controls.Add(navigation, 0, 0);
+            panes.Controls.Add(treePanel, 0, 0);
 
             var cardPanel = new Panel
             {
@@ -109,6 +105,15 @@ namespace BirthdayReminder
             cardPanel.Controls.Add(characterSheet);
             cardPanel.Controls.Add(characterPlaceholder);
             panes.Controls.Add(cardPanel, 1, 0);
+        }
+
+        private static TableLayoutPanel CatalogColumns()
+        {
+            var columns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
+            columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 43));
+            columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 57));
+            columns.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            return columns;
         }
 
         private void BuildCharacterSheet()
@@ -145,21 +150,19 @@ namespace BirthdayReminder
             AddFact(facts, birthdayLabel, birthdayValue, 0);
             AddFact(facts, universeLabel, universeValue, 1);
             AddFact(facts, appearancesLabel, appearancesValue, 2);
-            AddFact(facts, reminderLabel, reminderValue, 3);
-            AddFact(facts, descriptionLabel, descriptionValue, 4);
-            AddFact(facts, characterIdLabel, characterIdValue, 5);
+            AddFact(facts, descriptionLabel, descriptionValue, 3);
             birthdaySourceLink.AutoSize = true;
             birthdaySourceLink.LinkColor = Accent;
             birthdaySourceLink.Margin = new Padding(3, 8, 3, 0);
             birthdaySourceLink.LinkClicked += (sender, args) => OpenBirthdaySource();
-            facts.Controls.Add(birthdaySourceLink, 1, 6);
+            facts.Controls.Add(birthdaySourceLink, 1, 4);
             facts.SizeChanged += (sender, args) =>
             {
                 int[] widths = facts.GetColumnWidths();
                 if (widths.Length > 1)
                 {
                     int width = Math.Max(95, widths[1] - 24);
-                    foreach (Label value in new[] { birthdayValue, universeValue, appearancesValue, reminderValue, descriptionValue, characterIdValue })
+                    foreach (Label value in new[] { birthdayValue, universeValue, appearancesValue, descriptionValue })
                         value.MaximumSize = new Size(width, 0);
                 }
             };
@@ -182,7 +185,8 @@ namespace BirthdayReminder
         {
             importButton.Text = Local("Import JSON", "Импортировать JSON");
             reloadButton.Text = Local("Reload", "Перечитать");
-            searchLabel.Text = catalogSearch.AccessibleName = Local("Search by character name", "Поиск по имени персонажа");
+            searchLabel.Text = Local("Search", "Поиск");
+            catalogSearch.AccessibleName = Local("Search by character name", "Поиск по имени персонажа");
             catalogTree.AccessibleName = Local("Universe, series and character catalog", "Каталог вселенных, серий и персонажей");
             characterPlaceholder.Text = Local("Select a character in the tree.", "Выберите персонажа в дереве.");
             overrideBox.AccessibleName = Local("Character reminder preference", "Режим напоминаний о персонаже");
@@ -191,9 +195,7 @@ namespace BirthdayReminder
             birthdayLabel.Text = Local("Birthday", "День рождения");
             universeLabel.Text = Local("Universe", "Вселенная");
             appearancesLabel.Text = Local("Series", "Серии");
-            reminderLabel.Text = Local("Reminders", "Напоминания");
             descriptionLabel.Text = Local("Description", "Описание");
-            characterIdLabel.Text = Local("Character ID", "Код персонажа");
             birthdaySourceLink.Text = Local("Birthday source", "Источник даты рождения");
         }
 
@@ -293,10 +295,20 @@ namespace BirthdayReminder
             return root;
         }
 
-        private void ToggleCatalogSeries(CatalogTreeNode node)
+        private void ToggleCatalogCheck(CatalogTreeNode node)
         {
-            settings.SetSeries(node.Universe.Id, node.Series.Id, !node.SeriesChecked);
-            CatalogSelectionChanged();
+            bool enabled = !node.IsChecked;
+            if (node.IsSeries)
+            {
+                settings.SetSeries(node.Universe.Id, node.Series.Id, enabled);
+            }
+            else
+            {
+                settings.SetUniverseEnabled(node.Universe.Id, enabled);
+                if (enabled)
+                    node.Expand();
+            }
+            CatalogSelectionChanged(universeChanged: !node.IsSeries);
         }
 
         private void ChangeCatalogOverride()
@@ -309,12 +321,14 @@ namespace BirthdayReminder
             CatalogSelectionChanged();
         }
 
-        private void CatalogSelectionChanged()
+        private void CatalogSelectionChanged(bool universeChanged = false)
         {
             SaveSettings();
             UpdateCatalogMarks();
             UpdateCharacterCard();
             RefreshToday();
+            if (universeChanged)
+                RefreshVisibleCard();
             RefreshSchedule();
         }
 
@@ -324,15 +338,24 @@ namespace BirthdayReminder
             {
                 if (row.IsSeries)
                 {
-                    row.SeriesChecked = settings.EnabledSeries(row.Universe.Id).Contains(row.Series.Id);
-                    string state = row.SeriesChecked ? Local("Series enabled", "Серия включена") : Local("Series disabled", "Серия выключена");
+                    row.IsChecked = settings.EnabledSeries(row.Universe.Id).Contains(row.Series.Id);
+                    string state = row.IsChecked ? Local("Series enabled", "Серия включена") : Local("Series disabled", "Серия выключена");
+                    if (!settings.IsUniverseEnabled(row.Universe.Id))
+                        state += Local(" in preferences, universe disabled", " в настройках, вселенная выключена");
                     row.ToolTipText = row.Text + " — " + state;
                 }
-                if (row.Character != null)
+                else if (row.HasCheckbox)
+                {
+                    row.IsChecked = settings.IsUniverseEnabled(row.Universe.Id);
+                    row.ToolTipText = row.Text + " — " + (row.IsChecked
+                        ? Local("Universe enabled", "Вселенная включена") : Local("Universe disabled", "Вселенная выключена"));
+                }
+                else
                 {
                     string mode = settings.CharacterOverride(row.Universe.Id, row.Character.Id);
                     SelectionReason reason = ReminderRules.Reason(row.Universe, row.Character, settings);
-                    row.Mark = mode == "exclude" ? "×" : mode == "include" ? "✓✓" : reason == SelectionReason.SelectedSeries ? "✓" : "";
+                    row.Mark = reason == SelectionReason.UniverseDisabled ? "" :
+                        mode == "exclude" ? "×" : mode == "include" ? "✓✓" : reason == SelectionReason.SelectedSeries ? "✓" : "";
                     row.ToolTipText = row.Text + " — " + FormatReason(reason, row.Character);
                 }
             }
@@ -355,9 +378,7 @@ namespace BirthdayReminder
                 .Where(series => character.SeriesIds.Contains(series.Id)).OrderBy(series => series.Name, NameComparer()).Select(series => series.Name));
             if (appearancesValue.Text.Length == 0)
                 appearancesValue.Text = Local("No linked series", "Без привязки к сериям");
-            reminderValue.Text = FormatReason(ReminderRules.Reason(node.Universe, character, settings), character);
             descriptionValue.Text = character.Description;
-            characterIdValue.Text = character.Id;
             descriptionLabel.Visible = descriptionValue.Visible = !string.IsNullOrWhiteSpace(character.Description);
             Uri source;
             bool hasSource = Uri.TryCreate(character.BirthdaySource, UriKind.Absolute, out source)

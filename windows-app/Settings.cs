@@ -103,6 +103,26 @@ namespace BirthdayReminder
             }
         }
 
+        public bool IsUniverseEnabled(string universeId)
+        {
+            List<object> disabled = JsonFiles.Array(JsonFiles.Object(fields, "selection"), "disabledUniverses");
+            return disabled == null || !disabled.Contains(universeId);
+        }
+
+        public void SetUniverseEnabled(string universeId, bool enabled)
+        {
+            var selection = Section(fields, "selection");
+            var disabled = JsonFiles.Array(selection, "disabledUniverses") ?? new List<object>();
+            disabled.RemoveAll(id => object.Equals(id, universeId));
+            if (!enabled)
+                disabled.Add(universeId);
+
+            if (disabled.Count == 0)
+                selection.Remove("disabledUniverses");
+            else
+                selection["disabledUniverses"] = disabled;
+        }
+
         public IEnumerable<string> EnabledSeries(string universeId)
         {
             var selection = JsonFiles.Object(fields, "selection");

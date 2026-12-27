@@ -11,7 +11,7 @@ namespace BirthdayReminder
         public readonly CatalogEntry Series;
         public readonly Character Character;
         public readonly Tuple<string, string, string> Key;
-        public bool SeriesChecked;
+        public bool IsChecked;
         public string Mark;
 
         public CatalogTreeNode(Universe universe, CatalogEntry series = null, Character character = null)
@@ -25,6 +25,7 @@ namespace BirthdayReminder
         }
 
         public bool IsSeries { get { return Series != null && Character == null; } }
+        public bool HasCheckbox { get { return Character == null; } }
     }
 
     internal sealed class CatalogTree : TreeView
@@ -32,9 +33,10 @@ namespace BirthdayReminder
         private const int NoHorizontalScroll = 0x8000;
         private const int LeftButtonDown = 0x0201;
         private const int LeftButtonDoubleClick = 0x0203;
+        private const string Checkmark = "✓";
         private Font boldFont;
 
-        public event Action<CatalogTreeNode> SeriesToggled;
+        public event Action<CatalogTreeNode> CheckToggled;
 
         public CatalogTree()
         {
@@ -97,22 +99,20 @@ namespace BirthdayReminder
                 e.Graphics.FillRectangle(fill, row);
                 if (node.Nodes.Count != 0)
                     DrawExpander(e.Graphics, pen, ExpanderBounds(node, row), node.IsExpanded);
-                if (node.IsSeries)
-                    DrawSeriesBox(e.Graphics, pen, SeriesBoxBounds(node, row), node.SeriesChecked);
+                if (node.HasCheckbox)
+                    DrawCheckbox(e.Graphics, pen, CheckboxBounds(node, row), node.IsChecked);
                 if (node == SelectedNode && row.Width > 2 && row.Height > 2)
                     e.Graphics.DrawRectangle(pen, 1, row.Top + 1, row.Width - 3, row.Height - 3);
             }
 
             int left = LeftOf(node);
-            int textLeft = left + (node.IsSeries ? 2 * Lane + 4 : Lane + 9);
+            int textLeft = left + (node.HasCheckbox ? 2 * Lane + 4 : Lane + 9);
             TextFormatFlags flags = TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter
                 | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsClipping;
             if (!string.IsNullOrEmpty(node.Mark))
             {
                 var mark = new Rectangle(left, row.Top, Lane + 7, row.Height);
-                TextFormatFlags markFlags = TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter
-                    | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping;
-                TextRenderer.DrawText(e.Graphics, node.Mark, boldFont, mark, ink, markFlags);
+                DrawMark(e.Graphics, node.Mark, mark, ink);
             }
             if (textLeft + 2 < row.Width)
             {
@@ -125,9 +125,9 @@ namespace BirthdayReminder
         protected override void OnKeyDown(KeyEventArgs e)
         {
             var node = SelectedNode as CatalogTreeNode;
-            if (e.KeyCode == Keys.Space && node != null && node.IsSeries)
+            if (e.KeyCode == Keys.Space && node != null && node.HasCheckbox)
             {
-                ToggleSeries(node);
+                ToggleCheck(node);
                 e.SuppressKeyPress = true;
                 e.Handled = true;
                 return;
@@ -146,8 +146,8 @@ namespace BirthdayReminder
                 {
                     Focus();
                     bool expander = node.Nodes.Count != 0 && ExpanderBounds(node, node.Bounds).Contains(point);
-                    bool seriesBox = node.IsSeries && SeriesBoxBounds(node, node.Bounds).Contains(point);
-                    if (expander || seriesBox)
+                    bool checkbox = node.HasCheckbox && CheckboxBounds(node, node.Bounds).Contains(point);
+                    if (expander || checkbox)
                     {
                         if (message.Msg == LeftButtonDown)
                         {
@@ -159,7 +159,7 @@ namespace BirthdayReminder
                             }
                             else
                             {
-                                ToggleSeries(node);
+                                ToggleCheck(node);
                             }
                         }
                     }
@@ -175,9 +175,9 @@ namespace BirthdayReminder
             base.WndProc(ref message);
         }
 
-        private void ToggleSeries(CatalogTreeNode node)
+        private void ToggleCheck(CatalogTreeNode node)
         {
-            Action<CatalogTreeNode> handlers = SeriesToggled;
+            Action<CatalogTreeNode> handlers = CheckToggled;
             if (handlers != null)
                 handlers(node);
         }
@@ -203,7 +203,7 @@ namespace BirthdayReminder
             return new Rectangle(LeftOf(node), row.Top, Lane, row.Height);
         }
 
-        private Rectangle SeriesBoxBounds(TreeNode node, Rectangle row)
+        private Rectangle CheckboxBounds(TreeNode node, Rectangle row)
         {
             return new Rectangle(LeftOf(node) + Lane, row.Top, Lane, row.Height);
         }
@@ -219,17 +219,21 @@ namespace BirthdayReminder
             graphics.DrawLines(pen, points);
         }
 
-        private static void DrawSeriesBox(Graphics graphics, Pen pen, Rectangle bounds, bool isChecked)
+        private void DrawCheckbox(Graphics graphics, Pen pen, Rectangle bounds, bool isChecked)
         {
             int size = Math.Max(11, bounds.Width * 2 / 3);
             int left = bounds.Left + (bounds.Width - size) / 2;
             int top = bounds.Top + (bounds.Height - size) / 2;
             graphics.DrawRectangle(pen, left, top, size, size);
             if (isChecked)
-            {
-                graphics.DrawLines(pen, new[] { new Point(left + 2, top + size / 2),
-                    new Point(left + size / 2 - 1, top + size - 3), new Point(left + size - 2, top + 3) });
-            }
+                DrawMark(graphics, Checkmark, bounds, pen.Color);
+        }
+
+        private void DrawMark(Graphics graphics, string mark, Rectangle bounds, Color ink)
+        {
+            const TextFormatFlags flags = TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter
+                | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping;
+            TextRenderer.DrawText(graphics, mark, boldFont, bounds, ink, flags);
         }
 
         private static bool IsBelow(TreeNode node, TreeNode parent)
