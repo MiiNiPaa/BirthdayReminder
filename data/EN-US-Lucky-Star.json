@@ -1,7 +1,7 @@
 {
   "universeId": "lucky-star",
   "language": "EN-US",
-  "timestamp": "2026-12-27T13:13:01Z",
+  "timestamp": "2026-12-27T13:23:02Z",
   "name": "Lucky Star",
   "description": "A school comedy about Konata Izumi and her friends, their hobbies, and the funny side of everyday life.",
   "backgroundColor": "#65379C",
@@ -11,6 +11,7 @@
       "name": "Konata Izumi",
       "description": "An enthusiastic anime and gaming fan whose offbeat comments keep her friends on their toes.",
       "birthday": { "month": 5, "day": 28 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
       "seriesIds": ["manga", "tv-anime"]
     },
     {
@@ -18,6 +19,7 @@
       "name": "Kagami Hiiragi",
       "description": "Tsukasa's older twin, a diligent student who usually has a dry retort ready for Konata.",
       "birthday": { "month": 7, "day": 7 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
       "seriesIds": ["manga", "tv-anime"]
     },
     {
@@ -25,6 +27,7 @@
       "name": "Tsukasa Hiiragi",
       "description": "Kagami's younger twin, a kind, easygoing friend who takes Konata's jokes in stride.",
       "birthday": { "month": 7, "day": 7 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
       "seriesIds": ["manga", "tv-anime"]
     },
     {
@@ -32,7 +35,240 @@
       "name": "Miyuki Takara",
       "description": "A polite, studious classmate who often knows the answer when a conversation turns to trivia.",
       "birthday": { "month": 10, "day": 25 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
       "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "nanako-kuroi",
+      "name": "Nanako Kuroi",
+      "description": "Konata's homeroom teacher and one of her regular companions in online games.",
+      "birthday": { "month": 2, "day": 8 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "hikaru-sakuraba",
+      "name": "Hikaru Sakuraba",
+      "description": "A history teacher at Ryōō High School who also works with the student council.",
+      "birthday": { "month": 1, "day": 25 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "yutaka-kobayakawa",
+      "name": "Yutaka Kobayakawa",
+      "description": "Konata's younger cousin and Yui's sister. She moves in with the Izumis to attend Ryōō High School.",
+      "birthday": { "month": 12, "day": 10 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "minami-iwasaki",
+      "name": "Minami Iwasaki",
+      "description": "Yutaka's quiet, considerate classmate and close friend.",
+      "birthday": { "month": 9, "day": 12 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "hiyori-tamura",
+      "name": "Hiyori Tamura",
+      "description": "A classmate of Yutaka and Minami who draws fan comics and takes inspiration from everyday life.",
+      "birthday": { "month": 5, "day": 24 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "patricia-martin",
+      "name": "Patricia Martin",
+      "description": "An exchange student from the United States who works with Konata at a cosplay café.",
+      "birthday": { "month": 4, "day": 16 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "misao-kusakabe",
+      "name": "Misao Kusakabe",
+      "description": "Kagami's energetic classmate and Ayano's childhood friend. She enjoys sports and video games.",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "ayano-minegishi",
+      "name": "Ayano Minegishi",
+      "description": "Kagami's classmate and Misao's childhood friend, often the calm one when the two are together.",
+      "birthday": { "month": 11, "day": 4 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "sojiro-izumi",
+      "name": "Sojiro Izumi",
+      "description": "Konata's father, a writer who shares many of her hobbies.",
+      "birthday": { "month": 8, "day": 21 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "kanata-izumi",
+      "name": "Kanata Izumi",
+      "description": "Konata's late mother and Sojiro's wife. She appears in family memories and visits the household as a spirit.",
+      "birthday": { "month": 8, "day": 20 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "yui-narumi",
+      "name": "Yui Narumi",
+      "description": "Konata's older cousin and Yutaka's sister, a traffic police officer.",
+      "birthday": { "month": 10, "day": 7 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "kiyotaka-narumi",
+      "name": "Kiyotaka Narumi",
+      "description": "Yui's husband, who is heard speaking to her over the phone.",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "tadao-hiiragi",
+      "name": "Tadao Hiiragi",
+      "description": "Father of the four Hiiragi sisters and a priest at the local shrine.",
+      "birthday": { "month": 3, "day": 20 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "miki-hiiragi",
+      "name": "Miki Hiiragi",
+      "description": "Mother of Inori, Matsuri, Kagami, and Tsukasa Hiiragi.",
+      "birthday": { "month": 6, "day": 12 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "inori-hiiragi",
+      "name": "Inori Hiiragi",
+      "description": "The eldest Hiiragi sister, who helps out at the family shrine.",
+      "birthday": { "month": 8, "day": 24 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "matsuri-hiiragi",
+      "name": "Matsuri Hiiragi",
+      "description": "The second-oldest Hiiragi sister, who sometimes helps out at the family shrine.",
+      "birthday": { "month": 3, "day": 2 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "yukari-takara",
+      "name": "Yukari Takara",
+      "description": "Miyuki's cheerful mother and Honoka Iwasaki's neighbor.",
+      "birthday": { "month": 3, "day": 6 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "honoka-iwasaki",
+      "name": "Honoka Iwasaki",
+      "description": "Minami's mother, who lives near the Takara family.",
+      "birthday": { "month": 5, "day": 9 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "cherry",
+      "name": "Cherry",
+      "description": "Minami Iwasaki's pet dog.",
+      "birthday": { "month": 10, "day": 20 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "akira-kogami",
+      "name": "Akira Kogami",
+      "description": "A young idol and host of Lucky Channel who switches between on-air cheer and blunt remarks.",
+      "birthday": { "month": 2, "day": 14 },
+      "birthdaySource": "https://www.lucky-ch.com/luckypedia/",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "minoru-shiraishi",
+      "name": "Minoru Shiraishi",
+      "description": "Akira's assistant on Lucky Channel and a classmate of Konata's.",
+      "birthday": { "month": 10, "day": 18 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["tv-anime"]
+    },
+    {
+      "id": "daisuke-ono",
+      "name": "Daisuke Ono",
+      "description": "A guest assistant on Lucky Channel who fills in for Minoru.",
+      "birthday": { "month": 5, "day": 4 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["tv-anime"]
+    },
+    {
+      "id": "gotouza-sama",
+      "name": "Gotouza-sama",
+      "description": "A motorcyclist who steps in to mediate a dispute between Akira and Minoru.",
+      "birthday": { "month": 8, "day": 28 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["tv-anime"]
+    },
+    {
+      "id": "hinata-miyakawa",
+      "name": "Hinata Miyakawa",
+      "description": "Hikage's older sister, an anime fan who makes brief appearances alongside her.",
+      "birthday": { "month": 6, "day": 15 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["tv-anime"]
+    },
+    {
+      "id": "hikage-miyakawa",
+      "name": "Hikage Miyakawa",
+      "description": "Hinata's younger sister, a grade-schooler who keeps a close eye on the household budget.",
+      "birthday": { "month": 9, "day": 6 },
+      "birthdaySource": "https://ja.wikipedia.org/wiki/らき☆すたの登場人物",
+      "seriesIds": ["tv-anime"]
+    },
+    {
+      "id": "meito-anizawa",
+      "name": "Meito Anizawa",
+      "description": "An Animate store manager who goes to great lengths to make a sale to Konata.",
+      "seriesIds": ["tv-anime"]
+    },
+    {
+      "id": "ramika-hoshii",
+      "name": "Ramika Hoshii",
+      "description": "An Animate employee who appears alongside Meito Anizawa.",
+      "seriesIds": ["tv-anime"]
+    },
+    {
+      "id": "yutaka-takahashi",
+      "name": "Yutaka Takahashi",
+      "description": "Anizawa's boss, who steps in when two Animate employees argue at Comiket.",
+      "seriesIds": ["tv-anime"]
+    },
+    {
+      "id": "sugita",
+      "name": "Sugita",
+      "description": "An Animate clerk who clashes with Anizawa over a customer at Comiket.",
+      "seriesIds": ["tv-anime"]
+    },
+    {
+      "id": "nyamo",
+      "name": "Nyamo",
+      "description": "A catlike mascot that appears in the anime's short intermission clips and the manga's afterwords.",
+      "seriesIds": ["manga", "tv-anime"]
+    },
+    {
+      "id": "aya-hirano",
+      "name": "Aya Hirano",
+      "description": "A performer who makes a brief singing cameo as herself.",
+      "seriesIds": ["tv-anime"]
     }
   ],
   "series": [
