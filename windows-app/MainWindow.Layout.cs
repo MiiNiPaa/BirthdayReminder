@@ -33,7 +33,9 @@ namespace BirthdayReminder
         private readonly CheckBox compactCardBox = new CheckBox();
         private readonly CheckBox toastBannerBox = new CheckBox();
         private readonly CheckBox notificationCenterBox = new CheckBox();
+        private readonly CheckBox taskbarBandBox = new CheckBox();
         private readonly Label bannerHint = new Label();
+        private readonly Label taskbarHint = new Label();
         private readonly Button notificationPreview = new Button();
         private readonly LinkLabel windowsNotificationsLink = new LinkLabel();
         private readonly Button folderButton = new Button();
@@ -128,10 +130,12 @@ namespace BirthdayReminder
             var content = PageGrid(settingsTab, 6);
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 120));
-            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 158));
+            content.RowStyles.Add(new RowStyle(SizeType.Absolute, TaskbarAvailable ? 211 : 164));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 43));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 37));
             content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            settingsTab.AutoScroll = true;
+            settingsTab.AutoScrollMinSize = new Size(0, TaskbarAvailable ? 480 : 430);
             Heading(settingsHeading);
             content.Controls.Add(settingsHeading, 0, 0);
 
@@ -195,12 +199,15 @@ namespace BirthdayReminder
 
         private TableLayoutPanel BuildNotificationOptions()
         {
-            var options = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6 };
+            var options = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = TaskbarAvailable ? 8 : 6 };
             options.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             options.RowStyles.Add(new RowStyle(SizeType.Absolute, 27));
-            for (int row = 1; row <= 3; row++)
+            int checkboxes = TaskbarAvailable ? 4 : 3;
+            for (int row = 1; row <= checkboxes; row++)
                 options.RowStyles.Add(new RowStyle(SizeType.Absolute, 25));
             options.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
+            if (TaskbarAvailable)
+                options.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
             options.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             Heading(notificationHeading);
             options.Controls.Add(notificationHeading, 0, 0);
@@ -212,9 +219,22 @@ namespace BirthdayReminder
             options.Controls.Add(compactCardBox, 0, 1);
             options.Controls.Add(toastBannerBox, 0, 2);
             options.Controls.Add(notificationCenterBox, 0, 3);
+            if (TaskbarAvailable)
+            {
+                taskbarBandBox.Dock = DockStyle.Fill;
+                taskbarBandBox.CheckedChanged += (sender, args) => ChangeNotificationOptions(() => settings.TaskbarBand = taskbarBandBox.Checked);
+                options.Controls.Add(taskbarBandBox, 0, 4);
+            }
             TextLabel(bannerHint);
             bannerHint.ForeColor = Muted;
-            options.Controls.Add(bannerHint, 0, 4);
+            int hintRow = checkboxes + 1;
+            options.Controls.Add(bannerHint, 0, hintRow++);
+            if (TaskbarAvailable)
+            {
+                TextLabel(taskbarHint);
+                taskbarHint.ForeColor = Muted;
+                options.Controls.Add(taskbarHint, 0, hintRow++);
+            }
 
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
             StyleButton(notificationPreview, false);
@@ -225,7 +245,7 @@ namespace BirthdayReminder
             windowsNotificationsLink.LinkClicked += (sender, args) => OpenWindowsNotificationsSettings();
             actions.Controls.Add(notificationPreview);
             actions.Controls.Add(windowsNotificationsLink);
-            options.Controls.Add(actions, 0, 5);
+            options.Controls.Add(actions, 0, hintRow);
             return options;
         }
 
@@ -249,7 +269,9 @@ namespace BirthdayReminder
             compactCardBox.Text = Local("Compact card near the taskbar", "Компактная карточка у панели задач");
             toastBannerBox.Text = Local("Windows notification banner", "Всплывающее системное уведомление");
             notificationCenterBox.Text = Local("Windows notification center", "Центр уведомлений Windows");
+            taskbarBandBox.Text = Local("Reminder inside the Windows 10 taskbar", "Напоминание в панели задач Windows 10");
             bannerHint.Text = Local("Windows may keep the banner in notification history.", "Windows может сохранить баннер в центре уведомлений.");
+            taskbarHint.Text = Local("Taskbar context menu → Toolbars → Birthday Reminder", "Меню панели задач → Панели → Birthday Reminder");
             notificationPreview.Text = Local("Send a test notification", "Отправить пробное уведомление");
             windowsNotificationsLink.Text = Local("Windows notification settings", "Настройки уведомлений Windows");
             folderButton.Text = Local("Open catalog folder", "Открыть папку каталога");

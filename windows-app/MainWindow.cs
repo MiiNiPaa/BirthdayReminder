@@ -18,6 +18,7 @@ namespace BirthdayReminder
         private readonly AppSettings settings;
         private readonly ReminderState reminderState;
         private readonly Action<WindowsToast> sendToast;
+        private readonly ITaskbarReminder taskbar;
         private readonly List<string> errors = new List<string>();
         private readonly IContainer components = new Container();
         private readonly Timer timer;
@@ -33,6 +34,7 @@ namespace BirthdayReminder
         private DateTime cardDate;
         private List<BirthdayEvent> cardEvents;
         private ReminderCard card;
+        private ReminderCard previewCard;
         private bool refreshing;
         private bool reminderStateUnavailable;
         private bool exiting;
@@ -40,11 +42,12 @@ namespace BirthdayReminder
         private DateTime toastAttemptDay;
         private DateTime nextToastAttemptUtc;
 
-        public MainWindow(AppPaths paths, Func<DateTime> now, Action<WindowsToast> sendToast = null)
+        public MainWindow(AppPaths paths, Func<DateTime> now, Action<WindowsToast> sendToast = null, ITaskbarReminder taskbar = null)
         {
             this.paths = paths;
             this.now = now;
             this.sendToast = sendToast;
+            this.taskbar = taskbar;
             try
             {
                 settings = new AppSettings(paths.SettingsFile);
@@ -115,6 +118,9 @@ namespace BirthdayReminder
             timer.Stop();
             trayIcon.Visible = false;
             HideCard();
+            ClosePreviewCard();
+            if (taskbar != null)
+                taskbar.Clear();
             base.OnFormClosed(e);
         }
 
@@ -125,6 +131,7 @@ namespace BirthdayReminder
                 components.Dispose();
                 if (card != null)
                     card.Dispose();
+                ClosePreviewCard();
             }
             base.Dispose(disposing);
             if (disposing)
@@ -296,6 +303,7 @@ namespace BirthdayReminder
             DateTime current = now();
             if (current.Date != renderedDate)
                 RefreshToday(current.Date);
+            RefreshTaskbar(current);
 
             if (!settings.CompactCard && card != null)
                 HideCard();
@@ -446,6 +454,9 @@ namespace BirthdayReminder
             RefreshNotificationOptions();
             SaveSettings();
             nextToastAttemptUtc = DateTime.MinValue;
+            nextTaskbarAttemptUtc = DateTime.MinValue;
+            if (!settings.CompactCard)
+                ClosePreviewCard();
             RefreshSchedule();
         }
 
@@ -456,18 +467,47 @@ namespace BirthdayReminder
             compactCardBox.Checked = settings.CompactCard;
             toastBannerBox.Checked = settings.ToastBanner;
             notificationCenterBox.Checked = settings.NotificationCenter;
+            taskbarBandBox.Checked = settings.TaskbarBand;
+            taskbarHint.Visible = TaskbarActive;
             bannerHint.Visible = settings.ToastBanner && !settings.NotificationCenter;
-            notificationPreview.Enabled = settings.ToastBanner || settings.NotificationCenter;
+            notificationPreview.Enabled = settings.CompactCard || settings.ToastBanner || settings.NotificationCenter || TaskbarActive;
             refreshing = wasRefreshing;
         }
 
         private void PreviewNotification()
         {
-            var toast = new WindowsToast(now(), Local("Test birthday reminder", "Пробное напоминание"),
-                Local("Birthday Reminder is ready to send Windows notifications.", "Birthday Reminder проверяет выбранный способ показа."),
-                !settings.ToastBanner, preview: true);
-            if (!TrySendToast(toast))
-                MessageBox.Show(this, toastIssue, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            DateTime day = now().Date;
+            string name = Local("Test birthday reminder", "Пробное напоминание");
+            var sample = new BirthdayEvent
+            {
+                Date = day,
+                Character = new Character { Name = name },
+                Universe = new Universe { Name = Text, Color = 0x65379c }
+            };
+            var issues = new List<string>();
+            if (settings.CompactCard)
+            {
+                ClosePreviewCard();
+                var events = new List<BirthdayEvent> { sample };
+                previewCard = new ReminderCard(ClosePreviewCard, () => OpenSummary(day, events));
+                previewCard.UpdateSummary(day, events, culture, IsRussian);
+                previewCard.Show();
+            }
+            if ((settings.ToastBanner || settings.NotificationCenter)
+                && !TrySendToast(new WindowsToast(day, name, Text, !settings.ToastBanner, preview: true)))
+                issues.Add(toastIssue);
+            if (TaskbarActive && !PreviewTaskbar(sample))
+                issues.Add(taskbarIssue);
+            if (issues.Count > 0)
+                MessageBox.Show(this, string.Join(Environment.NewLine, issues), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        private void ClosePreviewCard()
+        {
+            if (previewCard == null)
+                return;
+            previewCard.Dispose();
+            previewCard = null;
         }
 
         private void OpenWindowsNotificationsSettings()
@@ -520,6 +560,8 @@ namespace BirthdayReminder
             var issues = errors.Concat(catalog.Issues).Distinct().ToList();
             if (toastIssue != null)
                 issues.Add(Local("Windows notifications — ", "Уведомления Windows — ") + toastIssue);
+            if (taskbarIssue != null)
+                issues.Add(Local("Windows 10 taskbar — ", "Панель задач Windows 10 — ") + taskbarIssue);
             diagnostics.Text = issues.Count == 0
                 ? Local("No issues.", "Ошибок нет.")
                 : string.Join(Environment.NewLine + Environment.NewLine, issues);

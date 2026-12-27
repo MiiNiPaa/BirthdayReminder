@@ -36,6 +36,7 @@ namespace BirthdayReminder
                 var paths = new AppPaths(AppDomain.CurrentDomain.BaseDirectory, roaming, local);
                 MainWindow window = null;
                 DateTime? pendingActivation = null;
+                using (var taskbar = new TaskbarReminder(AppDomain.CurrentDomain.BaseDirectory))
                 using (var notifications = new WindowsNotifications(date =>
                 {
                     if (window != null && window.IsHandleCreated && !window.IsDisposed)
@@ -43,7 +44,7 @@ namespace BirthdayReminder
                     else
                         pendingActivation = date;
                 }))
-                using (window = new MainWindow(paths, () => DateTime.Now, notifications.Send))
+                using (window = new MainWindow(paths, () => DateTime.Now, notifications.Send, taskbar))
                 {
                     window.Shown += (sender, args) =>
                     {

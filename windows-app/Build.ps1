@@ -1,4 +1,4 @@
-param([switch]$Test, [switch]$DesktopCheck, [switch]$NotificationCheck)
+param([switch]$Test, [switch]$DesktopCheck, [switch]$NotificationCheck, [switch]$TaskbarBand, [string]$ZigPath = 'zig')
 
 $ErrorActionPreference = 'Stop'
 
@@ -24,6 +24,32 @@ $references = @(
     "/reference:$windowsMetadata\Windows.UI.winmd"
 )
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
+
+if ($TaskbarBand) {
+    $zig = Get-Command $ZigPath -CommandType Application -ErrorAction Stop
+    $architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+    $target = switch ($architecture) {
+        'X64' { 'x86_64-windows-gnu' }
+        'X86' { 'x86-windows-gnu' }
+        'Arm64' { 'aarch64-windows-gnu' }
+        default { throw "Unsupported Explorer architecture: $architecture." }
+    }
+    $bandSource = Join-Path $PSScriptRoot 'deskband\DeskBand.cpp'
+    $bandExports = Join-Path $PSScriptRoot 'deskband\DeskBand.def'
+    $bandDll = Join-Path $outputDirectory 'BirthdayReminder.Taskbar.dll'
+    $previousZigCache = $env:ZIG_GLOBAL_CACHE_DIR
+    try {
+        $env:ZIG_GLOBAL_CACHE_DIR = Join-Path $outputDirectory 'zig-cache'
+        & $zig.Source c++ -target $target -std=c++17 -O2 -shared -s -fno-exceptions -fno-rtti `
+            -o $bandDll $bandSource $bandExports -lcomctl32 -lgdi32 -luser32 -lole32 -luuid -luxtheme
+        if ($LASTEXITCODE -ne 0) {
+            throw "DeskBand compilation failed with exit code $LASTEXITCODE."
+        }
+    }
+    finally {
+        $env:ZIG_GLOBAL_CACHE_DIR = $previousZigCache
+    }
+}
 
 $executable = Join-Path $outputDirectory 'BirthdayReminder.exe'
 & $compiler /nologo /codepage:65001 /target:winexe /main:BirthdayReminder.Program "/out:$executable" @iconOptions @references @sources

@@ -37,6 +37,7 @@ namespace BirthdayReminder
                 CheckWindow(Path.Combine(root, "window"), args[0]);
                 CheckCatalogView(Path.Combine(root, "catalog-view"), args[0]);
                 CheckWindowsNotifications(Path.Combine(root, "notifications"), args[0]);
+                CheckTaskbarOptions(Path.Combine(root, "taskbar-options"), args[0]);
                 return 0;
             }
             catch (Exception error)
@@ -455,13 +456,20 @@ namespace BirthdayReminder
                 CheckBox banner = checks["Windows notification banner"];
                 CheckBox center = checks["Windows notification center"];
                 Require(compact.Checked && !banner.Checked && !center.Checked, "Only the card is selected by default");
+                var preview = Descendants(tabs.SelectedTab).OfType<Button>().Single(button => button.Text == "Send a test notification");
+                preview.PerformClick();
+                var compactPreview = Application.OpenForms.OfType<ReminderCard>().Single();
+                Require(sent.Count == 0 && compactPreview.Visible && !new ReminderState(paths.DeviceStateFile).For(clock).Started,
+                    "The default card can be tested on its own without touching daily delivery");
+                compactPreview.Close();
 
                 center.Checked = true;
                 Require(compact.Checked && center.Checked && !banner.Checked, "The card and center can be combined");
-                var preview = Descendants(tabs.SelectedTab).OfType<Button>().Single(button => button.Text == "Send a test notification");
                 preview.PerformClick();
-                Require(sent.Count == 1 && sent[0].Preview && sent[0].Silent && !new ReminderState(paths.DeviceStateFile).For(clock).Started,
-                    "The test sends a silent toast without using the daily delivery");
+                Require(sent.Count == 1 && sent[0].Preview && sent[0].Silent && Application.OpenForms.OfType<ReminderCard>().Single().Visible
+                    && !new ReminderState(paths.DeviceStateFile).For(clock).Started,
+                    "The test shows both the card and silent toast without using daily delivery");
+                Application.OpenForms.OfType<ReminderCard>().Single().Close();
 
                 clock = clock.AddMinutes(1);
                 window.RefreshSchedule();
@@ -513,6 +521,112 @@ namespace BirthdayReminder
             ToastShortcut.Save(shortcut, Application.ExecutablePath, WindowsNotifications.AppId, Guid.NewGuid());
             Require(File.Exists(shortcut) && new FileInfo(shortcut).Length > 76, "The shell can serialize a Start menu shortcut with app and activator IDs");
             Console.WriteLine("PASS: system notification options, scheduling, deduplication, activation and native payload.");
+        }
+
+        private static void CheckTaskbarOptions(string root, string fixtures)
+        {
+            Require(TaskbarReminder.SupportsVersion(10, 19045, 1) && !TaskbarReminder.SupportsVersion(10, 22000, 1)
+                && !TaskbarReminder.SupportsVersion(10, 26200, 1) && !TaskbarReminder.SupportsVersion(10, 20348, 3),
+                "DeskBand is limited to Windows 10 client builds");
+            using (var native = new TaskbarReminder(root))
+            using (var os = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+            {
+                int build = int.Parse((string)os.GetValue("CurrentBuildNumber"), System.Globalization.CultureInfo.InvariantCulture);
+                byte productType = (string)os.GetValue("InstallationType") == "Client" ? (byte)1 : (byte)0;
+                Require(native.Supported == TaskbarReminder.SupportsVersion(10, build, productType), "Native OS detection sees past WinForms version virtualization");
+            }
+
+            string appDirectory = Path.Combine(root, "app");
+            Directory.CreateDirectory(appDirectory);
+            JsonFiles.Write(Path.Combine(appDirectory, "portable.json"), "{}", false);
+            var paths = TestPaths(root);
+            ImportLuckyStar(paths, fixtures);
+            var settings = new AppSettings(paths.SettingsFile);
+            settings.SetSeries("lucky-star", "manga", true);
+            settings.CompactCard = false;
+            settings.TaskbarBand = true;
+            settings.Save();
+
+            DateTime clock = new DateTime(2026, 7, 6, 23, 59, 0);
+            var sent = new List<WindowsToast>();
+            var windows10 = new RecordedTaskbar(true);
+            using (var window = new MainWindow(paths, () => clock, sent.Add, windows10))
+            {
+                window.Show();
+                Application.DoEvents();
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                tabs.SelectedIndex = 2;
+                var checks = Descendants(tabs.SelectedTab).OfType<CheckBox>().ToDictionary(box => box.Text);
+                Require(checks["Reminder inside the Windows 10 taskbar"].Checked, "Windows 10 shows and reads the taskbar option");
+                clock = clock.AddMinutes(1);
+                window.RefreshSchedule();
+                Require(windows10.Date == clock.Date && windows10.Text == "Kagami Hiiragi +1" && windows10.Background == 0x65379c
+                    && !new ReminderState(paths.DeviceStateFile).For(clock).Started && sent.Count == 0,
+                    "The taskbar updates at midnight without consuming the scheduled reminder");
+                var preview = Descendants(tabs.SelectedTab).OfType<Button>().Single(button => button.Text == "Send a test notification");
+                preview.PerformClick();
+                Require(windows10.Text == "Test birthday reminder" && sent.Count == 0 && !Application.OpenForms.OfType<ReminderCard>().Any(),
+                    "The taskbar can be tested on its own");
+                checks["Windows notification center"].Checked = true;
+                checks["Compact card near the taskbar"].Checked = true;
+                preview.PerformClick();
+                Require(sent.Count == 1 && sent[0].Preview && sent[0].Silent && windows10.Text == "Test birthday reminder"
+                    && Application.OpenForms.OfType<ReminderCard>().Single().Visible
+                    && !new ReminderState(paths.DeviceStateFile).For(clock).Started, "All three compatible methods receive one preview");
+                checks["Windows notification center"].Checked = false;
+                checks["Compact card near the taskbar"].Checked = false;
+                window.ExitApplication();
+            }
+
+            // The same portable file is then opened on Windows 11 and taken back to Windows 10.
+            var windows11 = new RecordedTaskbar(false);
+            using (var native = new TaskbarReminder(appDirectory))
+            using (var window = new MainWindow(paths, () => clock.AddHours(10), sent.Add, native.Supported ? (ITaskbarReminder)windows11 : native))
+            {
+                window.Show();
+                Application.DoEvents();
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                tabs.SelectedIndex = 2;
+                Require(!Descendants(tabs.SelectedTab).OfType<CheckBox>().Any(box => box.Text.Contains("inside the Windows 10 taskbar"))
+                    && !Descendants(tabs.SelectedTab).OfType<Button>().Single(button => button.Text == "Send a test notification").Enabled
+                    && windows11.Published == 0 && sent.Count == 1 && !Application.OpenForms.OfType<ReminderCard>().Any(),
+                    "A taskbar-only Windows 10 profile falls back to manual mode on Windows 11");
+                var banner = Descendants(tabs.SelectedTab).OfType<CheckBox>().Single(box => box.Text == "Windows notification banner");
+                banner.Checked = true;
+                banner.Checked = false;
+                window.ExitApplication();
+            }
+            Require(new AppSettings(paths.SettingsFile).TaskbarBand, "Saving another Windows option preserves the unavailable taskbar setting");
+            using (var window = new MainWindow(paths, () => clock, sent.Add, windows10))
+            {
+                window.Show();
+                Application.DoEvents();
+                Require(windows10.Text == "Kagami Hiiragi +1", "Returning the portable profile to Windows 10 restores the taskbar option");
+                window.ExitApplication();
+            }
+            Console.WriteLine("PASS: preview for every enabled channel, Windows 10 taskbar scheduling and Windows 11 portable settings.");
+        }
+
+        private sealed class RecordedTaskbar : ITaskbarReminder
+        {
+            public bool Supported { get; private set; }
+            public int Published;
+            public DateTime Date;
+            public string Text;
+            public int Background;
+
+            public RecordedTaskbar(bool supported) { Supported = supported; }
+
+            public void Publish(DateTime date, string text, int background, int foreground)
+            {
+                Published++;
+                Date = date;
+                Text = text;
+                Background = background;
+            }
+
+            public bool TakeOpenRequest() { return false; }
+            public void Clear() { Text = null; }
         }
 
         private static void ClickTreeLane(CatalogTree tree, CatalogTreeNode row, int lane)

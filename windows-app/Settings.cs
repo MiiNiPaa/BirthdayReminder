@@ -112,6 +112,16 @@ namespace BirthdayReminder
             set { SetWindowsChannel("notificationCenter", value); }
         }
 
+        public bool TaskbarBand
+        {
+            get
+            {
+                List<object> windows = JsonFiles.Array(JsonFiles.Object(Notifications, "channels"), "windows");
+                return windows != null && windows.Contains("taskbarBand");
+            }
+            set { SetWindowsChannel("taskbarBand", value); }
+        }
+
         private void SetWindowsChannel(string channel, bool enabled, string incompatible = null)
         {
             var channels = Section(Notifications, "channels");
