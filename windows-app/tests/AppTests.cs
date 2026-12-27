@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -227,16 +228,29 @@ namespace BirthdayReminder
             Application.SetCompatibleTextRenderingDefault(false);
             using (var window = new MainWindow(paths, () => clock))
             {
+                bool closed = false;
+                window.FormClosed += (sender, args) => closed = true;
                 window.Show();
                 Application.DoEvents();
                 var today = Descendants(window).OfType<ListView>().Single(view => view.AccessibleName == "Сегодня");
                 Require(today.Items.Count == 3 && !Application.OpenForms.OfType<ReminderCard>().Any(), "Today view before reminder time");
                 Rectangle work = Screen.PrimaryScreen.WorkingArea;
+                window.Close();
+                Require(!window.Visible && !closed && !window.IsDisposed, "Closing the main window hides it without exiting");
                 clock = clock.AddMinutes(1);
-                window.RefreshSchedule();
+                Stopwatch wait = Stopwatch.StartNew();
+                while (!Application.OpenForms.OfType<ReminderCard>().Any() && wait.Elapsed < TimeSpan.FromSeconds(5))
+                {
+                    Application.DoEvents();
+                    System.Threading.Thread.Sleep(25);
+                }
+                Require(!window.Visible && Application.OpenForms.OfType<ReminderCard>().Any(),
+                    "The scheduler displays the reminder while the main window is hidden");
                 var card = Application.OpenForms.OfType<ReminderCard>().Single();
                 Require(card.Visible && work.Contains(card.Bounds) && Screen.PrimaryScreen.WorkingArea == work,
                     "Card appears inside unchanged work area");
+                window.RestoreMainWindow();
+                Require(window.Visible && !closed, "The tray open action restores the same window");
                 var names = Descendants(card).OfType<Label>().Where(label => label.BackColor.ToArgb() == Color.FromArgb(101, 55, 156).ToArgb())
                     .Select(label => label.Text).OrderBy(name => name).ToArray();
                 Require(names.SequenceEqual(new[] { "Кагами Хиираги", "Цукаса Хиираги" }), "Correct names and universe color");
@@ -259,7 +273,9 @@ namespace BirthdayReminder
                 ClickTreeLane(tree, lucky, 1);
                 Require(today.Items.Count == 2 && Application.OpenForms.OfType<ReminderCard>().Single().Visible,
                     "Re-enabling restores the existing eligible summary");
-                window.Close();
+                window.ExitApplication();
+                Require(closed && window.IsDisposed && !Application.OpenForms.OfType<ReminderCard>().Any(),
+                    "The tray exit action closes the window and cleans up the reminder");
             }
 
             using (var restarted = new MainWindow(paths, () => clock))
@@ -270,7 +286,7 @@ namespace BirthdayReminder
                 var dismiss = Descendants(restarted).OfType<Button>().Single(button => button.Text == "Закрыть карточку");
                 dismiss.PerformClick();
                 Require(!Application.OpenForms.OfType<ReminderCard>().Any(), "Dismissed via the main window");
-                restarted.Close();
+                restarted.ExitApplication();
             }
 
             using (var restarted = new MainWindow(paths, () => clock.AddHours(1)))
@@ -280,9 +296,9 @@ namespace BirthdayReminder
                 var today = Descendants(restarted).OfType<ListView>().Single(view => view.AccessibleName == "Сегодня");
                 Require(today.Items.Count == 2 && !Application.OpenForms.OfType<ReminderCard>().Any(),
                     "Dismissed card stays closed after restart while Today retains both events");
-                restarted.Close();
+                restarted.ExitApplication();
             }
-            Console.WriteLine("PASS: Windows form, scheduled colored card, restart and dismissal.");
+            Console.WriteLine("PASS: close to tray, background reminders, restore, exit and restart.");
         }
 
         private static IEnumerable<Control> Descendants(Control control)
@@ -402,7 +418,7 @@ namespace BirthdayReminder
                 search.Clear();
                 Require(tree.Nodes.Count == 2 && tree.Rows.Where(row => row.IsSeries).All(row => row.IsExpanded)
                     && ((CatalogTreeNode)tree.SelectedNode).Character.Id == "konata-izumi", "Clear search restores expanded branches and selection");
-                window.Close();
+                window.ExitApplication();
             }
             Console.WriteLine("PASS: catalog tree, independent controls, character card and multilingual search.");
         }

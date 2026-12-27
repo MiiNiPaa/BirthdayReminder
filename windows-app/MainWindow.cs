@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -15,7 +17,11 @@ namespace BirthdayReminder
         private readonly AppSettings settings;
         private readonly ReminderState reminderState;
         private readonly List<string> errors = new List<string>();
+        private readonly IContainer components = new Container();
         private readonly Timer timer;
+        private readonly NotifyIcon trayIcon;
+        private readonly ToolStripMenuItem trayOpen;
+        private readonly ToolStripMenuItem trayExit;
         private Catalog catalog;
         private CultureInfo culture;
         private DateTime renderedDate;
@@ -25,6 +31,7 @@ namespace BirthdayReminder
         private ReminderCard card;
         private bool refreshing;
         private bool reminderStateUnavailable;
+        private bool exiting;
 
         public MainWindow(AppPaths paths, Func<DateTime> now)
         {
@@ -54,21 +61,72 @@ namespace BirthdayReminder
             }
 
             BuildLayout();
-            timer = new Timer { Interval = 2000 };
+            trayOpen = new ToolStripMenuItem();
+            trayOpen.Click += (sender, args) => RestoreMainWindow();
+            trayExit = new ToolStripMenuItem();
+            trayExit.Click += (sender, args) => ExitApplication();
+            var trayMenu = new ContextMenuStrip(components);
+            trayMenu.Items.AddRange(new ToolStripItem[] { trayOpen, new ToolStripSeparator(), trayExit });
+            trayIcon = new NotifyIcon(components) { Icon = SystemIcons.Application, Text = Text, ContextMenuStrip = trayMenu };
+            trayIcon.MouseClick += (sender, args) =>
+            {
+                if (args.Button == MouseButtons.Left)
+                    RestoreMainWindow();
+            };
+            timer = new Timer(components) { Interval = 2000 };
             timer.Tick += (sender, args) => RefreshSchedule();
             Shown += (sender, args) =>
             {
+                trayIcon.Visible = true;
                 RefreshSchedule();
                 timer.Start();
             };
             ReloadCatalog();
         }
 
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            base.OnFormClosing(e);
+            if (!e.Cancel && !exiting && e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                trayIcon.Visible = true;
+                Hide();
+            }
+        }
+
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            timer.Dispose();
+            timer.Stop();
+            trayIcon.Visible = false;
             HideCard();
             base.OnFormClosed(e);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                components.Dispose();
+                if (card != null)
+                    card.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        internal void RestoreMainWindow()
+        {
+            if (!Visible)
+                Show();
+            if (WindowState == FormWindowState.Minimized)
+                WindowState = FormWindowState.Normal;
+            Activate();
+        }
+
+        internal void ExitApplication()
+        {
+            exiting = true;
+            Close();
         }
 
         private void ReloadCatalog()
@@ -85,6 +143,8 @@ namespace BirthdayReminder
 
             refreshing = true;
             LocalizeControls();
+            trayOpen.Text = Local("Open", "Открыть");
+            trayExit.Text = Local("Exit", "Выход");
             languageBox.Items.Clear();
             catalog.Languages.Add(settings.Language);
             foreach (string language in catalog.Languages)
@@ -274,10 +334,8 @@ namespace BirthdayReminder
 
         private void ShowCardList()
         {
-            if (WindowState == FormWindowState.Minimized)
-                WindowState = FormWindowState.Normal;
             tabs.SelectedTab = todayTab;
-            Activate();
+            RestoreMainWindow();
             if (cardDate != now().Date)
             {
                 MessageBox.Show(this, string.Join(Environment.NewLine, cardEvents.Select(item =>

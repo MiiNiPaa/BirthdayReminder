@@ -104,7 +104,7 @@ namespace BirthdayReminder
                     }
                 };
                 Application.Run(editor);
-                app.Close();
+                app.ExitApplication();
             }
             if (failure != null)
                 throw new InvalidOperationException("The interactive desktop check failed.", failure);
