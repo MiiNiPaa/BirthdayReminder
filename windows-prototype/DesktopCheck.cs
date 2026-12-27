@@ -22,6 +22,7 @@ internal static class DesktopCheck
     private const uint KeepPositionAndSize = 0x0001 | 0x0002;
     private const uint NoActivate = 0x0010;
     private const uint ShowWindowFlag = 0x0040;
+    private const uint QueryLimitedProcessInformation = 0x1000;
     private static readonly IntPtr Topmost = new IntPtr(-1);
     private static readonly IntPtr NotTopmost = new IntPtr(-2);
 
@@ -145,8 +146,29 @@ internal static class DesktopCheck
 
         // A background runner may need an ordinary click to activate its test window.
         // This happens before the prototype is launched or focus loss is measured.
+        IntPtr foreground = GetForegroundWindow();
+        report.WriteLine("Foreground after activation attempt: {0}", DescribeWindow(foreground));
+        if (String.Equals(ProcessNameOf(foreground), "WWAHost", StringComparison.OrdinalIgnoreCase))
+        {
+            // Some hosted images open a full-screen Windows experience during sign-in.
+            // Let it finish naturally and only ever target our own window.
+            report.WriteLine("Waiting up to 30 seconds for the foreground Windows host to clear on its own.");
+            var wait = Stopwatch.StartNew();
+            while (GetForegroundWindow() == foreground && wait.Elapsed < TimeSpan.FromSeconds(30))
+            {
+                await Task.Delay(500);
+            }
+            report.WriteLine("Foreground after waiting: {0}", DescribeWindow(GetForegroundWindow()));
+            window.Activate();
+            editor.Focus();
+            await Task.Delay(300);
+            if (EditorHasFocus(window, editor))
+            {
+                return;
+            }
+        }
+
         report.WriteLine("Direct activation did not focus the test editor. Activating the test window before starting the test.");
-        report.WriteLine("Foreground after activation attempt: {0}", DescribeWindow(GetForegroundWindow()));
         if (!IsWindowVisible(window.Handle))
         {
             ShowWindow(window.Handle, Show);
@@ -217,17 +239,10 @@ internal static class DesktopCheck
 
         uint processId;
         GetWindowThreadProcessId(window, out processId);
-        string processName = "unavailable";
-        try
-        {
-            using (Process owner = Process.GetProcessById((int)processId))
-            {
-                processName = owner.ProcessName;
-            }
-        }
-        catch (ArgumentException) { }
-        catch (InvalidOperationException) { }
-        catch (System.ComponentModel.Win32Exception) { }
+        string processName = ProcessNameOf(processId);
+        string package = String.Equals(processName, "WWAHost", StringComparison.OrdinalIgnoreCase)
+            ? DescribePackage(processId)
+            : "";
 
         var windowClass = new StringBuilder(256);
         GetClassName(window, windowClass, windowClass.Capacity);
@@ -237,10 +252,56 @@ internal static class DesktopCheck
             : "unavailable";
         int cloak;
         int cloakResult = DwmGetWindowAttribute(window, CloakedAttribute, out cloak, sizeof(int));
-        return String.Format("HWND {0}, process {1} (PID {2}), class {3}, visible {4}, topmost {5}, cloaked {6}, bounds {7}",
-            window, processName, processId, windowClass, IsWindowVisible(window),
+        return String.Format("HWND {0}, process {1} (PID {2}){3}, class {4}, visible {5}, topmost {6}, cloaked {7}, bounds {8}",
+            window, processName, processId, package, windowClass, IsWindowVisible(window),
             (GetWindowLong(window, ExtendedStyle) & TopmostStyle) != 0,
             cloakResult == 0 ? cloak.ToString() : "unavailable", geometry);
+    }
+
+    private static string ProcessNameOf(IntPtr window)
+    {
+        uint processId;
+        return GetWindowThreadProcessId(window, out processId) == 0 ? "unavailable" : ProcessNameOf(processId);
+    }
+
+    private static string ProcessNameOf(uint processId)
+    {
+        try
+        {
+            using (Process owner = Process.GetProcessById((int)processId))
+            {
+                return owner.ProcessName;
+            }
+        }
+        catch (ArgumentException) { return "unavailable"; }
+        catch (InvalidOperationException) { return "unavailable"; }
+        catch (System.ComponentModel.Win32Exception) { return "unavailable"; }
+    }
+
+    private static string DescribePackage(uint processId)
+    {
+        IntPtr process = OpenProcess(QueryLimitedProcessInformation, false, processId);
+        if (process == IntPtr.Zero)
+        {
+            return String.Format(", package query error {0}", Marshal.GetLastWin32Error());
+        }
+
+        try
+        {
+            var package = new StringBuilder(512);
+            var application = new StringBuilder(512);
+            uint packageLength = (uint)package.Capacity;
+            uint applicationLength = (uint)application.Capacity;
+            int packageResult = GetPackageFullName(process, ref packageLength, package);
+            int applicationResult = GetApplicationUserModelId(process, ref applicationLength, application);
+            return String.Format(", package {0}, application {1}",
+                packageResult == 0 ? package.ToString() : "query error " + packageResult,
+                applicationResult == 0 ? application.ToString() : "query error " + applicationResult);
+        }
+        finally
+        {
+            CloseHandle(process);
+        }
     }
 
     private static bool EditorHasFocus(Form window, TextBox editor)
@@ -358,6 +419,14 @@ internal static class DesktopCheck
     private static extern int GetWindowLong(IntPtr window, int index);
     [DllImport("dwmapi.dll")]
     private static extern int DwmGetWindowAttribute(IntPtr window, uint attribute, out int value, int size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, uint processId);
+    [DllImport("kernel32.dll")]
+    private static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetPackageFullName(IntPtr process, ref uint length, StringBuilder name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetApplicationUserModelId(IntPtr process, ref uint length, StringBuilder id);
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(IntPtr window, out NativeRect bounds);
     [DllImport("user32.dll")]
