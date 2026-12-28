@@ -1,0 +1,1113 @@
+{
+  "universeId": "touhou-project",
+  "language": "EN-US",
+  "timestamp": "2026-12-28T02:41:10Z",
+  "name": "Touhou Project",
+  "description": "The characters of Team Shanghai Alice's Touhou Project games, from the PC-98 era through Fossilized Wonders and the official game spin-offs.",
+  "backgroundColor": "#8C355B",
+  "characters": [
+    {
+      "id": "reimu-hakurei",
+      "name": "Reimu Hakurei",
+      "description": "The Hakurei shrine maiden who resolves incidents in Gensokyo.",
+      "seriesIds": ["th01", "th02", "th03", "th04", "th05", "th06", "th07", "th07-5", "th08", "th09", "th10", "th10-5", "th11", "th12", "th12-3", "th12-5", "th13", "th13-5", "th14", "th14-3", "th14-5", "th15", "th15-5", "th16", "th16-5", "th17", "th17-5", "th18", "th18-5", "th19", "th20"]
+    },
+    {
+      "id": "mima",
+      "name": "Mima",
+      "description": "A vengeful spirit who challenges Reimu in several PC-98 games.",
+      "seriesIds": ["th01", "th02", "th03", "th05"]
+    },
+    {
+      "id": "singyoku",
+      "name": "SinGyoku",
+      "description": "A gate guardian who changes form during the fight.",
+      "seriesIds": ["th01"]
+    },
+    {
+      "id": "yuugenmagan",
+      "name": "YuugenMagan",
+      "description": "A Makai foe represented by a group of floating eyes.",
+      "seriesIds": ["th01"]
+    },
+    {
+      "id": "elis",
+      "name": "Elis",
+      "description": "A Makai opponent who can take on a batlike form.",
+      "seriesIds": ["th01"]
+    },
+    {
+      "id": "sariel",
+      "name": "Sariel",
+      "description": "The final opponent on the Makai route of the first game.",
+      "seriesIds": ["th01"]
+    },
+    {
+      "id": "kikuri",
+      "name": "Kikuri",
+      "description": "An opponent on the Hell route who appears inside a round disk.",
+      "seriesIds": ["th01"]
+    },
+    {
+      "id": "konngara",
+      "name": "Konngara",
+      "description": "A sword-bearing figure who waits at the end of the Hell route.",
+      "seriesIds": ["th01"]
+    },
+    {
+      "id": "marisa-kirisame",
+      "name": "Marisa Kirisame",
+      "description": "A human magician who investigates incidents and collects magical objects.",
+      "seriesIds": ["th02", "th03", "th04", "th05", "th06", "th07", "th07-5", "th08", "th09", "th10", "th10-5", "th11", "th12", "th12-3", "th12-5", "th12-8", "th13", "th13-5", "th14", "th14-3", "th14-5", "th15", "th15-5", "th16", "th16-5", "th17", "th17-5", "th18", "th18-5", "th19", "th20"]
+    },
+    {
+      "id": "genjii",
+      "name": "Genjii",
+      "description": "A flying turtle who carries Reimu in the early games.",
+      "seriesIds": ["th02", "th03", "th04", "th05"]
+    },
+    {
+      "id": "rika",
+      "name": "Rika",
+      "description": "An engineer who sends unusual tanks against Reimu.",
+      "seriesIds": ["th02"]
+    },
+    {
+      "id": "meira",
+      "name": "Meira",
+      "description": "A swordswoman who confronts Reimu during the shrine incident.",
+      "seriesIds": ["th02"]
+    },
+    {
+      "id": "ellen",
+      "name": "Ellen",
+      "description": "A forgetful witch who joins the competition at the ruins.",
+      "seriesIds": ["th03"]
+    },
+    {
+      "id": "kotohime",
+      "name": "Kotohime",
+      "description": "A self-styled princess and an eccentric entrant in the tournament.",
+      "seriesIds": ["th03"]
+    },
+    {
+      "id": "kana-anaberal",
+      "name": "Kana Anaberal",
+      "description": "A poltergeist looking for somewhere new to haunt.",
+      "seriesIds": ["th03"]
+    },
+    {
+      "id": "rikako-asakura",
+      "name": "Rikako Asakura",
+      "description": "A researcher more interested in science than in magic.",
+      "seriesIds": ["th03"]
+    },
+    {
+      "id": "chiyuri-kitashirakawa",
+      "name": "Chiyuri Kitashirakawa",
+      "description": "An assistant to Yumemi who meets the competitors near the ruins.",
+      "seriesIds": ["th03"]
+    },
+    {
+      "id": "yumemi-okazaki",
+      "name": "Yumemi Okazaki",
+      "description": "A professor from outside Gensokyo who comes to study magic.",
+      "seriesIds": ["th03"]
+    },
+    {
+      "id": "ruukoto",
+      "name": "Ruukoto",
+      "description": "A robotic maid who appears in Reimu's ending.",
+      "seriesIds": ["th03"]
+    },
+    {
+      "id": "orange",
+      "name": "Orange",
+      "description": "An early opponent encountered during the youkai disturbance.",
+      "seriesIds": ["th04"]
+    },
+    {
+      "id": "kurumi",
+      "name": "Kurumi",
+      "description": "A vampire who confronts the protagonists near a lake.",
+      "seriesIds": ["th04"]
+    },
+    {
+      "id": "elly",
+      "name": "Elly",
+      "description": "A scythe-wielding guardian of the entrance to Mugenkan.",
+      "seriesIds": ["th04"]
+    },
+    {
+      "id": "yuuka-kazami",
+      "name": "Yuuka Kazami",
+      "description": "A flower-loving youkai and a formidable opponent in the early games.",
+      "seriesIds": ["th04", "th05", "th09"]
+    },
+    {
+      "id": "mugetsu",
+      "name": "Mugetsu",
+      "description": "A maid-like opponent in the extra stage who fights before Gengetsu.",
+      "seriesIds": ["th04"]
+    },
+    {
+      "id": "gengetsu",
+      "name": "Gengetsu",
+      "description": "The winged opponent at the end of the extra stage.",
+      "seriesIds": ["th04"]
+    },
+    {
+      "id": "sara",
+      "name": "Sara",
+      "description": "A guardian at the entrance to Makai.",
+      "seriesIds": ["th05"]
+    },
+    {
+      "id": "louise",
+      "name": "Louise",
+      "description": "A resident of Makai who meets the protagonists on their way inside.",
+      "seriesIds": ["th05"]
+    },
+    {
+      "id": "alice-margatroid",
+      "name": "Alice Margatroid",
+      "description": "An independent magician who fights with dolls in the Windows games.",
+      "seriesIds": ["th05", "th07", "th07-5", "th08", "th09-5", "th10-5", "th11", "th12-3"]
+    },
+    {
+      "id": "yuki",
+      "name": "Yuki",
+      "description": "A magician who fights alongside Mai in Makai.",
+      "seriesIds": ["th05"]
+    },
+    {
+      "id": "mai",
+      "name": "Mai",
+      "description": "A magician who faces the protagonists together with Yuki.",
+      "seriesIds": ["th05"]
+    },
+    {
+      "id": "yumeko",
+      "name": "Yumeko",
+      "description": "A maid in Shinki's service who attacks with blades.",
+      "seriesIds": ["th05"]
+    },
+    {
+      "id": "shinki",
+      "name": "Shinki",
+      "description": "The creator of Makai and the final opponent of Mystic Square.",
+      "seriesIds": ["th05"]
+    },
+    {
+      "id": "rumia",
+      "name": "Rumia",
+      "description": "A youkai who surrounds herself with darkness.",
+      "seriesIds": ["th06", "th09-5"]
+    },
+    {
+      "id": "daiyousei",
+      "name": "Daiyousei",
+      "description": "An unnamed fairy near the Misty Lake who is usually identified by this fan name.",
+      "seriesIds": ["th06", "th12-8"]
+    },
+    {
+      "id": "cirno",
+      "name": "Cirno",
+      "description": "An ice fairy who can freeze both water and incoming bullets.",
+      "seriesIds": ["th06", "th07", "th09", "th09-5", "th12-3", "th12-8", "th14", "th14-3", "th16", "th18-5"]
+    },
+    {
+      "id": "hong-meiling",
+      "name": "Hong Meiling",
+      "description": "The martial artist who guards the gates of the Scarlet Devil Mansion.",
+      "seriesIds": ["th06", "th07-5", "th09-5", "th12-3"]
+    },
+    {
+      "id": "koakuma",
+      "name": "Koakuma",
+      "description": "An unnamed winged figure encountered in the mansion library, known by this fan name.",
+      "seriesIds": ["th06"]
+    },
+    {
+      "id": "patchouli-knowledge",
+      "name": "Patchouli Knowledge",
+      "description": "A magician who lives in the Scarlet Devil Mansion's library and works with elemental spells.",
+      "seriesIds": ["th06", "th07-5", "th09-5", "th10-5", "th11", "th12-3"]
+    },
+    {
+      "id": "sakuya-izayoi",
+      "name": "Sakuya Izayoi",
+      "description": "The Scarlet Devil Mansion's head maid, who can manipulate time.",
+      "seriesIds": ["th06", "th07", "th07-5", "th08", "th09", "th09-5", "th10-5", "th12-3", "th14", "th14-3", "th18", "th18-5"]
+    },
+    {
+      "id": "remilia-scarlet",
+      "name": "Remilia Scarlet",
+      "description": "A vampire who presides over the Scarlet Devil Mansion.",
+      "seriesIds": ["th06", "th07-5", "th08", "th09-5", "th10-5", "th12-3", "th14-3", "th16-5"]
+    },
+    {
+      "id": "flandre-scarlet",
+      "name": "Flandre Scarlet",
+      "description": "Remilia's younger sister, a vampire with a destructive power.",
+      "seriesIds": ["th06", "th09-5", "th16-5", "th17-5"]
+    },
+    {
+      "id": "letty-whiterock",
+      "name": "Letty Whiterock",
+      "description": "A winter youkai who is especially comfortable in bitter cold.",
+      "seriesIds": ["th07", "th09-5"]
+    },
+    {
+      "id": "chen",
+      "name": "Chen",
+      "description": "A bakeneko who serves as Ran Yakumo's shikigami.",
+      "seriesIds": ["th07", "th09-5"]
+    },
+    {
+      "id": "lily-white",
+      "name": "Lily White",
+      "description": "A fairy who announces the arrival of spring.",
+      "seriesIds": ["th07", "th09", "th16"]
+    },
+    {
+      "id": "lunasa-prismriver",
+      "name": "Lunasa Prismriver",
+      "description": "The eldest of the Prismriver poltergeist sisters and a violinist.",
+      "seriesIds": ["th07", "th09"]
+    },
+    {
+      "id": "merlin-prismriver",
+      "name": "Merlin Prismriver",
+      "description": "The middle Prismriver sister, who plays a trumpet.",
+      "seriesIds": ["th07", "th09"]
+    },
+    {
+      "id": "lyrica-prismriver",
+      "name": "Lyrica Prismriver",
+      "description": "The youngest Prismriver sister, whose instrument is a keyboard.",
+      "seriesIds": ["th07", "th09"]
+    },
+    {
+      "id": "youmu-konpaku",
+      "name": "Youmu Konpaku",
+      "description": "A half-phantom swordswoman who works as Yuyuko's gardener.",
+      "seriesIds": ["th07", "th07-5", "th08", "th09", "th09-5", "th10-5", "th12-3", "th13", "th14-3", "th17", "th18-5"]
+    },
+    {
+      "id": "yuyuko-saigyouji",
+      "name": "Yuyuko Saigyouji",
+      "description": "The ghost princess of Hakugyokurou, where Youmu works.",
+      "seriesIds": ["th07", "th07-5", "th08", "th09-5", "th10-5", "th12-3", "th13", "th16-5"]
+    },
+    {
+      "id": "ran-yakumo",
+      "name": "Ran Yakumo",
+      "description": "A nine-tailed fox who serves Yukari and commands her own shikigami.",
+      "seriesIds": ["th07", "th09-5", "th16-5", "th19"]
+    },
+    {
+      "id": "yukari-yakumo",
+      "name": "Yukari Yakumo",
+      "description": "A youkai who manipulates boundaries and travels through gaps.",
+      "seriesIds": ["th07", "th07-5", "th08", "th09-5", "th10-5", "th11", "th12-3", "th15-5", "th16-5"]
+    },
+    {
+      "id": "suika-ibuki",
+      "name": "Suika Ibuki",
+      "description": "A sociable oni whose power can disperse or gather things.",
+      "seriesIds": ["th07-5", "th09-5", "th10-5", "th11", "th12-3", "th12-5", "th16-5", "th18-5", "th19"]
+    },
+    {
+      "id": "wriggle-nightbug",
+      "name": "Wriggle Nightbug",
+      "description": "A firefly youkai who can direct swarms of insects.",
+      "seriesIds": ["th08", "th09-5"]
+    },
+    {
+      "id": "mystia-lorelei",
+      "name": "Mystia Lorelei",
+      "description": "A night sparrow whose singing can disorient travelers.",
+      "seriesIds": ["th08", "th09"]
+    },
+    {
+      "id": "keine-kamishirasawa",
+      "name": "Keine Kamishirasawa",
+      "description": "A teacher who guards the Human Village and can affect its history.",
+      "seriesIds": ["th08", "th09-5"]
+    },
+    {
+      "id": "tewi-inaba",
+      "name": "Tewi Inaba",
+      "description": "An earth rabbit associated with luck and the rabbits of the Bamboo Forest.",
+      "seriesIds": ["th08", "th09"]
+    },
+    {
+      "id": "reisen-udongein-inaba",
+      "name": "Reisen Udongein Inaba",
+      "description": "A former moon rabbit who lives at Eientei and manipulates waves.",
+      "seriesIds": ["th08", "th09", "th09-5", "th10-5", "th12-3", "th14-5", "th15", "th15-5"]
+    },
+    {
+      "id": "eirin-yagokoro",
+      "name": "Eirin Yagokoro",
+      "description": "A brilliant physician who lives with Kaguya at Eientei.",
+      "seriesIds": ["th08", "th09-5", "th16-5"]
+    },
+    {
+      "id": "kaguya-houraisan",
+      "name": "Kaguya Houraisan",
+      "description": "An immortal princess from the Moon who lives at Eientei.",
+      "seriesIds": ["th08", "th09-5", "th16-5"]
+    },
+    {
+      "id": "fujiwara-no-mokou",
+      "name": "Fujiwara no Mokou",
+      "description": "An immortal human who uses fire and has a long rivalry with Kaguya.",
+      "seriesIds": ["th08", "th09-5", "th14-3", "th14-5", "th15-5", "th16-5"]
+    },
+    {
+      "id": "aya-shameimaru",
+      "name": "Aya Shameimaru",
+      "description": "A crow tengu who gathers stories and photographs danmaku for her newspaper.",
+      "seriesIds": ["th09", "th09-5", "th10", "th10-5", "th11", "th12-3", "th12-5", "th14-3", "th16"]
+    },
+    {
+      "id": "medicine-melancholy",
+      "name": "Medicine Melancholy",
+      "description": "A doll brought to life who can control poison.",
+      "seriesIds": ["th09", "th09-5"]
+    },
+    {
+      "id": "komachi-onozuka",
+      "name": "Komachi Onozuka",
+      "description": "A shinigami who ferries the dead across the Sanzu River.",
+      "seriesIds": ["th09", "th09-5", "th10-5", "th12-3", "th14-3", "th18-5"]
+    },
+    {
+      "id": "eiki-shiki-yamaxanadu",
+      "name": "Eiki Shiki, Yamaxanadu",
+      "description": "A yama responsible for judging the dead.",
+      "seriesIds": ["th09", "th09-5", "th16-5"]
+    },
+    {
+      "id": "shizuha-aki",
+      "name": "Shizuha Aki",
+      "description": "An autumn goddess associated with autumn leaves.",
+      "seriesIds": ["th10", "th12-5"]
+    },
+    {
+      "id": "minoriko-aki",
+      "name": "Minoriko Aki",
+      "description": "An autumn goddess associated with the harvest.",
+      "seriesIds": ["th10", "th12-5", "th18-5"]
+    },
+    {
+      "id": "hina-kagiyama",
+      "name": "Hina Kagiyama",
+      "description": "A goddess who gathers misfortune to keep it away from people.",
+      "seriesIds": ["th10", "th12-5"]
+    },
+    {
+      "id": "nitori-kawashiro",
+      "name": "Nitori Kawashiro",
+      "description": "A kappa engineer with an interest in inventions and trade.",
+      "seriesIds": ["th10", "th11", "th12-5", "th13-5", "th14-3", "th14-5", "th15-5", "th18-5"]
+    },
+    {
+      "id": "momiji-inubashiri",
+      "name": "Momiji Inubashiri",
+      "description": "A white wolf tengu who patrols Youkai Mountain.",
+      "seriesIds": ["th10", "th12-5"]
+    },
+    {
+      "id": "sanae-kochiya",
+      "name": "Sanae Kochiya",
+      "description": "The Moriya Shrine's wind priestess, who can cause miracles.",
+      "seriesIds": ["th10", "th11", "th12", "th12-3", "th12-5", "th13", "th14-3", "th15", "th18", "th18-5", "th19"]
+    },
+    {
+      "id": "kanako-yasaka",
+      "name": "Kanako Yasaka",
+      "description": "A goddess who brought the Moriya Shrine to Youkai Mountain.",
+      "seriesIds": ["th10", "th12-5", "th16-5", "th17-5"]
+    },
+    {
+      "id": "suwako-moriya",
+      "name": "Suwako Moriya",
+      "description": "An old earth goddess associated with the Moriya Shrine.",
+      "seriesIds": ["th10", "th12-3", "th12-5", "th16-5"]
+    },
+    {
+      "id": "iku-nagae",
+      "name": "Iku Nagae",
+      "description": "An envoy of the Dragon Palace who reads the atmosphere and warns about disturbances.",
+      "seriesIds": ["th10-5", "th12-3", "th12-5", "th16-5"]
+    },
+    {
+      "id": "tenshi-hinanawi",
+      "name": "Tenshi Hinanawi",
+      "description": "A celestial who escapes her boredom by causing trouble on the surface.",
+      "seriesIds": ["th10-5", "th12-3", "th12-5", "th14-3", "th15-5", "th16-5", "th18-5"]
+    },
+    {
+      "id": "kisume",
+      "name": "Kisume",
+      "description": "A bucket-dwelling youkai who drops from dark ceilings.",
+      "seriesIds": ["th11", "th12-5"]
+    },
+    {
+      "id": "yamame-kurodani",
+      "name": "Yamame Kurodani",
+      "description": "An underground earth spider able to manipulate illness.",
+      "seriesIds": ["th11", "th12-5", "th17-5"]
+    },
+    {
+      "id": "parsee-mizuhashi",
+      "name": "Parsee Mizuhashi",
+      "description": "A bridge guardian who can stir up jealousy.",
+      "seriesIds": ["th11", "th12-5"]
+    },
+    {
+      "id": "yuugi-hoshiguma",
+      "name": "Yuugi Hoshiguma",
+      "description": "A powerful oni who lives in the Former Capital.",
+      "seriesIds": ["th11", "th12-5", "th17-5"]
+    },
+    {
+      "id": "satori-komeiji",
+      "name": "Satori Komeiji",
+      "description": "The master of the Palace of the Earth Spirits, who reads minds.",
+      "seriesIds": ["th11", "th12-5", "th16-5"]
+    },
+    {
+      "id": "rin-kaenbyou",
+      "name": "Rin Kaenbyou",
+      "description": "A kasha nicknamed Orin who carries corpses in a cart.",
+      "seriesIds": ["th11", "th12-5", "th19"]
+    },
+    {
+      "id": "utsuho-reiuji",
+      "name": "Utsuho Reiuji",
+      "description": "A hell raven who can manipulate nuclear fusion.",
+      "seriesIds": ["th11", "th12-3", "th12-5", "th16-5", "th17-5"]
+    },
+    {
+      "id": "koishi-komeiji",
+      "name": "Koishi Komeiji",
+      "description": "Satori's younger sister, who acts through the unconscious after closing her third eye.",
+      "seriesIds": ["th11", "th12-5", "th13-5", "th14-3", "th14-5", "th15-5", "th16-5"]
+    },
+    {
+      "id": "nazrin",
+      "name": "Nazrin",
+      "description": "A mouse youkai who tracks down lost objects with dowsing tools.",
+      "seriesIds": ["th12", "th12-5", "th19"]
+    },
+    {
+      "id": "kogasa-tatara",
+      "name": "Kogasa Tatara",
+      "description": "An umbrella tsukumogami who tries to surprise people.",
+      "seriesIds": ["th12", "th12-5", "th13", "th14-3", "th17-5"]
+    },
+    {
+      "id": "ichirin-kumoi",
+      "name": "Ichirin Kumoi",
+      "description": "A follower of Byakuren who fights alongside Unzan.",
+      "seriesIds": ["th12", "th12-5", "th13-5", "th14-5", "th15-5"]
+    },
+    {
+      "id": "unzan",
+      "name": "Unzan",
+      "description": "A cloud youkai who acts as Ichirin's partner in battle.",
+      "seriesIds": ["th12", "th12-5", "th13-5", "th14-5", "th15-5"]
+    },
+    {
+      "id": "minamitsu-murasa",
+      "name": "Minamitsu Murasa",
+      "description": "A shipwreck phantom who captains the flying ship.",
+      "seriesIds": ["th12", "th12-5", "th17-5"]
+    },
+    {
+      "id": "shou-toramaru",
+      "name": "Shou Toramaru",
+      "description": "A tiger youkai who serves as an avatar of Bishamonten.",
+      "seriesIds": ["th12", "th12-5"]
+    },
+    {
+      "id": "byakuren-hijiri",
+      "name": "Byakuren Hijiri",
+      "description": "A Buddhist nun and magician who leads the Myouren Temple.",
+      "seriesIds": ["th12", "th12-5", "th13-5", "th14-3", "th14-5", "th15-5", "th16-5"]
+    },
+    {
+      "id": "nue-houjuu",
+      "name": "Nue Houjuu",
+      "description": "A youkai who conceals the true nature of things.",
+      "seriesIds": ["th12", "th12-5", "th13", "th16-5"]
+    },
+    {
+      "id": "hatate-himekaidou",
+      "name": "Hatate Himekaidou",
+      "description": "A tengu reporter who competes with Aya and uses spirit photography.",
+      "seriesIds": ["th12-5"]
+    },
+    {
+      "id": "sunny-milk",
+      "name": "Sunny Milk",
+      "description": "One of the Three Fairies of Light, who can bend light.",
+      "seriesIds": ["th12-8"]
+    },
+    {
+      "id": "luna-child",
+      "name": "Luna Child",
+      "description": "One of the Three Fairies of Light, who can muffle sound.",
+      "seriesIds": ["th12-8"]
+    },
+    {
+      "id": "star-sapphire",
+      "name": "Star Sapphire",
+      "description": "One of the Three Fairies of Light, who can sense movement from afar.",
+      "seriesIds": ["th12-8"]
+    },
+    {
+      "id": "kyouko-kasodani",
+      "name": "Kyouko Kasodani",
+      "description": "A yamabiko trainee at the Myouren Temple who can echo sounds.",
+      "seriesIds": ["th13", "th14-3"]
+    },
+    {
+      "id": "yoshika-miyako",
+      "name": "Yoshika Miyako",
+      "description": "An undead jiangshi raised by Seiga to guard the mausoleum.",
+      "seriesIds": ["th13"]
+    },
+    {
+      "id": "seiga-kaku",
+      "name": "Seiga Kaku",
+      "description": "A hermit who passes through walls and commands Yoshika.",
+      "seriesIds": ["th13", "th14-3"]
+    },
+    {
+      "id": "soga-no-tojiko",
+      "name": "Soga no Tojiko",
+      "description": "A vengeful spirit who uses lightning to defend the mausoleum.",
+      "seriesIds": ["th13"]
+    },
+    {
+      "id": "mononobe-no-futo",
+      "name": "Mononobe no Futo",
+      "description": "A Taoist practitioner who manipulates feng shui and uses ritual plates.",
+      "seriesIds": ["th13", "th13-5", "th14-3", "th14-5", "th15-5"]
+    },
+    {
+      "id": "toyosatomimi-no-miko",
+      "name": "Toyosatomimi no Miko",
+      "description": "A revived prince who can listen to multiple conversations at once.",
+      "seriesIds": ["th13", "th13-5", "th14-3", "th14-5", "th15-5", "th16-5"]
+    },
+    {
+      "id": "mamizou-futatsuiwa",
+      "name": "Mamizou Futatsuiwa",
+      "description": "A bake-danuki from Sado who leads other shape-shifting tanuki.",
+      "seriesIds": ["th13", "th13-5", "th14-3", "th14-5", "th15-5", "th16-5", "th18-5", "th19"]
+    },
+    {
+      "id": "hata-no-kokoro",
+      "name": "Hata no Kokoro",
+      "description": "A mask tsukumogami who expresses and influences emotions through her masks.",
+      "seriesIds": ["th13-5", "th14-5", "th15-5"]
+    },
+    {
+      "id": "wakasagihime",
+      "name": "Wakasagihime",
+      "description": "A freshwater mermaid who lives in the Misty Lake.",
+      "seriesIds": ["th14", "th14-3", "th18-5"]
+    },
+    {
+      "id": "sekibanki",
+      "name": "Sekibanki",
+      "description": "A rokurokubi who can detach and multiply her head.",
+      "seriesIds": ["th14", "th14-3", "th18-5"]
+    },
+    {
+      "id": "kagerou-imaizumi",
+      "name": "Kagerou Imaizumi",
+      "description": "A werewolf associated with the Bamboo Forest of the Lost.",
+      "seriesIds": ["th14", "th14-3"]
+    },
+    {
+      "id": "benben-tsukumo",
+      "name": "Benben Tsukumo",
+      "description": "A biwa instrument that came to life as a tsukumogami.",
+      "seriesIds": ["th14", "th14-3"]
+    },
+    {
+      "id": "yatsuhashi-tsukumo",
+      "name": "Yatsuhashi Tsukumo",
+      "description": "A koto instrument that came to life alongside Benben.",
+      "seriesIds": ["th14", "th14-3"]
+    },
+    {
+      "id": "seija-kijin",
+      "name": "Seija Kijin",
+      "description": "An amanojaku who reverses things and tries to turn Gensokyo's social order upside down.",
+      "seriesIds": ["th14", "th14-3"]
+    },
+    {
+      "id": "shinmyoumaru-sukuna",
+      "name": "Shinmyoumaru Sukuna",
+      "description": "An inchling princess who wields the Miracle Mallet.",
+      "seriesIds": ["th14", "th14-3", "th14-5", "th15-5", "th16-5"]
+    },
+    {
+      "id": "raiko-horikawa",
+      "name": "Raiko Horikawa",
+      "description": "A taiko tsukumogami who finds a way to keep her powers independently.",
+      "seriesIds": ["th14", "th14-3", "th16-5"]
+    },
+    {
+      "id": "sumireko-usami",
+      "name": "Sumireko Usami",
+      "description": "A psychic high-school student from the outside world who explores Gensokyo.",
+      "seriesIds": ["th14-5", "th15-5", "th16-5"]
+    },
+    {
+      "id": "kasen-ibaraki",
+      "name": "Kasen Ibaraki",
+      "description": "A mountain hermit who looks after animals and advises Reimu.",
+      "seriesIds": ["th14-5", "th15-5"]
+    },
+    {
+      "id": "seiran",
+      "name": "Seiran",
+      "description": "A moon rabbit who works as a military scout.",
+      "seriesIds": ["th15", "th16-5", "th19"]
+    },
+    {
+      "id": "ringo",
+      "name": "Ringo",
+      "description": "A moon rabbit whose strength increases when she eats dango.",
+      "seriesIds": ["th15", "th16-5"]
+    },
+    {
+      "id": "doremy-sweet",
+      "name": "Doremy Sweet",
+      "description": "A baku who oversees the Dream World.",
+      "seriesIds": ["th15", "th15-5", "th16-5"]
+    },
+    {
+      "id": "sagume-kishin",
+      "name": "Sagume Kishin",
+      "description": "A Lunar Capital official whose words can reverse a situation.",
+      "seriesIds": ["th15", "th16-5"]
+    },
+    {
+      "id": "clownpiece",
+      "name": "Clownpiece",
+      "description": "A fairy from Hell who carries a torch with unsettling effects.",
+      "seriesIds": ["th15", "th16-5", "th18-5"]
+    },
+    {
+      "id": "junko",
+      "name": "Junko",
+      "description": "A spirit whose power of purification is central to the conflict over the Lunar Capital.",
+      "seriesIds": ["th15", "th16-5"]
+    },
+    {
+      "id": "hecatia-lapislazuli",
+      "name": "Hecatia Lapislazuli",
+      "description": "A goddess of several Hells who supports Junko.",
+      "seriesIds": ["th15", "th16-5"]
+    },
+    {
+      "id": "joon-yorigami",
+      "name": "Joon Yorigami",
+      "description": "A pestilence god who causes people to squander their money.",
+      "seriesIds": ["th15-5", "th17-5"]
+    },
+    {
+      "id": "shion-yorigami",
+      "name": "Shion Yorigami",
+      "description": "A poverty god and Joon's elder sister.",
+      "seriesIds": ["th15-5", "th17-5"]
+    },
+    {
+      "id": "eternity-larva",
+      "name": "Eternity Larva",
+      "description": "A butterfly fairy whose seasonal power is especially strong in summer.",
+      "seriesIds": ["th16", "th16-5", "th18-5"]
+    },
+    {
+      "id": "nemuno-sakata",
+      "name": "Nemuno Sakata",
+      "description": "A yamanba who lives apart from the other residents of Youkai Mountain.",
+      "seriesIds": ["th16", "th16-5", "th18-5"]
+    },
+    {
+      "id": "aunn-komano",
+      "name": "Aunn Komano",
+      "description": "A komainu who takes it upon herself to guard religious sites.",
+      "seriesIds": ["th16", "th16-5", "th19"]
+    },
+    {
+      "id": "narumi-yatadera",
+      "name": "Narumi Yatadera",
+      "description": "A Jizou statue animated by the magic of the Forest of Magic.",
+      "seriesIds": ["th16", "th16-5", "th18-5"]
+    },
+    {
+      "id": "mai-teireida",
+      "name": "Mai Teireida",
+      "description": "One of Okina's two dancers, who can draw out another person's vitality.",
+      "seriesIds": ["th16", "th16-5"]
+    },
+    {
+      "id": "satono-nishida",
+      "name": "Satono Nishida",
+      "description": "One of Okina's two dancers, whose steps can draw out mental energy.",
+      "seriesIds": ["th16", "th16-5"]
+    },
+    {
+      "id": "okina-matara",
+      "name": "Okina Matara",
+      "description": "A hidden god who can open doors on the backs of people and objects.",
+      "seriesIds": ["th16", "th16-5", "th17-5"]
+    },
+    {
+      "id": "eika-ebisu",
+      "name": "Eika Ebisu",
+      "description": "A stillborn spirit who organizes the stone-stacking children by the river.",
+      "seriesIds": ["th17", "th18-5"]
+    },
+    {
+      "id": "urumi-ushizaki",
+      "name": "Urumi Ushizaki",
+      "description": "An ushi-oni who fishes around the Sanzu River.",
+      "seriesIds": ["th17", "th18-5"]
+    },
+    {
+      "id": "kutaka-niwatari",
+      "name": "Kutaka Niwatari",
+      "description": "A chicken goddess who keeps watch at passages to Hell.",
+      "seriesIds": ["th17", "th17-5", "th18-5"]
+    },
+    {
+      "id": "yachie-kicchou",
+      "name": "Yachie Kicchou",
+      "description": "The leader of the Kiketsu animal-spirit organization.",
+      "seriesIds": ["th17", "th19"]
+    },
+    {
+      "id": "mayumi-joutouguu",
+      "name": "Mayumi Joutouguu",
+      "description": "A haniwa soldier who commands Keiki's clay forces.",
+      "seriesIds": ["th17"]
+    },
+    {
+      "id": "keiki-haniyasushin",
+      "name": "Keiki Haniyasushin",
+      "description": "A sculptor goddess who makes idols and protects human spirits in the Animal Realm.",
+      "seriesIds": ["th17"]
+    },
+    {
+      "id": "saki-kurokoma",
+      "name": "Saki Kurokoma",
+      "description": "The leader of the Keiga animal-spirit organization.",
+      "seriesIds": ["th17", "th18-5", "th19"]
+    },
+    {
+      "id": "yuuma-toutetsu",
+      "name": "Yuuma Toutetsu",
+      "description": "A taotie who leads the Gouyoku Alliance and can swallow almost anything.",
+      "seriesIds": ["th17-5", "th19"]
+    },
+    {
+      "id": "mike-goutokuji",
+      "name": "Mike Goutokuji",
+      "description": "A maneki-neko who can attract people or money.",
+      "seriesIds": ["th18", "th18-5"]
+    },
+    {
+      "id": "takane-yamashiro",
+      "name": "Takane Yamashiro",
+      "description": "A mountain yamawaro and trader who deals in Ability Cards.",
+      "seriesIds": ["th18", "th18-5"]
+    },
+    {
+      "id": "sannyo-komakusa",
+      "name": "Sannyo Komakusa",
+      "description": "A mountain youkai known for her pipe and her work at a gambling den.",
+      "seriesIds": ["th18"]
+    },
+    {
+      "id": "misumaru-tamatsukuri",
+      "name": "Misumaru Tamatsukuri",
+      "description": "A maker of magatama who investigates the magic of the mountain's minerals.",
+      "seriesIds": ["th18"]
+    },
+    {
+      "id": "tsukasa-kudamaki",
+      "name": "Tsukasa Kudamaki",
+      "description": "A pipe fox who manipulates others while presenting herself as an adviser.",
+      "seriesIds": ["th18", "th18-5", "th19"]
+    },
+    {
+      "id": "megumu-iizunamaru",
+      "name": "Megumu Iizunamaru",
+      "description": "A Great Tengu involved in the creation and distribution of Ability Cards.",
+      "seriesIds": ["th18", "th18-5"]
+    },
+    {
+      "id": "chimata-tenkyuu",
+      "name": "Chimata Tenkyuu",
+      "description": "A goddess of marketplaces whose power matters to the card trade.",
+      "seriesIds": ["th18", "th18-5"]
+    },
+    {
+      "id": "momoyo-himemushi",
+      "name": "Momoyo Himemushi",
+      "description": "A giant centipede youkai who digs in the mountain's mines.",
+      "seriesIds": ["th18", "th18-5"]
+    },
+    {
+      "id": "biten-son",
+      "name": "Son Biten",
+      "description": "A monkey youkai whose ambitions echo the Monkey King.",
+      "seriesIds": ["th19"]
+    },
+    {
+      "id": "enoko-mitsugashira",
+      "name": "Enoko Mitsugashira",
+      "description": "A beast youkai who uses traps and has ties to the Keiga organization.",
+      "seriesIds": ["th19"]
+    },
+    {
+      "id": "chiyari-tenkajin",
+      "name": "Chiyari Tenkajin",
+      "description": "A beast youkai drawn to blood and to the Gouyoku Alliance.",
+      "seriesIds": ["th19"]
+    },
+    {
+      "id": "hisami-yomotsu",
+      "name": "Hisami Yomotsu",
+      "description": "A guide in Hell who is devoted to Zanmu.",
+      "seriesIds": ["th19"]
+    },
+    {
+      "id": "zanmu-nippaku",
+      "name": "Zanmu Nippaku",
+      "description": "An oni and former monk who influences the conflict between animal factions.",
+      "seriesIds": ["th19"]
+    },
+    {
+      "id": "ubame-chirizuka",
+      "name": "Ubame Chirizuka",
+      "description": "The leader of the mountain hags encountered in the opening stage of Fossilized Wonders.",
+      "seriesIds": ["th20"]
+    },
+    {
+      "id": "chimi-houjuu",
+      "name": "Chimi Houjuu",
+      "description": "A chimi youkai and the second stage boss of Fossilized Wonders.",
+      "seriesIds": ["th20"]
+    },
+    {
+      "id": "nareko-michigami",
+      "name": "Nareko Michigami",
+      "description": "A roadside deity who confronts the heroines on the mountain.",
+      "seriesIds": ["th20"]
+    },
+    {
+      "id": "yuiman-asama",
+      "name": "Yuiman Asama",
+      "description": "An opponent the heroines encounter deeper in the mountain incident.",
+      "seriesIds": ["th20"]
+    },
+    {
+      "id": "watatsuki-no-toyohime",
+      "name": "Watatsuki no Toyohime",
+      "description": "A Lunarian princess who appears in the events of Fossilized Wonders.",
+      "seriesIds": ["th20"]
+    },
+    {
+      "id": "ariya-iwanaga",
+      "name": "Ariya Iwanaga",
+      "description": "The final stage opponent in the main story of Fossilized Wonders.",
+      "seriesIds": ["th20"]
+    },
+    {
+      "id": "nina-watari",
+      "name": "Nina Watari",
+      "description": "A shellfish spirit who appears in the extra stage of Fossilized Wonders.",
+      "seriesIds": ["th20"]
+    }
+  ],
+  "series": [
+    {
+      "id": "th01",
+      "name": "TH01 · Highly Responsive to Prayers",
+      "description": "Reimu confronts threats from Makai and Hell using a ritual orb."
+    },
+    {
+      "id": "th02",
+      "name": "TH02 · Story of Eastern Wonderland",
+      "description": "Reimu investigates a wave of strange visitors around her shrine."
+    },
+    {
+      "id": "th03",
+      "name": "TH03 · Phantasmagoria of Dim.Dream",
+      "description": "A competition among Gensokyo residents unfolds around a set of mysterious ruins."
+    },
+    {
+      "id": "th04",
+      "name": "TH04 · Lotus Land Story",
+      "description": "Reimu and Marisa investigate the source of a gathering of youkai."
+    },
+    {
+      "id": "th05",
+      "name": "TH05 · Mystic Square",
+      "description": "A surge in visitors from Makai sends the protagonists into that world."
+    },
+    {
+      "id": "th06",
+      "name": "TH06 · The Embodiment of Scarlet Devil",
+      "description": "A red mist leads Reimu and Marisa to the Scarlet Devil Mansion."
+    },
+    {
+      "id": "th07",
+      "name": "TH07 · Perfect Cherry Blossom",
+      "description": "Reimu, Marisa, and Sakuya look for the spring that has failed to arrive."
+    },
+    {
+      "id": "th07-5",
+      "name": "TH07.5 · Immaterial and Missing Power",
+      "description": "A fighting game about repeated parties and the mist that gathers around them."
+    },
+    {
+      "id": "th08",
+      "name": "TH08 · Imperishable Night",
+      "description": "Pairs of humans and youkai try to recover the real moon before the night ends."
+    },
+    {
+      "id": "th09",
+      "name": "TH09 · Phantasmagoria of Flower View",
+      "description": "Unseasonal flowers bring the residents of Gensokyo into shooting duels."
+    },
+    {
+      "id": "th09-5",
+      "name": "TH09.5 · Shoot the Bullet",
+      "description": "Aya photographs other characters and their spell cards for her newspaper."
+    },
+    {
+      "id": "th10",
+      "name": "TH10 · Mountain of Faith",
+      "description": "A new shrine on Youkai Mountain challenges the Hakurei Shrine's position."
+    },
+    {
+      "id": "th10-5",
+      "name": "TH10.5 · Scarlet Weather Rhapsody",
+      "description": "A fighting game about abnormal weather and a disturbance at the Hakurei Shrine."
+    },
+    {
+      "id": "th11",
+      "name": "TH11 · Subterranean Animism",
+      "description": "A geyser sends Reimu or Marisa underground to investigate with help from the surface."
+    },
+    {
+      "id": "th12",
+      "name": "TH12 · Undefined Fantastic Object",
+      "description": "The protagonists investigate a flying ship that appeared in Gensokyo."
+    },
+    {
+      "id": "th12-3",
+      "name": "TH12.3 · Touhou Hisoutensoku",
+      "description": "Sanae, Cirno, and Meiling each encounter a mystery involving a giant figure."
+    },
+    {
+      "id": "th12-5",
+      "name": "TH12.5 · Double Spoiler",
+      "description": "Aya and Hatate compete as photographers covering spell cards."
+    },
+    {
+      "id": "th12-8",
+      "name": "TH12.8 · Great Fairy Wars",
+      "description": "Cirno takes on the Three Fairies of Light and can freeze the bullets they fire."
+    },
+    {
+      "id": "th13",
+      "name": "TH13 · Ten Desires",
+      "description": "Divine spirits lead the protagonists to a newly uncovered mausoleum."
+    },
+    {
+      "id": "th13-5",
+      "name": "TH13.5 · Hopeless Masquerade",
+      "description": "Religious rivals and a mask youkai fight over the emotions of the Human Village."
+    },
+    {
+      "id": "th14",
+      "name": "TH14 · Double Dealing Character",
+      "description": "Weapons start acting independently as usually quiet youkai grow more aggressive."
+    },
+    {
+      "id": "th14-3",
+      "name": "TH14.3 · Impossible Spell Card",
+      "description": "Seija uses unusual items to survive attacks from the characters pursuing her."
+    },
+    {
+      "id": "th14-5",
+      "name": "TH14.5 · Urban Legend in Limbo",
+      "description": "Urban legends start to manifest in Gensokyo alongside strange Occult Balls."
+    },
+    {
+      "id": "th15",
+      "name": "TH15 · Legacy of Lunatic Kingdom",
+      "description": "A threat from the Moon pushes the protagonists into the conflict surrounding the Lunar Capital."
+    },
+    {
+      "id": "th15-5",
+      "name": "TH15.5 · Antinomy of Common Flowers",
+      "description": "Fighters pair up as an incident swaps who controls their bodies."
+    },
+    {
+      "id": "th16",
+      "name": "TH16 · Hidden Star in Four Seasons",
+      "description": "Different seasons appear across Gensokyo at the same time."
+    },
+    {
+      "id": "th16-5",
+      "name": "TH16.5 · Violet Detector",
+      "description": "Sumireko photographs danmaku in dreams as the encounters become increasingly strange."
+    },
+    {
+      "id": "th17",
+      "name": "TH17 · Wily Beast and Weakest Creature",
+      "description": "Animal spirits guide the protagonists into the struggle over the Animal Realm."
+    },
+    {
+      "id": "th17-5",
+      "name": "TH17.5 · Sunken Fossil World",
+      "description": "A spill of dark liquid sends fighters into a network of underground waterways."
+    },
+    {
+      "id": "th18",
+      "name": "TH18 · Unconnected Marketeers",
+      "description": "Residents trade cards that carry the powers of other characters."
+    },
+    {
+      "id": "th18-5",
+      "name": "TH18.5 · 100th Black Market",
+      "description": "Marisa pursues the source of the unauthorized trade in Ability Cards."
+    },
+    {
+      "id": "th19",
+      "name": "TH19 · Unfinished Dream of All Living Ghost",
+      "description": "Animal factions and Gensokyo residents face off over territory in duel battles."
+    },
+    {
+      "id": "th20",
+      "name": "TH20 · Fossilized Wonders",
+      "description": "Reimu and Marisa investigate disruptions around a mountain with the help of stones carrying familiar powers."
+    }
+  ]
+}
