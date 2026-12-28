@@ -1,0 +1,838 @@
+{
+  "universeId": "science-adventure",
+  "language": "EN-US",
+  "timestamp": "2026-12-28T05:38:06Z",
+  "name": "Science Adventure (SciADV)",
+  "description": "The interconnected visual novels of Science Adventure, including stories about delusions, worldlines, robotics, the occult, and hacking.",
+  "backgroundColor": "#474578",
+  "characters": [
+    {
+      "id": "takumi-nishijou",
+      "name": "Takumi Nishijou",
+      "description": "A reclusive Shibuya student drawn into the New Generation investigation through messages and unsettling visions.",
+      "birthday": { "month": 6, "day": 21 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Nishijou_Takumi",
+      "seriesIds": ["chaos-head", "chaos-head-love-chu-chu"]
+    },
+    {
+      "id": "rimi-sakihata",
+      "name": "Rimi Sakihata",
+      "description": "A classmate who tries to help Takumi after an encounter at the scene of a New Generation incident.",
+      "birthday": { "month": 7, "day": 3 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head", "chaos-head-love-chu-chu"]
+    },
+    {
+      "id": "nanami-nishijou",
+      "name": "Nanami Nishijou",
+      "description": "Takumi’s younger sister, who keeps checking on him and encourages him to leave his room.",
+      "birthday": { "month": 2, "day": 17 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head", "chaos-head-love-chu-chu"]
+    },
+    {
+      "id": "ayase-kishimoto",
+      "name": "Ayase Kishimoto (FES)",
+      "description": "The singer of PHANTASM, whose lyrics seem connected to the incidents in Shibuya.",
+      "birthday": { "month": 1, "day": 29 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head", "chaos-head-love-chu-chu"]
+    },
+    {
+      "id": "sena-aoi",
+      "name": "Sena Aoi",
+      "description": "A student with a strong interest in the strange technology behind the New Generation incidents.",
+      "birthday": { "month": 3, "day": 8 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head", "chaos-head-love-chu-chu"]
+    },
+    {
+      "id": "yua-kusunoki",
+      "name": "Yua Kusunoki",
+      "description": "A quiet figure who discusses the New Generation case with Takumi and has a personal stake in the investigation.",
+      "birthday": { "month": 10, "day": 18 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head", "chaos-head-love-chu-chu"]
+    },
+    {
+      "id": "mia-kusunoki",
+      "name": "Mia Kusunoki",
+      "description": "Yua’s twin sister, whose story connects the Kusunoki family to the New Generation case.",
+      "birthday": { "month": 10, "day": 18 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head"]
+    },
+    {
+      "id": "kozue-orihara",
+      "name": "Kozue Orihara",
+      "description": "A transfer student who rarely speaks aloud and has an unusual way of communicating.",
+      "birthday": { "month": 11, "day": 13 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head", "chaos-head-love-chu-chu"]
+    },
+    {
+      "id": "daisuke-misumi",
+      "name": "Daisuke Misumi",
+      "description": "Takumi’s sociable classmate, who often tries to draw him into conversations at school.",
+      "birthday": { "month": 5, "day": 1 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head"]
+    },
+    {
+      "id": "yasuji-ban",
+      "name": "Yasuji Ban",
+      "description": "A veteran detective assigned to the New Generation case.",
+      "birthday": { "month": 9, "day": 25 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head"]
+    },
+    {
+      "id": "mamoru-suwa",
+      "name": "Mamoru Suwa",
+      "description": "A detective who works alongside Ban as the Shibuya investigation develops.",
+      "birthday": { "month": 12, "day": 6 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head"]
+    },
+    {
+      "id": "genichi-norose",
+      "name": "Genichi Norose",
+      "description": "The head of a technology company whose research is central to the conflict in CHAOS;HEAD.",
+      "birthday": { "month": 8, "day": 19 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head"]
+    },
+    {
+      "id": "fumio-takashina",
+      "name": "Fumio Takashina",
+      "description": "A doctor at AH Tokyo General Hospital who knows some of Takumi’s medical history.",
+      "birthday": { "month": 1, "day": 12 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Takashina_Fumio",
+      "seriesIds": ["chaos-head"]
+    },
+    {
+      "id": "shino-hazuki",
+      "name": "Shino Hazuki",
+      "description": "A nurse at the hospital who comes into contact with Takumi during the case.",
+      "birthday": { "month": 4, "day": 30 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head"]
+    },
+    {
+      "id": "katsuko-momose",
+      "name": "Katsuko Momose",
+      "description": "A private investigator who assists people probing both generations of incidents in Shibuya.",
+      "birthday": { "month": 9, "day": 4 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head", "chaos-child"]
+    },
+    {
+      "id": "seira-orgel",
+      "name": "Seira Orgel",
+      "description": "A character from Blood Tune, a fictional series within CHAOS;HEAD that Takumi follows closely.",
+      "birthday": { "month": 5, "day": 22 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head", "chaos-head-love-chu-chu"]
+    },
+    {
+      "id": "erin-fray-orgel",
+      "name": "Erin-fray Orgel",
+      "description": "A character from Blood Tune who becomes involved in the events of the CHAOS;HEAD spin-off.",
+      "birthday": { "month": 8, "day": 4 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-head-love-chu-chu"]
+    },
+    {
+      "id": "shogun",
+      "name": "Shogun",
+      "description": "An enigmatic chat user whose messages push Takumi toward the New Generation mystery.",
+      "seriesIds": ["chaos-head"]
+    },
+    {
+      "id": "takuru-miyashiro",
+      "name": "Takuru Miyashiro",
+      "description": "The newspaper club president, whose search for a scoop draws him into the new Shibuya incidents.",
+      "birthday": { "year": 1997, "month": 5, "day": 21 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child", "chaos-child-love-chu-chu"]
+    },
+    {
+      "id": "serika-onoe",
+      "name": "Serika Onoe",
+      "description": "Takuru’s childhood friend and an outgoing member of the newspaper club.",
+      "birthday": { "year": 1998, "month": 6, "day": 30 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child", "chaos-child-love-chu-chu"]
+    },
+    {
+      "id": "nono-kurusu",
+      "name": "Nono Kurusu",
+      "description": "The student council president and a protective member of Takuru’s foster family.",
+      "birthday": { "year": 1997, "month": 4, "day": 19 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child", "chaos-child-love-chu-chu"]
+    },
+    {
+      "id": "hinae-arimura",
+      "name": "Hinae Arimura",
+      "description": "The literature club president, who becomes closely involved with the newspaper club’s investigation.",
+      "birthday": { "year": 1999, "month": 3, "day": 3 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child", "chaos-child-love-chu-chu"]
+    },
+    {
+      "id": "uki-yamazoe",
+      "name": "Uki Yamazoe",
+      "description": "A reserved girl whom Takuru encounters during the investigation and who later meets his family.",
+      "birthday": { "year": 2001, "month": 10, "day": 19 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child", "chaos-child-love-chu-chu"]
+    },
+    {
+      "id": "hana-kazuki",
+      "name": "Hana Kazuki",
+      "description": "A quiet member of the newspaper club who maintains its computer and spends time in online games.",
+      "birthday": { "year": 1999, "month": 8, "day": 1 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child", "chaos-child-love-chu-chu"]
+    },
+    {
+      "id": "mio-kunosato",
+      "name": "Mio Kunosato",
+      "description": "A transfer student who investigates the Shibuya incidents alongside the police.",
+      "birthday": { "year": 1997, "month": 12, "day": 11 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child", "chaos-child-love-chu-chu"]
+    },
+    {
+      "id": "shinji-itou",
+      "name": "Shinji Itou",
+      "description": "Takuru’s friend in the newspaper club, who knows a great deal about strange cases.",
+      "birthday": { "year": 1997, "month": 9, "day": 1 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child", "chaos-child-love-chu-chu"]
+    },
+    {
+      "id": "senri-minamisawa",
+      "name": "Senri Minamisawa",
+      "description": "A girl whose experience of the Shibuya earthquake matters to the later story.",
+      "birthday": { "year": 1997, "month": 6, "day": 7 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child"]
+    },
+    {
+      "id": "takeshi-shinjo",
+      "name": "Takeshi Shinjo",
+      "description": "A detective assigned to the new Shibuya case who consults Mio and Katsuko.",
+      "birthday": { "year": 1987, "month": 7, "day": 10 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child"]
+    },
+    {
+      "id": "masashi-kawahara",
+      "name": "Masashi Kawahara",
+      "description": "The student council vice president, who is skeptical of the newspaper club’s activities.",
+      "birthday": { "year": 1997, "month": 4, "day": 18 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child", "chaos-child-love-chu-chu"]
+    },
+    {
+      "id": "shuichi-wakui",
+      "name": "Shuichi Wakui",
+      "description": "A teacher who supervises the newspaper club at Hekiho Academy.",
+      "birthday": { "year": 1985, "month": 2, "day": 5 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child", "chaos-child-love-chu-chu"]
+    },
+    {
+      "id": "yui-tachibana",
+      "name": "Yui Tachibana",
+      "description": "Yuto’s older sister and a member of Takuru’s foster family at the Aoba dormitory.",
+      "birthday": { "year": 2001, "month": 7, "day": 10 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child", "chaos-child-love-chu-chu"]
+    },
+    {
+      "id": "yuto-tachibana",
+      "name": "Yuto Tachibana",
+      "description": "Yui’s younger brother, who lives with Takuru’s foster family.",
+      "birthday": { "year": 2003, "month": 2, "day": 8 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child"]
+    },
+    {
+      "id": "wataru-sakuma",
+      "name": "Wataru Sakuma",
+      "description": "A doctor who runs a clinic and the children’s home that took in Takuru after the earthquake.",
+      "birthday": { "month": 12, "day": 10 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["chaos-child"]
+    },
+    {
+      "id": "gen-san",
+      "name": "Gen-san",
+      "description": "A man who lives in the park and helps Takuru when he starts living there.",
+      "birthday": { "month": 1, "day": 25 },
+      "birthdaySource": "https://wikiwiki.jp/chaoschild/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["chaos-child"]
+    },
+    {
+      "id": "tomoaki-watabe",
+      "name": "Tomoaki Watabe",
+      "description": "An online news reporter covering the unusual incidents in Shibuya.",
+      "seriesIds": ["chaos-child"]
+    },
+    {
+      "id": "rintaro-okabe",
+      "name": "Rintaro Okabe",
+      "description": "The founder of the Future Gadget Lab, who experiments with time travel under the name Hououin Kyouma.",
+      "birthday": { "year": 1991, "month": 12, "day": 14 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Okabe_Rintaro",
+      "seriesIds": ["steins-gate", "steins-gate-my-darlings-embrace", "steins-gate-linear-bounded-phenogram", "steins-gate-0"]
+    },
+    {
+      "id": "kurisu-makise",
+      "name": "Kurisu Makise",
+      "description": "A young neuroscientist who joins the lab and applies a rigorous approach to its experiments.",
+      "birthday": { "year": 1992, "month": 7, "day": 25 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Makise_Kurisu",
+      "seriesIds": ["steins-gate", "steins-gate-my-darlings-embrace", "steins-gate-linear-bounded-phenogram", "steins-gate-0"]
+    },
+    {
+      "id": "mayuri-shiina",
+      "name": "Mayuri Shiina",
+      "description": "Okabe’s childhood friend and an original lab member who enjoys making cosplay costumes.",
+      "birthday": { "year": 1994, "month": 2, "day": 1 },
+      "birthdaySource": "https://www.gokitsu.com/comics-anime/steinsgate_character/",
+      "seriesIds": ["steins-gate", "steins-gate-my-darlings-embrace", "steins-gate-linear-bounded-phenogram", "steins-gate-0"]
+    },
+    {
+      "id": "itaru-hashida",
+      "name": "Itaru Hashida (Daru)",
+      "description": "The lab’s hacker and engineer. He travels to Tanegashima in ROBOTICS;NOTES DaSH.",
+      "birthday": { "year": 1991, "month": 5, "day": 19 },
+      "birthdaySource": "https://www.gokitsu.com/comics-anime/steinsgate_character/",
+      "seriesIds": ["steins-gate", "steins-gate-my-darlings-embrace", "steins-gate-linear-bounded-phenogram", "steins-gate-0", "robotics-notes-dash"]
+    },
+    {
+      "id": "suzuha-amane",
+      "name": "Suzuha Amane",
+      "description": "A cyclist and part-time shop assistant whose mission links different eras.",
+      "birthday": { "year": 2017, "month": 9, "day": 27 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Amane_Suzuha",
+      "seriesIds": ["steins-gate", "steins-gate-my-darlings-embrace", "steins-gate-linear-bounded-phenogram", "steins-gate-0"]
+    },
+    {
+      "id": "luka-urushibara",
+      "name": "Luka Urushibara",
+      "description": "A childhood friend of Mayuri and a member of the family that cares for the Yanabayashi Shrine.",
+      "birthday": { "month": 8, "day": 30 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["steins-gate", "steins-gate-my-darlings-embrace", "steins-gate-linear-bounded-phenogram", "steins-gate-0"]
+    },
+    {
+      "id": "moeka-kiryu",
+      "name": "Moeka Kiryu",
+      "description": "A quiet woman looking for an IBN 5100 who prefers to communicate through messages.",
+      "birthday": { "year": 1990, "month": 6, "day": 6 },
+      "birthdaySource": "https://www.gokitsu.com/comics-anime/steinsgate_character/",
+      "seriesIds": ["steins-gate", "steins-gate-my-darlings-embrace", "steins-gate-linear-bounded-phenogram", "steins-gate-0"]
+    },
+    {
+      "id": "rumiho-akiha",
+      "name": "Faris NyanNyan (Rumiho Akiha)",
+      "description": "A star of the maid café MayQueen Nyan² whose family has deep ties to Akihabara.",
+      "birthday": { "month": 4, "day": 3 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["steins-gate", "steins-gate-my-darlings-embrace", "steins-gate-linear-bounded-phenogram", "steins-gate-0"]
+    },
+    {
+      "id": "yugo-tennouji",
+      "name": "Yugo Tennouji",
+      "description": "The owner of the CRT television shop downstairs from the Future Gadget Lab and Nae’s father.",
+      "birthday": { "month": 3, "day": 12 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["steins-gate", "steins-gate-my-darlings-embrace", "steins-gate-linear-bounded-phenogram", "steins-gate-0"]
+    },
+    {
+      "id": "nae-tennouji",
+      "name": "Nae Tennouji",
+      "description": "Yugo’s daughter. Years later she works for JAXA and meets the Tanegashima robotics club.",
+      "birthday": { "year": 1998, "month": 11, "day": 9 },
+      "birthdaySource": "https://wikiwiki.jp/r-notes/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["steins-gate", "steins-gate-my-darlings-embrace", "steins-gate-linear-bounded-phenogram", "steins-gate-0", "robotics-notes", "robotics-notes-dash"]
+    },
+    {
+      "id": "dr-nakabachi",
+      "name": "Dr. Nakabachi",
+      "description": "A researcher who presents a theory of time travel at the Radio Kaikan building.",
+      "birthday": { "month": 1, "day": 13 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["steins-gate", "steins-gate-0"]
+    },
+    {
+      "id": "maho-hiyajo",
+      "name": "Maho Hiyajo",
+      "description": "A researcher at Viktor Chondria University who works on the Amadeus project.",
+      "birthday": { "month": 11, "day": 2 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["steins-gate-0"]
+    },
+    {
+      "id": "yuki-amane",
+      "name": "Yuki Amane",
+      "description": "A cosplayer and friend of Mayuri who comes to know Daru.",
+      "birthday": { "month": 5, "day": 31 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["steins-gate-0"]
+    },
+    {
+      "id": "kagari-shiina",
+      "name": "Kagari Shiina",
+      "description": "A girl from a future worldline whose path takes her to the past with Suzuha.",
+      "birthday": { "month": 7, "day": 7 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["steins-gate-0"]
+    },
+    {
+      "id": "alexis-leskinen",
+      "name": "Alexis Leskinen",
+      "description": "A professor at Viktor Chondria University who introduces Okabe to Amadeus.",
+      "birthday": { "month": 8, "day": 23 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["steins-gate-0"]
+    },
+    {
+      "id": "judy-reyes",
+      "name": "Judy Reyes",
+      "description": "A researcher with connections to the Amadeus team and its work on human memory.",
+      "seriesIds": ["steins-gate-0"]
+    },
+    {
+      "id": "amadeus-kurisu",
+      "name": "Amadeus Kurisu",
+      "description": "An artificial intelligence built from a record of Kurisu’s memories.",
+      "seriesIds": ["steins-gate-0"]
+    },
+    {
+      "id": "kouichi-suzuki",
+      "name": "Kouichi Suzuki (4°C)",
+      "description": "A member of the Akihabara Rai-Net scene who competes with Faris.",
+      "birthday": { "month": 6, "day": 28 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["steins-gate"]
+    },
+    {
+      "id": "kaito-yashio",
+      "name": "Kaito Yashio",
+      "description": "A robotics club member and skilled Kill-Ballad player who finds the Kimijima Reports.",
+      "birthday": { "year": 2001, "month": 5, "day": 5 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Yashio_Kaito",
+      "seriesIds": ["robotics-notes", "robotics-notes-dash"]
+    },
+    {
+      "id": "akiho-senomiya",
+      "name": "Akiho Senomiya",
+      "description": "The energetic head of the robotics club, determined to finish its giant robot.",
+      "birthday": { "year": 2001, "month": 4, "day": 13 },
+      "birthdaySource": "https://wikiwiki.jp/r-notes/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["robotics-notes", "robotics-notes-dash"]
+    },
+    {
+      "id": "frau-koujiro",
+      "name": "Frau Koujiro (Konami Furugoori)",
+      "description": "The programmer behind Kill-Ballad, who joins the club and investigates what happened to her mother.",
+      "birthday": { "year": 2002, "month": 6, "day": 17 },
+      "birthdaySource": "https://wikiwiki.jp/r-notes/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["robotics-notes", "robotics-notes-dash"]
+    },
+    {
+      "id": "subaru-hidaka",
+      "name": "Subaru Hidaka",
+      "description": "A robotics expert who competes under a nickname and has exacting standards for the club’s work.",
+      "birthday": { "year": 2003, "month": 2, "day": 22 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Hidaka_Subaru",
+      "seriesIds": ["robotics-notes", "robotics-notes-dash"]
+    },
+    {
+      "id": "junna-daitoku",
+      "name": "Junna Daitoku",
+      "description": "A shy karate practitioner who becomes part of the robotics club.",
+      "birthday": { "year": 2001, "month": 8, "day": 10 },
+      "birthdaySource": "https://wikiwiki.jp/r-notes/%E7%99%BB%E5%A0%B4%E4%BA%BA%E7%89%A9",
+      "seriesIds": ["robotics-notes", "robotics-notes-dash"]
+    },
+    {
+      "id": "airi-yukifune",
+      "name": "Airi Yukifune",
+      "description": "A girl connected to the origin of the augmented-reality assistant who helps Kaito.",
+      "birthday": { "year": 1995, "month": 9, "day": 27 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Yukifune_Airi",
+      "seriesIds": ["robotics-notes", "robotics-notes-dash"]
+    },
+    {
+      "id": "airi-ar",
+      "name": "Airi (AR assistant)",
+      "description": "A virtual assistant who interacts with Kaito through his augmented-reality device.",
+      "birthday": { "month": 12, "day": 24 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["robotics-notes"]
+    },
+    {
+      "id": "misaki-senomiya",
+      "name": "Misaki Senomiya",
+      "description": "Akiho’s older sister and a former robotics club leader whose choices still affect the club.",
+      "birthday": { "month": 10, "day": 26 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["robotics-notes", "robotics-notes-dash"]
+    },
+    {
+      "id": "kou-kimijima",
+      "name": "Kou Kimijima",
+      "description": "The researcher behind the reports hidden around Tanegashima.",
+      "birthday": { "month": 12, "day": 9 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["robotics-notes", "robotics-notes-dash"]
+    },
+    {
+      "id": "mizuka-irei",
+      "name": "Mizuka Irei",
+      "description": "An island shopkeeper who knows the Senomiya family and takes an interest in Kaito and Akiho.",
+      "birthday": { "month": 3, "day": 4 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["robotics-notes"]
+    },
+    {
+      "id": "mitsuhiko-nagafukada",
+      "name": "Mitsuhiko Nagafukada",
+      "description": "A teacher at Central Tanegashima High who advises the robotics club.",
+      "birthday": { "year": 1995, "month": 1, "day": 2 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Nagafukada_Mitsuhiko",
+      "seriesIds": ["robotics-notes", "robotics-notes-dash"]
+    },
+    {
+      "id": "sumio-nagafukada",
+      "name": "Sumio Nagafukada",
+      "description": "A man from Tanegashima with ties to the Nagafukada family’s history on the island.",
+      "birthday": { "month": 10, "day": 1 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["robotics-notes"]
+    },
+    {
+      "id": "tetsuharu-fujita",
+      "name": "Tetsuharu Fujita",
+      "description": "An experienced technician whom the club can turn to for help with mechanical work.",
+      "birthday": { "month": 4, "day": 23 },
+      "birthdaySource": "https://schara.sunrockgo.com/media?m=7e32tt",
+      "seriesIds": ["robotics-notes", "robotics-notes-dash"]
+    },
+    {
+      "id": "minami-furugoori",
+      "name": "Minami Furugoori",
+      "description": "Frau’s mother, whose work in animation and disappearance affect her daughter’s investigation.",
+      "birthday": { "month": 3, "day": 21 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["robotics-notes"]
+    },
+    {
+      "id": "toshiyuki-sawada",
+      "name": "Toshiyuki Sawada",
+      "description": "A man from the EXOS organization with knowledge of the project the club encounters.",
+      "birthday": { "month": 7, "day": 15 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["robotics-notes"]
+    },
+    {
+      "id": "kenichiro-senomiya",
+      "name": "Kenichiro Senomiya",
+      "description": "The father of Akiho and Misaki.",
+      "birthday": { "month": 11, "day": 18 },
+      "birthdaySource": "https://schara.sunrockgo.com/media?m=7e32tt",
+      "seriesIds": ["robotics-notes"]
+    },
+    {
+      "id": "hiromu-hidaka",
+      "name": "Hiromu Hidaka",
+      "description": "Subaru’s father, whose expectations conflict with his son’s interest in robotics.",
+      "birthday": { "month": 9, "day": 7 },
+      "birthdaySource": "https://schara.sunrockgo.com/media?m=7e32tt",
+      "seriesIds": ["robotics-notes"]
+    },
+    {
+      "id": "kaoruko-usui",
+      "name": "Kaoruko Usui",
+      "description": "A supporting character in the events surrounding Tanegashima’s robotics club.",
+      "birthday": { "month": 3, "day": 20 },
+      "birthdaySource": "https://schara.sunrockgo.com/media?m=7e32tt",
+      "seriesIds": ["robotics-notes"]
+    },
+    {
+      "id": "yuta-gamon",
+      "name": "Yuta Gamon",
+      "description": "A student who runs an occult blog and stumbles into a case involving people around Kichijoji.",
+      "seriesIds": ["occultic-nine"]
+    },
+    {
+      "id": "ryoka-narusawa",
+      "name": "Ryoka Narusawa (Ryo-tas)",
+      "description": "Gamon’s energetic companion, recognizable by her toy gun and bold manner.",
+      "seriesIds": ["occultic-nine"]
+    },
+    {
+      "id": "sarai-hashigami",
+      "name": "Sarai Hashigami",
+      "description": "A student who seeks a rational explanation for the events connected to his father’s research.",
+      "seriesIds": ["occultic-nine"]
+    },
+    {
+      "id": "miyuu-aikawa",
+      "name": "Miyuu Aikawa",
+      "description": "A young fortune-teller who becomes involved with Gamon’s group.",
+      "seriesIds": ["occultic-nine"]
+    },
+    {
+      "id": "toko-sumikaze",
+      "name": "Toko Sumikaze",
+      "description": "A journalist investigating the connections between the occult rumors and the case.",
+      "seriesIds": ["occultic-nine"]
+    },
+    {
+      "id": "ririka-nishizono",
+      "name": "Ririka Nishizono",
+      "description": "A manga artist whose work becomes entangled with the mystery.",
+      "seriesIds": ["occultic-nine"]
+    },
+    {
+      "id": "aria-kurenaino",
+      "name": "Aria Kurenaino",
+      "description": "An occult practitioner who provides a service involving curses.",
+      "seriesIds": ["occultic-nine"]
+    },
+    {
+      "id": "kiryu-kusakabe",
+      "name": "Kiryu Kusakabe",
+      "description": "A mysterious presence associated with Aria who acts alongside her.",
+      "seriesIds": ["occultic-nine"]
+    },
+    {
+      "id": "shun-moritsuka",
+      "name": "Shun Moritsuka",
+      "description": "A detective whose quirky habits conceal a careful approach to the investigation.",
+      "seriesIds": ["occultic-nine"]
+    },
+    {
+      "id": "pollon-takaoka",
+      "name": "Pollon Takaoka",
+      "description": "A young hacker who discovers he can save and reload events.",
+      "birthday": { "year": 2021, "month": 4, "day": 7 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Takaoka_Pollon",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "momo-aizaki",
+      "name": "Momo Aizaki",
+      "description": "A girl on the run whose chance encounter with Pollon draws him into a pursuit.",
+      "birthday": { "month": 1, "day": 20 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Aizaki_Momo",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "cross-yumikawa",
+      "name": "Cross Yumikawa",
+      "description": "Pollon’s close friend and hacking partner, skilled at research and analysis.",
+      "birthday": { "month": 9, "day": 12 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "wind-maki",
+      "name": "Wind Maki",
+      "description": "An independent hacker from Nakano who competes with and admires Pollon and Cross.",
+      "birthday": { "month": 7, "day": 17 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "tengen-ozutani",
+      "name": "Tengen Ozutani",
+      "description": "A private detective who runs the agency where Nonoka works.",
+      "birthday": { "month": 5, "day": 10 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "nonoka-hosho",
+      "name": "Nonoka Hosho",
+      "description": "A hacker and gadget developer attached to Tengen’s detective agency.",
+      "birthday": { "month": 3, "day": 30 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "bambi-kurashina",
+      "name": "Bambi Kurashina",
+      "description": "A prominent member of the Cyber Force Dolls, the public face of a police cyber unit.",
+      "birthday": { "month": 6, "day": 2 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "riko-sawai",
+      "name": "Riko Sawai",
+      "description": "A member of the Cyber Force Dolls whose work brings her into contact with the hacking incident.",
+      "birthday": { "month": 2, "day": 27 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "iroha-kyogoku",
+      "name": "Iroha Kyogoku",
+      "description": "A Cyber Force Dolls member who works with Bambi and Riko.",
+      "birthday": { "month": 10, "day": 8 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "kaoru-samezu",
+      "name": "Kaoru Samezu",
+      "description": "The head of a Metropolitan Police cyber unit and the supervisor of the Cyber Force Dolls.",
+      "birthday": { "year": 2010, "month": 1, "day": 4 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Samezu_Kaoru",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "liddie-kumar",
+      "name": "Liddie Kumar",
+      "description": "A mathematician from Viktor Chondria University who makes mathematics accessible to the public.",
+      "birthday": { "month": 8, "day": 14 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "juno",
+      "name": "JUNO",
+      "description": "An elusive hacker with a formidable reputation in the quest.",
+      "birthday": { "month": 11, "day": 19 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "asuma-soga",
+      "name": "Asuma Soga",
+      "description": "A young researcher who leads technical work on GAIA.",
+      "birthday": { "month": 8, "day": 5 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "ewan-okuda",
+      "name": "Ewan Okuda",
+      "description": "An engineer who assists Asuma in his research.",
+      "birthday": { "month": 10, "day": 16 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "graham-kingley",
+      "name": "Graham Kingley",
+      "description": "A special operations commander assigned to guard Asuma and his research organization.",
+      "birthday": { "month": 4, "day": 20 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "rosario-rosellini",
+      "name": "Rosario Rosellini",
+      "description": "A Vatican agent who approaches her missions with strict discipline.",
+      "birthday": { "month": 6, "day": 25 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "davide-iesue",
+      "name": "Davide Iesue",
+      "description": "A Vatican agent who relies on his combat training during field operations.",
+      "birthday": { "month": 7, "day": 23 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "ronin-del-cielo",
+      "name": "Ronin Del Cielo",
+      "description": "A reserved agent who works alongside the other Vatican operatives.",
+      "birthday": { "month": 8, "day": 29 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    },
+    {
+      "id": "felino-arcana",
+      "name": "Felino Arcana",
+      "description": "A young Vatican agent who holds an unusual degree of authority for her age.",
+      "birthday": { "month": 3, "day": 22 },
+      "birthdaySource": "https://scienceadventure.wiki.gg/wiki/Birthdays",
+      "seriesIds": ["anonymous-code"]
+    }
+  ],
+  "series": [
+    {
+      "id": "chaos-head",
+      "name": "CHAOS;HEAD NOAH",
+      "description": "A thriller about Takumi Nishijou and the New Generation incidents in Shibuya. Groups the original CHAOS;HEAD with its expanded NOAH edition."
+    },
+    {
+      "id": "chaos-head-love-chu-chu",
+      "name": "CHAOS;HEAD Love Chu Chu!",
+      "description": "A follow-up in which Takumi and familiar characters face a new set of delusions."
+    },
+    {
+      "id": "steins-gate",
+      "name": "STEINS;GATE",
+      "description": "Okabe and the Future Gadget Lab experiment with messages that reach the past. Groups the original story and its adaptations and editions."
+    },
+    {
+      "id": "steins-gate-my-darlings-embrace",
+      "name": "STEINS;GATE: My Darling’s Embrace",
+      "description": "A romantic comedy spin-off following the lab members through an alternate set of events."
+    },
+    {
+      "id": "steins-gate-linear-bounded-phenogram",
+      "name": "STEINS;GATE: Linear Bounded Phenogram",
+      "description": "A collection of stories told from the perspectives of several characters across different worldlines."
+    },
+    {
+      "id": "steins-gate-0",
+      "name": "STEINS;GATE 0",
+      "description": "Okabe encounters an artificial intelligence based on a colleague’s memories and confronts the future of a different worldline."
+    },
+    {
+      "id": "robotics-notes",
+      "name": "ROBOTICS;NOTES",
+      "description": "On Tanegashima, a school robotics club works on a giant robot while Kaito uncovers the Kimijima Reports. Includes the Elite edition."
+    },
+    {
+      "id": "robotics-notes-dash",
+      "name": "ROBOTICS;NOTES DaSH",
+      "description": "A follow-up in which Daru visits Tanegashima as the island prepares for its summer festival."
+    },
+    {
+      "id": "chaos-child",
+      "name": "CHAOS;CHILD",
+      "description": "A school newspaper club investigates a new series of strange incidents in Shibuya after the events of CHAOS;HEAD."
+    },
+    {
+      "id": "chaos-child-love-chu-chu",
+      "name": "CHAOS;CHILD Love Chu Chu!!",
+      "description": "A romantic spin-off in which a different decision leads Takuru and his friends into new situations."
+    },
+    {
+      "id": "occultic-nine",
+      "name": "OCCULTIC;NINE",
+      "description": "A group of strangers investigates a mystery in Kichijoji that brings together urban legends and the occult."
+    },
+    {
+      "id": "anonymous-code",
+      "name": "ANONYMOUS;CODE",
+      "description": "In 2037, hacker Pollon Takaoka discovers a way to save and reload events while protecting a stranger."
+    }
+  ]
+}
