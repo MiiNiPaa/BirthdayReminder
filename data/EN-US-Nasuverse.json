@@ -1,0 +1,531 @@
+{
+  "universeId": "nasuverse",
+  "language": "EN-US",
+  "timestamp": "2026-12-28T01:20:00Z",
+  "name": "Nasuverse",
+  "description": "The worlds and characters of TYPE-MOON's games, including Tsukihime, Melty Blood, Fate, and Witch on the Holy Night.",
+  "backgroundColor": "#34468A",
+  "characters": [
+    {
+      "id": "shiki-tohno",
+      "name": "Shiki Tohno",
+      "description": "A student whose Mystic Eyes let him see how things can be destroyed. He returns home to the Tohno household.",
+      "birthday": { "month": 10, "day": 15 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E9%81%A0%E9%87%8E%E5%BF%97%E8%B2%B4",
+      "seriesIds": ["tsukihime", "tsukihime-remake", "kagetsu-tohya", "melty-blood", "melty-blood-actress-again-current-code", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "arcueid-brunestud",
+      "name": "Arcueid Brunestud",
+      "description": "A True Ancestor who hunts vampires. December 25 is the birthday she claims for herself.",
+      "birthday": { "month": 12, "day": 25 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E3%82%A2%E3%83%AB%E3%82%AF%E3%82%A7%E3%82%A4%E3%83%89%E3%83%BB%E3%83%96%E3%83%AA%E3%83%A5%E3%83%B3%E3%82%B9%E3%82%BF%E3%83%83%E3%83%89",
+      "seriesIds": ["tsukihime", "tsukihime-remake", "kagetsu-tohya", "melty-blood", "melty-blood-actress-again-current-code", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "ciel",
+      "name": "Ciel",
+      "description": "Shiki's upperclassman, whose cheerful school persona hides her work hunting vampires for the Church.",
+      "birthday": { "month": 5, "day": 3 },
+      "birthdaySource": "https://hossy.info/game/kagetsu/message.html",
+      "seriesIds": ["tsukihime", "tsukihime-remake", "kagetsu-tohya", "melty-blood", "melty-blood-actress-again-current-code", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "akiha-tohno",
+      "name": "Akiha Tohno",
+      "description": "Shiki's younger sister and the head of the Tohno household.",
+      "birthday": { "month": 9, "day": 22 },
+      "birthdaySource": "https://hossy.info/game/kagetsu/message.html",
+      "seriesIds": ["tsukihime", "tsukihime-remake", "kagetsu-tohya", "melty-blood", "melty-blood-actress-again-current-code", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "hisui",
+      "name": "Hisui",
+      "description": "A reserved maid in the Tohno mansion and Kohaku's twin. The household assigned them the same birthday.",
+      "birthday": { "month": 3, "day": 12 },
+      "birthdaySource": "https://hossy.info/game/kagetsu/message.html",
+      "seriesIds": ["tsukihime", "tsukihime-remake", "kagetsu-tohya", "melty-blood", "melty-blood-actress-again-current-code", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "kohaku",
+      "name": "Kohaku",
+      "description": "A cheerful maid who takes care of the Tohno household and mixes medicines. Her recorded birthday is shared with her twin Hisui.",
+      "birthday": { "month": 3, "day": 12 },
+      "birthdaySource": "https://hossy.info/game/kagetsu/message.html",
+      "seriesIds": ["tsukihime", "tsukihime-remake", "kagetsu-tohya", "melty-blood", "melty-blood-actress-again-current-code", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "satsuki-yumizuka",
+      "name": "Satsuki Yumizuka",
+      "description": "Shiki's classmate, whose ordinary school life is disrupted by the events in Misaki.",
+      "birthday": { "month": 8, "day": 15 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E5%BC%93%E5%A1%9A%E3%81%95%E3%81%A4%E3%81%8D",
+      "seriesIds": ["tsukihime", "tsukihime-remake", "kagetsu-tohya", "melty-blood-actress-again-current-code"]
+    },
+    {
+      "id": "arihiko-inui",
+      "name": "Arihiko Inui",
+      "description": "Shiki's longtime friend and classmate who speaks his mind around him.",
+      "birthday": { "month": 10, "day": 24 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E4%B9%BE%E6%9C%89%E5%BD%A6",
+      "seriesIds": ["tsukihime", "tsukihime-remake", "kagetsu-tohya"]
+    },
+    {
+      "id": "aoko-aozaki",
+      "name": "Aoko Aozaki",
+      "description": "A magician who meets Shiki when he is young. Witch on the Holy Night follows her years as an apprentice.",
+      "birthday": { "month": 7, "day": 7 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E8%92%BC%E5%B4%8E%E9%9D%92%E5%AD%90",
+      "seriesIds": ["tsukihime", "tsukihime-remake", "melty-blood-actress-again-current-code", "melty-blood-type-lumina", "witch-on-the-holy-night"]
+    },
+    {
+      "id": "shiki-tohno-akiha-brother",
+      "name": "SHIKI Tohno (Akiha's brother)",
+      "description": "Akiha's biological elder brother, whose history is tied to the Tohno family's secrets.",
+      "seriesIds": ["tsukihime", "kagetsu-tohya"]
+    },
+    {
+      "id": "makihisa-tohno",
+      "name": "Makihisa Tohno",
+      "description": "The former head of the Tohno family and Akiha's father.",
+      "seriesIds": ["tsukihime", "kagetsu-tohya"]
+    },
+    {
+      "id": "michael-roa-valdamjong",
+      "name": "Michael Roa Valdamjong",
+      "description": "A vampire who survives through reincarnation and pursues Arcueid across different lives.",
+      "seriesIds": ["tsukihime", "tsukihime-remake", "kagetsu-tohya", "melty-blood-actress-again-current-code", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "nrvnqsr-chaos",
+      "name": "Nrvnqsr Chaos",
+      "description": "A Dead Apostle able to release a host of beasts from within his own body.",
+      "seriesIds": ["tsukihime", "kagetsu-tohya", "melty-blood", "melty-blood-actress-again-current-code"]
+    },
+    {
+      "id": "akira-seo",
+      "name": "Akira Seo",
+      "description": "A student at Akiha's academy who can catch brief glimpses of future events.",
+      "birthday": { "month": 1, "day": 17 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E7%80%AC%E5%B0%BE%E6%99%B6",
+      "seriesIds": ["kagetsu-tohya"]
+    },
+    {
+      "id": "len",
+      "name": "Len",
+      "description": "A quiet feline familiar who can shape dreams. She is central to the repeating-day mystery in Kagetsu Tohya.",
+      "birthday": { "month": 9, "day": 9 },
+      "birthdaySource": "https://hossy.info/game/kagetsu/message.html",
+      "seriesIds": ["kagetsu-tohya", "melty-blood-actress-again-current-code"]
+    },
+    {
+      "id": "kouma-kishima",
+      "name": "Kouma Kishima",
+      "description": "A powerful fighter whose past is linked to the Nanaya family.",
+      "seriesIds": ["kagetsu-tohya", "melty-blood-actress-again-current-code", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "shiki-nanaya",
+      "name": "Shiki Nanaya",
+      "description": "The figure who uses the Nanaya name in Kagetsu Tohya and the original Melty Blood continuity.",
+      "seriesIds": ["kagetsu-tohya", "melty-blood", "melty-blood-actress-again-current-code"]
+    },
+    {
+      "id": "kiri-nanaya",
+      "name": "Kiri Nanaya",
+      "description": "Shiki's biological father and the head of the Nanaya family in a Kagetsu Tohya side story.",
+      "seriesIds": ["kagetsu-tohya"]
+    },
+    {
+      "id": "nanako",
+      "name": "Nanako",
+      "description": "A spirit associated with Ciel's Seventh Holy Scripture who briefly befriends Arihiko.",
+      "seriesIds": ["kagetsu-tohya"]
+    },
+    {
+      "id": "sion-eltnam-atlasia",
+      "name": "Sion Eltnam Atlasia",
+      "description": "An alchemist from Atlas who arrives in Misaki to investigate the phenomenon known as TATARI.",
+      "birthday": { "month": 6, "day": 1 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E3%82%B7%E3%82%AA%E3%83%B3%E3%83%BB%E3%82%A8%E3%83%AB%E3%83%88%E3%83%8A%E3%83%A0%E3%83%BB%E3%82%A2%E3%83%88%E3%83%A9%E3%82%B7%E3%82%A2",
+      "seriesIds": ["melty-blood", "melty-blood-actress-again-current-code"]
+    },
+    {
+      "id": "miyako-arima",
+      "name": "Miyako Arima",
+      "description": "The daughter of the family Shiki lived with before returning to the Tohno mansion. She practices martial arts.",
+      "birthday": { "month": 5, "day": 4 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E6%9C%89%E9%96%93%E9%83%BD%E5%8F%A4",
+      "seriesIds": ["melty-blood", "melty-blood-actress-again-current-code", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "night-of-wallachia",
+      "name": "Night of Wallachia",
+      "description": "A Dead Apostle whose TATARI turns rumors and fears into physical manifestations.",
+      "seriesIds": ["melty-blood", "melty-blood-actress-again-current-code"]
+    },
+    {
+      "id": "mech-hisui",
+      "name": "Mech-Hisui",
+      "description": "A robot built by Kohaku and modeled after Hisui.",
+      "seriesIds": ["melty-blood", "melty-blood-actress-again-current-code"]
+    },
+    {
+      "id": "white-len",
+      "name": "White Len",
+      "description": "A counterpart to Len tied to TATARI and the events after the original Melty Blood.",
+      "seriesIds": ["melty-blood-actress-again-current-code"]
+    },
+    {
+      "id": "riesbyfe-stridberg",
+      "name": "Riesbyfe Stridberg",
+      "description": "A knight of the Church who traveled alongside Sion.",
+      "seriesIds": ["melty-blood-actress-again-current-code"]
+    },
+    {
+      "id": "dust-of-osiris",
+      "name": "Dust of Osiris",
+      "description": "An alchemist associated with a later manifestation of TATARI.",
+      "seriesIds": ["melty-blood-actress-again-current-code"]
+    },
+    {
+      "id": "shiki-ryougi",
+      "name": "Shiki Ryougi",
+      "description": "A guest fighter from The Garden of Sinners who also possesses the Mystic Eyes of Death Perception.",
+      "birthday": { "month": 2, "day": 17 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E4%B8%A1%E5%84%80%E5%BC%8F",
+      "seriesIds": ["melty-blood-actress-again-current-code"]
+    },
+    {
+      "id": "noel",
+      "name": "Noel",
+      "description": "A teacher introduced in the Tsukihime remake who works with Ciel on behalf of the Church.",
+      "seriesIds": ["tsukihime-remake", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "vlov-arkhangel",
+      "name": "Vlov Arkhangel",
+      "description": "A Dead Apostle from the remake whose powers bring fire and freezing cold.",
+      "seriesIds": ["tsukihime-remake", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "mario-gallo-bestino",
+      "name": "Mario Gallo Bestino",
+      "description": "A young Church official supervising the investigation in the Tsukihime remake.",
+      "seriesIds": ["tsukihime-remake", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "arach",
+      "name": "Arach",
+      "description": "An eccentric physician with connections to the Tohno household in the remake.",
+      "seriesIds": ["tsukihime-remake"]
+    },
+    {
+      "id": "goto-saiki",
+      "name": "Goto Saiki",
+      "description": "A man linked to the Saiki branch of the Tohno family in the remake.",
+      "seriesIds": ["tsukihime-remake"]
+    },
+    {
+      "id": "mio-saiki",
+      "name": "Mio Saiki",
+      "description": "A mysterious girl Shiki encounters in the Tsukihime remake.",
+      "seriesIds": ["tsukihime-remake"]
+    },
+    {
+      "id": "neco-arc",
+      "name": "Neco-Arc",
+      "description": "A comic, catlike take on Arcueid who appears in bonus segments and as a fighter.",
+      "seriesIds": ["tsukihime", "tsukihime-remake", "melty-blood-actress-again-current-code", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "shirou-emiya",
+      "name": "Shirou Emiya",
+      "description": "An aspiring mage who summons Saber and becomes a participant in the Fifth Holy Grail War.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "saber-artoria",
+      "name": "Saber (Artoria Pendragon)",
+      "description": "A swordswoman summoned by Shirou and a guest fighter in Type Lumina.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia", "melty-blood-type-lumina"]
+    },
+    {
+      "id": "rin-tohsaka",
+      "name": "Rin Tohsaka",
+      "description": "The Tohsaka family's heir, a skilled mage and Archer's Master.",
+      "birthday": { "month": 2, "day": 3 },
+      "birthdaySource": "https://www.aniplex.co.jp/lineup/fate-sn/news/detail/?id=46270",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "sakura-matou",
+      "name": "Sakura Matou",
+      "description": "A younger schoolmate of Shirou and a member of the Matou household.",
+      "birthday": { "month": 3, "day": 2 },
+      "birthdaySource": "https://www.aniplex.co.jp/lineup/fate-sn/news/detail/?id=46518",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "illyasviel-von-einzbern",
+      "name": "Illyasviel von Einzbern",
+      "description": "An Einzbern homunculus who enters the Holy Grail War as Berserker's Master.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "archer-emiya",
+      "name": "Archer (EMIYA)",
+      "description": "Rin's Servant, a pragmatic archer who also fights with paired blades.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "lancer-cu-chulainn",
+      "name": "Lancer (Cú Chulainn)",
+      "description": "A spear-wielding Servant who brings the fighting spirit of the Irish hero into the Grail War.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "rider-medusa",
+      "name": "Rider (Medusa)",
+      "description": "A wary, fast-moving Servant associated with the Matou family in the Fifth Holy Grail War.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "caster-medea",
+      "name": "Caster (Medea)",
+      "description": "A skilled mage who makes Ryudou Temple her base during the war.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "assassin-sasaki-kojirou",
+      "name": "Assassin (Sasaki Kojirou)",
+      "description": "A swordsman who guards the entrance to Ryudou Temple.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "true-assassin-hassan-cursed-arm",
+      "name": "True Assassin (Hassan of the Cursed Arm)",
+      "description": "The Hassan summoned as True Assassin in the Heaven's Feel route.",
+      "seriesIds": ["fate-stay-night"]
+    },
+    {
+      "id": "berserker-heracles",
+      "name": "Berserker (Heracles)",
+      "description": "Illya's formidable Servant and protector, summoned in the Berserker class.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "gilgamesh",
+      "name": "Gilgamesh",
+      "description": "A king whose treasury holds a vast collection of weapons and treasures.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "kirei-kotomine",
+      "name": "Kirei Kotomine",
+      "description": "The priest who oversees the Fifth Holy Grail War in Fuyuki.",
+      "birthday": { "month": 12, "day": 28 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E8%A8%80%E5%B3%B0%E7%B6%BA%E7%A4%BC",
+      "seriesIds": ["fate-stay-night"]
+    },
+    {
+      "id": "kiritsugu-emiya",
+      "name": "Kiritsugu Emiya",
+      "description": "Shirou's adoptive father, who appears in memories of the events surrounding the previous Grail War.",
+      "birthday": { "month": 11, "day": 11 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E8%A1%9B%E5%AE%AE%E5%88%87%E5%97%A3",
+      "seriesIds": ["fate-stay-night"]
+    },
+    {
+      "id": "shinji-matou",
+      "name": "Shinji Matou",
+      "description": "Shirou's school acquaintance and Sakura's adoptive elder brother.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "taiga-fujimura",
+      "name": "Taiga Fujimura",
+      "description": "A teacher at Shirou's school and a longtime caretaker of the Emiya household.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "issei-ryuudou",
+      "name": "Issei Ryuudou",
+      "description": "Shirou's friend, the student council president, and a member of the family that runs Ryudou Temple.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "ayako-mitsuzuri",
+      "name": "Ayako Mitsuzuri",
+      "description": "The captain of the school archery club and a friend of Rin.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "souichirou-kuzuki",
+      "name": "Souichirou Kuzuki",
+      "description": "A quiet teacher who lives at Ryudou Temple and becomes Caster's Master.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "zouken-matou",
+      "name": "Zouken Matou",
+      "description": "The elderly head of the Matou family and a mage whose plans involve the Holy Grail.",
+      "seriesIds": ["fate-stay-night"]
+    },
+    {
+      "id": "bazett-fraga-mcremitz",
+      "name": "Bazett Fraga McRemitz",
+      "description": "A Mage's Association enforcer whose partnership with Avenger drives the events of Fate/hollow ataraxia.",
+      "seriesIds": ["fate-hollow-ataraxia"]
+    },
+    {
+      "id": "caren-hortensia",
+      "name": "Caren Hortensia",
+      "description": "A Church agent who arrives in Fuyuki and becomes involved in the mystery of the repeated days.",
+      "seriesIds": ["fate-hollow-ataraxia"]
+    },
+    {
+      "id": "avenger-angra-mainyu",
+      "name": "Avenger (Angra Mainyu)",
+      "description": "An unconventional Servant who fights alongside Bazett during the recurring nights.",
+      "seriesIds": ["fate-hollow-ataraxia"]
+    },
+    {
+      "id": "leysritt",
+      "name": "Leysritt",
+      "description": "A homunculus who serves Illya at the Einzbern estate.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "sella",
+      "name": "Sella",
+      "description": "A homunculus who helps look after Illya and the Einzbern household.",
+      "seriesIds": ["fate-stay-night", "fate-hollow-ataraxia"]
+    },
+    {
+      "id": "alice-kuonji",
+      "name": "Alice Kuonji",
+      "description": "A witch who shares a secluded mansion with Aoko and teaches her magecraft.",
+      "birthday": { "month": 9, "day": 30 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E4%B9%85%E9%81%A0%E5%AF%BA%E6%9C%89%E7%8F%A0",
+      "seriesIds": ["witch-on-the-holy-night"]
+    },
+    {
+      "id": "soujyuro-shizuki",
+      "name": "Soujyuro Shizuki",
+      "description": "A transfer student from the mountains who finds himself sharing a home with two practitioners of magic.",
+      "birthday": { "month": 4, "day": 12 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E9%9D%99%E5%B8%8C%E8%8D%89%E5%8D%81%E9%83%8E",
+      "seriesIds": ["witch-on-the-holy-night"]
+    },
+    {
+      "id": "touko-aozaki",
+      "name": "Touko Aozaki",
+      "description": "Aoko's elder sister and a gifted mage whose past is bound up with the family's succession.",
+      "birthday": { "month": 8, "day": 8 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E8%92%BC%E5%B4%8E%E6%A9%99%E5%AD%90",
+      "seriesIds": ["witch-on-the-holy-night"]
+    },
+    {
+      "id": "kojika-kumari",
+      "name": "Kojika Kumari",
+      "description": "Aoko's outspoken classmate and friend who helps with the work of the student council.",
+      "birthday": { "month": 11, "day": 10 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E4%B9%85%E4%B8%87%E6%A2%A8%E9%87%91%E9%B9%BF",
+      "seriesIds": ["witch-on-the-holy-night"]
+    },
+    {
+      "id": "tobimaru-tsukiji",
+      "name": "Tobimaru Tsukiji",
+      "description": "The vice president of the student council and one of Soujyuro's first friends at school.",
+      "birthday": { "month": 9, "day": 12 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E6%A7%BB%E5%8F%B8%E9%B3%B6%E4%B8%B8",
+      "seriesIds": ["witch-on-the-holy-night"]
+    },
+    {
+      "id": "housuke-kinomi",
+      "name": "Housuke Kinomi",
+      "description": "A talkative student who befriends Soujyuro after his transfer to Misaki.",
+      "seriesIds": ["witch-on-the-holy-night"]
+    },
+    {
+      "id": "eiri-fumizuka",
+      "name": "Eiri Fumizuka",
+      "description": "A priest at the local church with ties to the Aozaki family.",
+      "seriesIds": ["witch-on-the-holy-night"]
+    },
+    {
+      "id": "lugh-beowulf",
+      "name": "Lugh Beowulf",
+      "description": "A golden werewolf who accompanies Touko in Witch on the Holy Night.",
+      "birthday": { "month": 1, "day": 1 },
+      "birthdaySource": "https://typemoon.wiki.cre.jp/wiki/%E3%83%AB%E3%82%A5%EF%BC%9D%E3%83%99%E3%82%AA%E3%82%A6%E3%83%AB%E3%83%95",
+      "seriesIds": ["witch-on-the-holy-night"]
+    },
+    {
+      "id": "mash-kyrielight",
+      "name": "Mash Kyrielight",
+      "description": "A shield-bearing guest fighter from Fate/Grand Order.",
+      "seriesIds": ["melty-blood-type-lumina"]
+    },
+    {
+      "id": "ushiwakamaru",
+      "name": "Ushiwakamaru",
+      "description": "An agile guest fighter from Fate/Grand Order, modeled on a Japanese military commander.",
+      "seriesIds": ["melty-blood-type-lumina"]
+    },
+    {
+      "id": "count-of-monte-cristo",
+      "name": "The Count of Monte Cristo",
+      "description": "A guest fighter from Fate/Grand Order who fights as the Count of Monte Cristo.",
+      "seriesIds": ["melty-blood-type-lumina"]
+    }
+  ],
+  "series": [
+    {
+      "id": "tsukihime",
+      "name": "Tsukihime",
+      "description": "The original visual novel about Shiki Tohno and the supernatural incidents in Misaki."
+    },
+    {
+      "id": "tsukihime-remake",
+      "name": "Tsukihime -A piece of blue glass moon-",
+      "description": "The 2021 reimagining of Tsukihime with Arcueid and Ciel's routes and a reworked cast."
+    },
+    {
+      "id": "kagetsu-tohya",
+      "name": "Kagetsu Tohya",
+      "description": "A companion visual novel to the original Tsukihime in which Shiki relives a day, with additional short stories."
+    },
+    {
+      "id": "melty-blood",
+      "name": "Melty Blood",
+      "description": "The original fighting game about Shiki Tohno, Sion, and the rumors that take physical form in Misaki."
+    },
+    {
+      "id": "melty-blood-actress-again-current-code",
+      "name": "Melty Blood Actress Again Current Code",
+      "description": "An expanded version of Actress Again with an enlarged cast from the original Tsukihime continuity and guest fighters."
+    },
+    {
+      "id": "melty-blood-type-lumina",
+      "name": "Melty Blood: Type Lumina",
+      "description": "A fighting game based on the Tsukihime remake continuity, with additional and guest fighters."
+    },
+    {
+      "id": "fate-stay-night",
+      "name": "Fate/stay night",
+      "description": "A visual novel following Shirou Emiya and the Fifth Holy Grail War through three routes. Réalta Nua and Remastered editions are grouped here."
+    },
+    {
+      "id": "fate-hollow-ataraxia",
+      "name": "Fate/hollow ataraxia",
+      "description": "A follow-up set in Fuyuki, where familiar faces and new arrivals are caught in a repeating cycle of four days."
+    },
+    {
+      "id": "witch-on-the-holy-night",
+      "name": "Witch on the Holy Night",
+      "description": "A visual novel about Aoko, Alice, and Soujyuro sharing a home in late-1980s Misaki."
+    }
+  ]
+}
