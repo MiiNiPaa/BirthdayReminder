@@ -36,6 +36,10 @@ namespace BirthdayReminder
                 CheckSettingsAndRules(Path.Combine(root, "settings"));
                 CheckCardPlacement();
                 CheckWindow(Path.Combine(root, "window"), args[0]);
+                CheckInterfaceTranslations(Path.Combine(root, "interface-translations"));
+                CheckPagesCatalog(Path.Combine(root, "pages-catalog"));
+                CheckCardColors();
+                CheckRecentBirthdays(Path.Combine(root, "recent-birthdays"));
                 CheckStartup(Path.Combine(root, "startup"));
                 CheckCatalogView(Path.Combine(root, "catalog-view"), args[0]);
                 CheckWindowsNotifications(Path.Combine(root, "notifications"), args[0]);
@@ -428,6 +432,251 @@ namespace BirthdayReminder
                 restarted.ExitApplication();
             }
             Console.WriteLine("PASS: close to tray, background reminders, restore, exit and restart.");
+        }
+
+        private static void CheckPagesCatalog(string root)
+        {
+            var paths = TestPaths(root);
+            string english = @"{""universeId"":""pages-test"",""language"":""EN-US"",""timestamp"":""2026-07-01T00:00:00Z"",
+                ""name"":""Pages Test"",""backgroundColor"":""#336699"",""characters"":[{""id"":""one"",""name"":""One"",
+                ""birthday"":{""month"":7,""day"":5}}]}";
+            string russian = @"{""universeId"":""pages-test"",""language"":""RU-RU"",""timestamp"":""2026-07-01T00:00:00Z"",
+                ""name"":""Проверка Pages"",""characters"":[{""id"":""one"",""name"":""Персонаж""}]}";
+            JsonFiles.Write(Path.Combine(root, "app", "data", "bundled.json"), english, false);
+            var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            PublishTestCatalog(root, files, english, russian);
+            var client = new PagesCatalogClient(paths.Catalogs, uri => System.Threading.Tasks.Task.FromResult(files[Path.GetFileName(uri.AbsolutePath)]));
+            using (var window = new MainWindow(paths, () => new DateTime(2026, 7, 1), pagesCatalog: client))
+            {
+                window.Show();
+                Application.DoEvents();
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                tabs.SelectedTab = tabs.TabPages.Cast<TabPage>().Single(page => page.Text == "Download catalogs");
+                Application.DoEvents();
+                var list = Descendants(tabs.SelectedTab).OfType<ListView>().Single();
+                var buttons = Descendants(tabs.SelectedTab).OfType<Button>().ToList();
+                Button check = buttons.Single(button => button.Text == "Check for updates");
+                Button download = buttons.Single(button => button != check);
+                Require(list.Items.Count == 1 && list.Items[0].Text == "Pages Test" && list.Items[0].SubItems[2].Text == "Available",
+                    "The Downloads tab fetches and shows the published index");
+                list.Items[0].Selected = true;
+                download.PerformClick();
+                Require(list.Items[0].SubItems[2].Text == "Installed" && !download.Enabled, "The downloaded package is shown as installed");
+                string firstRevision = paths.Catalogs.DownloadedRevision("pages-test");
+                Catalog catalog = paths.Catalogs.Load("RU-RU");
+                Require(catalog.Issues.Count == 0 && catalog.Universes.Single().Characters.Single().Name == "Персонаж",
+                    "A download includes its translation and deduplicates the identical bundled object");
+
+                english = english.Replace("2026-07-01", "2026-07-02").Replace("\"day\":5", "\"day\":6");
+                russian = russian.Replace("2026-07-01", "2026-07-02").Replace("Персонаж", "Новое имя");
+                string translationFile = PublishTestCatalog(root, files, english, russian);
+                check.PerformClick();
+                Require(list.Items[0].SubItems[2].Text == "Update available" && download.Enabled, "A new published revision is offered as an update");
+                files[translationFile] = new byte[] { 0 };
+                download.PerformClick();
+                Require(Descendants(tabs.SelectedTab).OfType<Label>().Any(label => label.Text.Contains("checksum"))
+                    && paths.Catalogs.DownloadedRevision("pages-test") == firstRevision
+                    && paths.Catalogs.Load("RU-RU").Universes.Single().Characters.Single().Name == "Персонаж",
+                    "A failed translation download preserves the previous complete package");
+
+                PublishTestCatalog(root, files, english, russian);
+                download.PerformClick();
+                catalog = paths.Catalogs.Load("RU-RU");
+                Character character = catalog.Universes.Single().Characters.Single();
+                Require(catalog.Issues.Count == 0 && character.Name == "Новое имя" && character.Birthday.Day == 6
+                    && paths.Catalogs.DownloadedRevision("pages-test") != firstRevision,
+                    "Retrying installs the updated base and translation as a single package");
+                window.ExitApplication();
+            }
+            Console.WriteLine("PASS: Pages catalog index, localized download, identical local copy, failed update and successful retry.");
+        }
+
+        private static string PublishTestCatalog(string root, Dictionary<string, byte[]> files, string english, string russian)
+        {
+            byte[] en = System.Text.Encoding.UTF8.GetBytes(english);
+            byte[] ru = System.Text.Encoding.UTF8.GetBytes(russian);
+            string enDigest = PagesCatalogClient.Digest(en);
+            string ruDigest = PagesCatalogClient.Digest(ru);
+            string translationFile = ruDigest + ".json";
+            files.Clear();
+            files[enDigest + ".json"] = en;
+            files[translationFile] = ru;
+            string index = Path.Combine(root, "catalog.json");
+            JsonFiles.Save(index, new
+            {
+                schemaVersion = 1,
+                universes = new[] { new { universeId = "pages-test", characterCount = 1,
+                    names = new Dictionary<string, string> { { "EN-US", "Pages Test" }, { "RU-RU", "Проверка Pages" } },
+                    files = new[] { new { language = "EN-US", sha256 = enDigest }, new { language = "RU-RU", sha256 = ruDigest } } } }
+            });
+            files["catalog.json"] = File.ReadAllBytes(index);
+            return translationFile;
+        }
+
+        private static void CheckInterfaceTranslations(string root)
+        {
+            var paths = TestPaths(root);
+            string englishPath = Path.Combine(paths.LocalesFolder, "EN-US.json");
+            string russianPath = Path.Combine(paths.LocalesFolder, "RU-RU.json");
+            string germanPath = Path.Combine(paths.LocalesFolder, "DE-DE.json");
+            var english = (Dictionary<string, object>)JsonFiles.Parse(JsonFiles.ReadText(englishPath));
+            var russian = (Dictionary<string, object>)JsonFiles.Parse(JsonFiles.ReadText(russianPath));
+            Require(english.Count == UiText.Defaults.Count && UiText.Defaults.All(entry =>
+                JsonFiles.Text(english, entry.Key) == entry.Value && !string.IsNullOrWhiteSpace(JsonFiles.Text(russian, entry.Key))),
+                "The shipped English text matches every built-in string and the Russian translation covers the same keys");
+
+            JsonFiles.Write(englishPath, "{\"Catalog.Tab\":\"Local English catalog\",\"Today.Upcoming\":\"English: {0}\"}", true);
+            JsonFiles.Write(germanPath, "{\"Today.Tab\":\"Heute\",\"Today.Upcoming\":\"{99}\"}", true);
+            Require(new UiLocale(paths.LocalesFolder, "EN-US").Text("Catalog.Tab") == "Local English catalog",
+                "Editing EN-US also changes the interface when English is selected");
+            Require(new UiLocale(paths.LocalesFolder, "AR-SA").Culture.DateTimeFormat.Calendar is System.Globalization.GregorianCalendar,
+                "The translated interface uses the same calendar as the birthday dates");
+            var settings = new AppSettings(paths.SettingsFile);
+            settings.Language = "DE-DE";
+            settings.Save();
+
+            using (var window = new MainWindow(paths, () => new DateTime(2026, 7, 7, 8, 0, 0)))
+            {
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                var languages = Descendants(window).OfType<ComboBox>().Single(box => box.AccessibleName == "Language");
+                Require(tabs.TabPages[0].Text == "Heute" && tabs.TabPages[1].Text == "Local English catalog"
+                    && tabs.TabPages[2].Text == UiText.Defaults["Settings.Tab"]
+                    && Descendants(window).OfType<Label>().Any(label => label.Text == "English: 30")
+                    && languages.SelectedItem.ToString().Contains("DE-DE"),
+                    "A file-only language is selectable and uses English for missing keys or unusable placeholders");
+                JsonFiles.Write(germanPath, "{\"Today.Tab\":\"Neuer Text\"}", true);
+                typeof(MainWindow).GetMethod("ReloadCatalog", System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic).Invoke(window, null);
+                Require(tabs.TabPages[0].Text == "Neuer Text", "Reload rereads translation files");
+            }
+
+            JsonFiles.Write(germanPath, "{", true);
+            var ui = new UiLocale(paths.LocalesFolder, "DE-DE");
+            Require(ui.Text("Catalog.Tab") == "Local English catalog" && ui.Issues.Count == 1,
+                "A malformed selected translation falls back to the external English file");
+
+            JsonFiles.Write(germanPath, "{\"Today.Tab\":\"Heute\",\"Settings.Tab\":42}", true);
+            JsonFiles.Write(englishPath, "[", true);
+            ui = new UiLocale(paths.LocalesFolder, "DE-DE");
+            Require(ui.Text("Today.Tab") == "Heute" && ui.Text("Settings.Tab") == UiText.Defaults["Settings.Tab"]
+                && ui.Issues.Count == 1 && new UiLocale(paths.LocalesFolder, "EN-US").Text("Catalog.Tab") == UiText.Defaults["Catalog.Tab"],
+                "A malformed English file leaves valid selected strings available and uses embedded English for the rest");
+
+            File.Delete(englishPath);
+            File.Delete(germanPath);
+            using (var window = new MainWindow(paths, () => new DateTime(2026, 7, 7, 8, 0, 0)))
+            {
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                Require(tabs.TabPages[0].Text == UiText.Defaults["Today.Tab"]
+                    && tabs.TabPages[1].Text == UiText.Defaults["Catalog.Tab"], "The app starts with embedded English when both files are missing");
+            }
+            settings.Language = "RU-RU";
+            settings.Save();
+            using (var window = new MainWindow(paths, () => new DateTime(2026, 7, 7, 8, 0, 0)))
+            {
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                Descendants(tabs.TabPages[1]).OfType<TextBox>().Single().Text = "Тестовна";
+                Require(Descendants(tabs.TabPages[1]).OfType<CatalogTree>().Single().Nodes.Count == 0
+                    && Descendants(tabs.TabPages[1]).OfType<Label>().Any(label =>
+                        label.Text == "Каталог пуст. Добавьте вселенные из репозитория или загрузите базы вручную."),
+                    "An empty Russian catalog explains how to download or import universes even when a search is active");
+            }
+            Console.WriteLine("PASS: editable interface translations, per-string fallback, reload and recovery from damaged or missing files.");
+        }
+
+        private static void CheckCardColors()
+        {
+            DateTime day = new DateTime(2026, 7, 7);
+            var dark = new Universe { Name = "Dark", Color = 0x34204e };
+            var light = new Universe { Name = "Light", Color = 0xf5dfea };
+            var events = new[] { dark, light, dark, light }.Select((universe, index) => new BirthdayEvent
+            {
+                Date = day, Universe = universe, Character = new Character { Name = "Birthday " + index }
+            }).ToArray();
+            using (var card = new ReminderCard(() => { }, () => { }, item => { }))
+            {
+                card.UpdateSummary(day, events, UiLocale.BuiltIn);
+                card.Show();
+                Application.DoEvents();
+                Label lightName = Descendants(card).OfType<Label>().Single(label => label.Text == "Birthday 1");
+                Button overflow = Descendants(card).OfType<Button>().Single(button => button.Text == "Show 1 more");
+                Button close = Descendants(card).OfType<Button>().Single(button => button.AccessibleName == "Dismiss reminder");
+                Require(card.BackColor == UniverseColors.Background(dark) && card.ForeColor == Color.White
+                    && lightName.BackColor == UniverseColors.Background(light) && lightName.ForeColor == Color.Black,
+                    "The first universe colors the card while another universe keeps its own row color");
+                using (var bitmap = new Bitmap(card.ClientSize.Width, card.ClientSize.Height))
+                {
+                    card.DrawToBitmap(bitmap, card.ClientRectangle);
+                    Point footerPixel = card.PointToClient(overflow.PointToScreen(new Point(4, 4)));
+                    Point closePixel = card.PointToClient(close.PointToScreen(new Point(4, 4)));
+                    Require(bitmap.GetPixel(1, 1) == card.BackColor && bitmap.GetPixel(footerPixel.X, footerPixel.Y) == card.BackColor
+                        && bitmap.GetPixel(closePixel.X, closePixel.Y) == card.BackColor,
+                        "Padding and both buttons render with the first universe's background");
+                }
+                card.UpdateSummary(day.AddDays(1), events.Reverse().ToArray(), UiLocale.BuiltIn);
+                Require(card.BackColor == UniverseColors.Background(light) && card.ForeColor == Color.Black
+                    && Descendants(card).OfType<Button>().All(button => button.BackColor == card.BackColor && button.ForeColor == Color.Black),
+                    "Changing the first birthday refreshes the background and text contrast");
+            }
+            Console.WriteLine("PASS: compact card background, individual rows and contrast after a summary update.");
+        }
+
+        private static void CheckRecentBirthdays(string root)
+        {
+            var paths = TestPaths(root);
+            JsonFiles.Write(Path.Combine(paths.CatalogFolder, "recent.json"), @"{
+                ""universeId"":""test-world"",""language"":""EN-US"",""timestamp"":""2025-12-01T00:00:00Z"",
+                ""name"":""Test World"",""backgroundColor"":""#654486"",""series"":[{""id"":""main"",""name"":""Main""}],
+                ""characters"":[
+                    {""id"":""old"",""name"":""Outside range"",""birthday"":{""month"":12,""day"":1},""seriesIds"":[""main""]},
+                    {""id"":""first"",""name"":""Thirty days ago"",""birthday"":{""month"":12,""day"":2},""seriesIds"":[""main""]},
+                    {""id"":""zane"",""name"":""Zane"",""birthday"":{""month"":12,""day"":31},""seriesIds"":[""main""]},
+                    {""id"":""amy"",""name"":""Amy"",""birthday"":{""month"":12,""day"":31},""seriesIds"":[""main""]},
+                    {""id"":""excluded"",""name"":""Excluded"",""birthday"":{""month"":12,""day"":31},""seriesIds"":[""main""]},
+                    {""id"":""today"",""name"":""New Year"",""birthday"":{""month"":1,""day"":1},""seriesIds"":[""main""]},
+                    {""id"":""later"",""name"":""Upcoming"",""birthday"":{""month"":1,""day"":3},""seriesIds"":[""main""]}
+                ]
+            }", false);
+            var settings = new AppSettings(paths.SettingsFile) { CompactCard = false, NotificationCenter = true };
+            settings.SetSeries("test-world", "main", true);
+            settings.SetCharacterOverride("test-world", "excluded", "exclude");
+            settings.Save();
+
+            DateTime clock = new DateTime(2026, 1, 1, 9, 0, 0);
+            var sent = new List<WindowsToast>();
+            using (var window = new MainWindow(paths, () => clock, sent.Add))
+            {
+                window.Size = window.MinimumSize;
+                window.Show();
+                Application.DoEvents();
+                var tabs = Descendants(window).OfType<TabControl>().Single();
+                var lists = Descendants(tabs.SelectedTab).OfType<ListView>().ToDictionary(list => list.AccessibleName);
+                ListView recent = lists["Past 30 days"];
+                ListView upcoming = lists["Next 30 days"];
+                ListView today = lists["Today"];
+                Require(recent.Items.Cast<ListViewItem>().Select(item => item.Text)
+                    .SequenceEqual(new[] { "Amy", "Zane", "Thirty days ago" })
+                    && ((BirthdayEvent)recent.Items[2].Tag).Date == clock.Date.AddDays(-30),
+                    "Recent birthdays cross the year boundary and use the selected range and sort order");
+                Require(today.Items.Count == 1 && today.Items[0].Text == "New Year"
+                    && upcoming.Items.Count == 1 && upcoming.Items[0].Text == "Upcoming",
+                    "Today, upcoming and recent birthdays are distinct lists");
+                Require(recent.Visible && upcoming.Visible && upcoming.Right <= recent.Left
+                    && recent.Top == upcoming.Top && recent.Height == upcoming.Height && recent.Height > 40,
+                    "Recent and upcoming lists fit side by side at the minimum window size");
+                Require(sent.Count == 1 && sent[0].Title == "New Year", "Only today's birthday sends a notification");
+
+                ActivateBirthdayRow(recent, 0);
+                Require(tabs.SelectedTab.Text == "Character" && HasLabel(tabs.SelectedTab, "Amy"),
+                    "Activating a recent birthday opens its character card");
+                clock = clock.AddDays(1);
+                window.RefreshSchedule();
+                Require(today.Items.Count == 0 && recent.Items.Cast<ListViewItem>().Select(item => item.Text)
+                    .SequenceEqual(new[] { "New Year", "Amy", "Zane" }) && sent.Count == 1,
+                    "Changing the date moves yesterday's birthday into the list and removes the expired date");
+                window.ExitApplication();
+            }
+            Console.WriteLine("PASS: recent birthdays, date cutoff and ordering, layout, activation and day rollover.");
         }
 
         private static IEnumerable<Control> Descendants(Control control)
@@ -889,7 +1138,11 @@ namespace BirthdayReminder
 
         private static AppPaths TestPaths(string root)
         {
-            return new AppPaths(Path.Combine(root, "app"), Path.Combine(root, "roaming"), Path.Combine(root, "device"));
+            var paths = new AppPaths(Path.Combine(root, "app"), Path.Combine(root, "roaming"), Path.Combine(root, "device"));
+            Directory.CreateDirectory(paths.LocalesFolder);
+            foreach (string file in Directory.GetFiles(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "locales"), "*.json"))
+                File.Copy(file, Path.Combine(paths.LocalesFolder, Path.GetFileName(file)), true);
+            return paths;
         }
 
         private static void ImportLuckyStar(AppPaths paths, string fixtures)

@@ -54,40 +54,22 @@ namespace BirthdayReminder
 
         private readonly string programDirectory;
         private readonly string userDirectory;
+        private readonly string downloadDirectory;
 
-        public CatalogStore(string programDirectory, string userDirectory)
+        public CatalogStore(string programDirectory, string userDirectory, string downloadDirectory = null)
         {
             this.programDirectory = Path.GetFullPath(programDirectory);
             this.userDirectory = Path.GetFullPath(userDirectory);
+            this.downloadDirectory = downloadDirectory;
         }
 
-        public Catalog Load(string language)
+        public Catalog Load(string language, UiLocale ui = null)
         {
+            ui = ui ?? UiLocale.BuiltIn;
             var catalog = new Catalog();
-            var versions = new List<CatalogVersion>();
-            foreach (string folder in new[] { programDirectory, userDirectory }.Distinct(StringComparer.OrdinalIgnoreCase))
-            {
-                if (!Directory.Exists(folder))
-                    continue;
-
-                try
-                {
-                    foreach (string file in Directory.GetFiles(folder, "*.json").OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
-                    {
-                        if (!string.Equals(Path.GetExtension(file), ".json", StringComparison.OrdinalIgnoreCase))
-                            continue;
-                        versions.AddRange(ReadFile(file, catalog.Issues));
-                    }
-                }
-                catch (IOException error)
-                {
-                    catalog.Issues.Add(folder + " — " + error.Message);
-                }
-                catch (UnauthorizedAccessException error)
-                {
-                    catalog.Issues.Add(folder + " — " + error.Message);
-                }
-            }
+            var versions = ReadLocalVersions(catalog.Issues, ui);
+            foreach (string file in CatalogFiles(downloadDirectory, catalog.Issues, ui))
+                versions.AddRange(ReadFile(file, catalog.Issues, ui, downloaded: true));
 
             var merged = new Dictionary<string, Dictionary<string, MergedUniverse>>(StringComparer.Ordinal);
             foreach (var group in versions.GroupBy(version => new { version.UniverseId, version.Language }))
@@ -95,16 +77,19 @@ namespace BirthdayReminder
                 var universe = new MergedUniverse();
                 foreach (var time in group.GroupBy(version => version.Timestamp).OrderBy(items => items.Key))
                 {
-                    if (time.Count() > 1)
+                    List<CatalogVersion> distinct = time.ToList();
+                    CatalogVersion firstLocal = distinct.FirstOrDefault(version => !version.Downloaded);
+                    if (firstLocal != null)
+                        distinct.RemoveAll(version => version.Downloaded && JsonFiles.SameValue(firstLocal.Fields, version.Fields));
+                    if (distinct.Count > 1)
                     {
-                        catalog.Issues.Add(string.Format(CultureInfo.InvariantCulture,
-                            "{0} / {1} — duplicate timestamp {2:O}: {3}",
+                        catalog.Issues.Add(ui.Text("Errors.DuplicateTimestamp",
                             group.Key.UniverseId, group.Key.Language, time.Key,
-                            string.Join(", ", time.Select(version => version.Location))));
+                            string.Join(", ", distinct.Select(version => version.Location))));
                         continue;
                     }
 
-                    universe.Apply(time.Single());
+                    universe.Apply(distinct.Single());
                 }
 
                 if (universe.Location == null)
@@ -124,7 +109,7 @@ namespace BirthdayReminder
                 if (!entry.Value.TryGetValue("EN-US", out baseVersion))
                     continue;
 
-                Universe universe = BuildUniverse(entry.Key, baseVersion, entry.Value, language, catalog.Issues);
+                Universe universe = BuildUniverse(entry.Key, baseVersion, entry.Value, language, catalog.Issues, ui);
                 if (universe != null)
                 {
                     catalog.Universes.Add(universe);
@@ -134,8 +119,115 @@ namespace BirthdayReminder
             return catalog;
         }
 
-        public bool Import(string file, List<string> issues, Func<IList<string>, bool> acceptPartial)
+        public HashSet<string> LocalDigests()
         {
+            var digests = new HashSet<string>(StringComparer.Ordinal);
+            var ignoredIssues = new List<string>();
+            foreach (string file in LocalFiles(ignoredIssues, UiLocale.BuiltIn))
+            {
+                try { digests.Add(PagesCatalogClient.Digest(File.ReadAllBytes(file))); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+            return digests;
+        }
+
+        public string DownloadedRevision(string universeId)
+        {
+            string file = DownloadPath(universeId);
+            if (!File.Exists(file))
+                return null;
+            try
+            {
+                return JsonFiles.Text(JsonFiles.Parse(JsonFiles.ReadText(file)) as Dictionary<string, object>, "revision");
+            }
+            catch (Exception error)
+            {
+                if (!(error is IOException || error is UnauthorizedAccessException || error is ArgumentException
+                    || error is FormatException || error is OverflowException))
+                    throw;
+                return null;
+            }
+        }
+
+        public void StoreDownload(PagesCatalogEntry entry, IList<string> contents, UiLocale ui = null)
+        {
+            ui = ui ?? UiLocale.BuiltIn;
+            var issues = new List<string>();
+            var versions = new List<CatalogVersion>();
+            for (int index = 0; index < entry.Files.Count; index++)
+            {
+                string language = entry.Files[index].Language;
+                string location = entry.UniverseId + " / " + language;
+                var file = JsonFiles.Parse(contents[index]) as Dictionary<string, object>;
+                List<CatalogVersion> parsed = ParseRecords(location, file, issues, ui, downloaded: true);
+                if (parsed.Count != 1 || parsed[0].UniverseId != entry.UniverseId || parsed[0].Language != language)
+                    throw new UiFormatException("Errors.PagesMismatch", location);
+                versions.Add(parsed[0]);
+            }
+
+            var translations = versions.ToDictionary(version => version.Language, version =>
+            {
+                var universe = new MergedUniverse();
+                universe.Apply(version);
+                return universe;
+            }, StringComparer.Ordinal);
+            BuildUniverse(entry.UniverseId, translations["EN-US"], translations, "EN-US", issues, ui);
+            if (issues.Count > 0)
+                throw new FormatException(string.Join(Environment.NewLine, issues));
+
+            var local = ReadLocalVersions(new List<string>(), ui).Where(version => version.UniverseId == entry.UniverseId).ToList();
+            foreach (CatalogVersion version in versions)
+            {
+                List<CatalogVersion> sameTime = local.Where(item => item.Language == version.Language && item.Timestamp == version.Timestamp).ToList();
+                if (sameTime.Count > 1 || (sameTime.Count == 1 && !JsonFiles.SameValue(sameTime[0].Fields, version.Fields)))
+                    throw new UiFormatException("Errors.PagesDuplicate", version.Location, string.Join(", ", sameTime.Select(item => item.Location)));
+            }
+
+            JsonFiles.Save(DownloadPath(entry.UniverseId), new Dictionary<string, object>
+            {
+                { "revision", entry.Revision },
+                { "catalogs", versions.Select(version => version.Fields).ToArray() }
+            });
+        }
+
+        private string DownloadPath(string universeId)
+        {
+            return Path.Combine(downloadDirectory, "catalog-" + universeId + ".json");
+        }
+
+        private List<CatalogVersion> ReadLocalVersions(List<string> issues, UiLocale ui)
+        {
+            return LocalFiles(issues, ui).SelectMany(file => ReadFile(file, issues, ui)).ToList();
+        }
+
+        private IEnumerable<string> LocalFiles(List<string> issues, UiLocale ui)
+        {
+            return new[] { programDirectory, userDirectory }.Distinct(StringComparer.OrdinalIgnoreCase)
+                .SelectMany(folder => CatalogFiles(folder, issues, ui));
+        }
+
+        private static IEnumerable<string> CatalogFiles(string folder, List<string> issues, UiLocale ui)
+        {
+            if (!Directory.Exists(folder))
+                return Enumerable.Empty<string>();
+            try
+            {
+                return Directory.GetFiles(folder, "*.json").Where(file => string.Equals(Path.GetExtension(file), ".json", StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(file => file, StringComparer.OrdinalIgnoreCase);
+            }
+            catch (Exception error)
+            {
+                if (!(error is IOException || error is UnauthorizedAccessException))
+                    throw;
+                issues.Add(ui.Text("Common.WithDetail", folder, ui.Message(error)));
+                return Enumerable.Empty<string>();
+            }
+        }
+
+        public bool Import(string file, List<string> issues, Func<IList<string>, bool> acceptPartial, UiLocale ui = null)
+        {
+            ui = ui ?? UiLocale.BuiltIn;
             string contents;
             try
             {
@@ -143,22 +235,22 @@ namespace BirthdayReminder
             }
             catch (IOException error)
             {
-                issues.Add(file + " — " + error.Message);
+                issues.Add(ui.Text("Common.WithDetail", file, ui.Message(error)));
                 return false;
             }
             catch (UnauthorizedAccessException error)
             {
-                issues.Add(file + " — " + error.Message);
+                issues.Add(ui.Text("Common.WithDetail", file, ui.Message(error)));
                 return false;
             }
             catch (ArgumentException error)
             {
-                issues.Add(file + " — " + error.Message);
+                issues.Add(ui.Text("Common.WithDetail", file, ui.Message(error)));
                 return false;
             }
 
             var validationIssues = new List<string>();
-            List<CatalogVersion> versions = ParseVersions(file, contents, validationIssues);
+            List<CatalogVersion> versions = ParseVersions(file, contents, validationIssues, ui);
             issues.AddRange(validationIssues);
             if (versions.Count == 0 || (validationIssues.Count != 0 && !acceptPartial(validationIssues)))
                 return false;
@@ -177,55 +269,59 @@ namespace BirthdayReminder
                 {
                     if (!File.Exists(destination))
                     {
-                        issues.Add(destination + " — " + error.Message);
+                        issues.Add(ui.Text("Common.WithDetail", destination, ui.Message(error)));
                         return false;
                     }
                 }
                 catch (UnauthorizedAccessException error)
                 {
-                    issues.Add(destination + " — " + error.Message);
+                    issues.Add(ui.Text("Common.WithDetail", destination, ui.Message(error)));
                     return false;
                 }
             }
         }
 
-        private static List<CatalogVersion> ReadFile(string file, List<string> issues)
+        private static List<CatalogVersion> ReadFile(string file, List<string> issues, UiLocale ui, bool downloaded = false)
         {
             try
             {
-                return ParseVersions(file, JsonFiles.ReadText(file), issues);
+                string contents = JsonFiles.ReadText(file);
+                if (!downloaded)
+                    return ParseVersions(file, contents, issues, ui);
+                var package = JsonFiles.Parse(contents) as Dictionary<string, object>;
+                var catalogs = JsonFiles.Array(package, "catalogs");
+                if (string.IsNullOrEmpty(JsonFiles.Text(package, "revision")) || catalogs == null || catalogs.Count == 0)
+                    throw new UiFormatException("Errors.BadPagesPackage");
+                return ParseRecords(file, catalogs, issues, ui, downloaded: true);
             }
-            catch (IOException error)
+            catch (Exception error)
             {
-                issues.Add(file + " — " + error.Message);
-            }
-            catch (UnauthorizedAccessException error)
-            {
-                issues.Add(file + " — " + error.Message);
-            }
-            catch (ArgumentException error)
-            {
-                issues.Add(file + " — " + error.Message);
+                if (!(error is IOException || error is UnauthorizedAccessException || error is ArgumentException
+                    || error is FormatException || error is OverflowException))
+                    throw;
+                issues.Add(ui.Text("Common.WithDetail", file, ui.Message(error)));
             }
             return new List<CatalogVersion>();
         }
 
-        private static List<CatalogVersion> ParseVersions(string path, string json, List<string> issues)
+        private static List<CatalogVersion> ParseVersions(string path, string json, List<string> issues, UiLocale ui)
         {
-            var versions = new List<CatalogVersion>();
-            object root;
             try
             {
-                root = JsonFiles.Parse(json);
+                return ParseRecords(path, JsonFiles.Parse(json), issues, ui);
             }
             catch (Exception error)
             {
                 if (!(error is FormatException || error is ArgumentException || error is OverflowException))
                     throw;
-                issues.Add(path + " — " + error.Message);
-                return versions;
+                issues.Add(ui.Text("Common.WithDetail", path, ui.Message(error)));
+                return new List<CatalogVersion>();
             }
+        }
 
+        private static List<CatalogVersion> ParseRecords(string path, object root, List<string> issues, UiLocale ui, bool downloaded = false)
+        {
+            var versions = new List<CatalogVersion>();
             var items = root as List<object>;
             if (items == null)
                 items = new List<object> { root };
@@ -244,13 +340,13 @@ namespace BirthdayReminder
                     || timestamp == null || !TimestampPattern.IsMatch(timestamp)
                     || !DateTimeOffset.TryParse(timestamp, CultureInfo.InvariantCulture, DateTimeStyles.None, out instant))
                 {
-                    issues.Add(location + " — expected universeId, language and an ISO 8601 timestamp with a time zone.");
+                    issues.Add(ui.Text("Errors.CatalogMetadata", location));
                     continue;
                 }
 
                 if (!ValidateRecords(fields, "series") || !ValidateRecords(fields, "characters"))
                 {
-                    issues.Add(location + " — series and characters must be arrays of objects with distinct IDs.");
+                    issues.Add(ui.Text("Errors.CatalogRecords", location));
                     continue;
                 }
 
@@ -260,6 +356,7 @@ namespace BirthdayReminder
                     Language = language.ToUpperInvariant(),
                     Timestamp = instant.ToUniversalTime(),
                     Location = location,
+                    Downloaded = downloaded,
                     Fields = fields
                 });
             }
@@ -285,14 +382,14 @@ namespace BirthdayReminder
         }
 
         private static Universe BuildUniverse(string id, MergedUniverse source, Dictionary<string, MergedUniverse> versions,
-            string language, List<string> issues)
+            string language, List<string> issues, UiLocale ui)
         {
             string color = JsonFiles.Text(source.Fields, "backgroundColor");
             int rgb;
             if (string.IsNullOrWhiteSpace(JsonFiles.Text(source.Fields, "name")) || color == null || color.Length != 7
                 || color[0] != '#' || !int.TryParse(color.Substring(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out rgb))
             {
-                issues.Add(source.Location + " — " + id + " requires an EN-US name and a #RRGGBB backgroundColor.");
+                issues.Add(ui.Text("Errors.CatalogNameAndColor", source.Location, id));
                 return null;
             }
 
@@ -302,7 +399,7 @@ namespace BirthdayReminder
             FillEntry(universe, id, source.Fields, translation == null ? null : translation.Fields);
             foreach (var series in source.Series)
             {
-                if (!HasName(series.Key, series.Value, source.Location, issues))
+                if (!HasName(series.Key, series.Value, source.Location, issues, ui))
                     continue;
                 var entry = new CatalogEntry();
                 FillEntry(entry, series.Key, series.Value, Record(translation == null ? null : translation.Series, series.Key));
@@ -312,11 +409,11 @@ namespace BirthdayReminder
             var knownSeries = new HashSet<string>(universe.Series.Select(series => series.Id), StringComparer.Ordinal);
             foreach (var character in source.Characters)
             {
-                if (!HasName(character.Key, character.Value, source.Location, issues))
+                if (!HasName(character.Key, character.Value, source.Location, issues, ui))
                     continue;
                 var entry = new Character
                 {
-                    Birthday = ReadBirthday(character.Value, source.Location, character.Key, issues),
+                    Birthday = ReadBirthday(character.Value, source.Location, character.Key, issues, ui),
                     SeriesIds = new List<string>(),
                     BirthdaySource = JsonFiles.Text(character.Value, "birthdaySource"),
                     SearchNames = versions.Values
@@ -328,7 +425,7 @@ namespace BirthdayReminder
                 {
                     string seriesId = value as string;
                     if (seriesId == null || !knownSeries.Contains(seriesId))
-                        issues.Add(source.Location + " — " + character.Key + " refers to an unknown series: " + value);
+                        issues.Add(ui.Text("Errors.UnknownSeries", source.Location, character.Key, value));
                     else if (!entry.SeriesIds.Contains(seriesId))
                         entry.SeriesIds.Add(seriesId);
                 }
@@ -337,15 +434,15 @@ namespace BirthdayReminder
             return universe;
         }
 
-        private static bool HasName(string id, Dictionary<string, object> fields, string location, List<string> issues)
+        private static bool HasName(string id, Dictionary<string, object> fields, string location, List<string> issues, UiLocale ui)
         {
             if (!string.IsNullOrWhiteSpace(JsonFiles.Text(fields, "name")))
                 return true;
-            issues.Add(location + " — " + id + " requires an EN-US name.");
+            issues.Add(ui.Text("Errors.CatalogName", location, id));
             return false;
         }
 
-        private static Birthday ReadBirthday(Dictionary<string, object> fields, string location, string id, List<string> issues)
+        private static Birthday ReadBirthday(Dictionary<string, object> fields, string location, string id, List<string> issues, UiLocale ui)
         {
             var date = JsonFiles.Object(fields, "birthday");
             if (date == null)
@@ -358,12 +455,12 @@ namespace BirthdayReminder
             };
             if (birthday.Month < 1 || birthday.Month > 12)
             {
-                issues.Add(location + " — " + id + " has an invalid birth month.");
+                issues.Add(ui.Text("Errors.InvalidBirthMonth", location, id));
                 birthday.Month = null;
             }
             if (birthday.Day < 1 || birthday.Day > (birthday.Month.HasValue ? DateTime.DaysInMonth(2000, birthday.Month.Value) : 31))
             {
-                issues.Add(location + " — " + id + " has an invalid birth day.");
+                issues.Add(ui.Text("Errors.InvalidBirthDay", location, id));
                 birthday.Day = null;
             }
             return birthday;
@@ -385,6 +482,7 @@ namespace BirthdayReminder
 
         private sealed class CatalogVersion
         {
+            public bool Downloaded;
             public string UniverseId;
             public string Language;
             public DateTimeOffset Timestamp;

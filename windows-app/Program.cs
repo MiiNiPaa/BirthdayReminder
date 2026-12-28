@@ -16,6 +16,9 @@ namespace BirthdayReminder
         public static void Main(string[] args)
         {
             bool fromStartup = Array.IndexOf(args, StartupRegistration.Argument) >= 0;
+            string roaming = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BirthdayReminder");
+            string local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BirthdayReminder");
+            var paths = new AppPaths(AppDomain.CurrentDomain.BaseDirectory, roaming, local);
             string user;
             using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
                 user = identity.User.Value;
@@ -25,14 +28,10 @@ namespace BirthdayReminder
                 if (!firstInstance)
                 {
                     if (!fromStartup)
-                        MessageBox.Show("Birthday Reminder is already running.", "Birthday Reminder",
-                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        ShowAlreadyRunning(paths);
                     return;
                 }
 
-                string roaming = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BirthdayReminder");
-                string local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BirthdayReminder");
-                var paths = new AppPaths(AppDomain.CurrentDomain.BaseDirectory, roaming, local);
                 if (fromStartup && paths.IsPortable)
                     return;
 
@@ -78,6 +77,20 @@ namespace BirthdayReminder
                     }
                 }
             }
+        }
+
+        private static void ShowAlreadyRunning(AppPaths paths)
+        {
+            string language = UiLocale.English;
+            try { language = new AppSettings(paths.SettingsFile).Language; }
+            catch (Exception error)
+            {
+                if (!(error is IOException || error is UnauthorizedAccessException || error is FormatException
+                    || error is ArgumentException || error is OverflowException))
+                    throw;
+            }
+            var ui = new UiLocale(paths.LocalesFolder, language);
+            MessageBox.Show(ui.Text("App.AlreadyRunning"), ui.Text("App.Name"), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }

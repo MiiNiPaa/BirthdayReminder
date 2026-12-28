@@ -55,7 +55,7 @@ namespace BirthdayReminder
                     character = current;
                 }
             }
-            birthdayCharacterTab.Text = Local("Character", "Персонаж");
+            birthdayCharacterTab.Text = T("Common.Character");
             birthdayCharacterSheet.UpdateLocale();
             birthdayCharacterSheet.Bind(universe, character, !openedCharacter.IsTest);
         }
@@ -153,17 +153,17 @@ namespace BirthdayReminder
 
             public void UpdateLocale()
             {
-                overrideBox.AccessibleName = owner.Local("Character reminder preference", "Режим напоминаний о персонаже");
+                overrideBox.AccessibleName = owner.T("Character.ReminderPreference");
                 binding = true;
                 overrideBox.Items.Clear();
-                overrideBox.Items.AddRange(new object[] { owner.Local("By series", "По сериям"),
-                    owner.Local("Always", "Всегда"), owner.Local("Never", "Никогда") });
+                overrideBox.Items.AddRange(new object[] { owner.T("Character.BySeries"),
+                    owner.T("Character.Always"), owner.T("Character.Never") });
                 binding = false;
-                birthdayLabel.Text = owner.Local("Birthday", "День рождения");
-                universeLabel.Text = owner.Local("Universe", "Вселенная");
-                appearancesLabel.Text = owner.Local("Series", "Серии");
-                descriptionLabel.Text = owner.Local("Description", "Описание");
-                birthdaySource.Text = owner.Local("Birthday source", "Источник даты рождения");
+                birthdayLabel.Text = owner.T("Character.Birthday");
+                universeLabel.Text = owner.T("Common.Universe");
+                appearancesLabel.Text = owner.T("Character.Series");
+                descriptionLabel.Text = owner.T("Character.Description");
+                birthdaySource.Text = owner.T("Character.BirthdaySource");
             }
 
             public void Bind(Universe universe, Character character, bool editable = true)
@@ -174,7 +174,7 @@ namespace BirthdayReminder
                 appearancesValue.Text = string.Join(Environment.NewLine, universe.Series
                     .Where(series => character.SeriesIds.Contains(series.Id)).OrderBy(series => series.Name, owner.NameComparer()).Select(series => series.Name));
                 if (appearancesValue.Text.Length == 0)
-                    appearancesValue.Text = owner.Local("No linked series", "Без привязки к сериям");
+                    appearancesValue.Text = owner.T("Character.NoSeries");
                 descriptionValue.Text = character.Description;
                 descriptionLabel.Visible = descriptionValue.Visible = !string.IsNullOrWhiteSpace(character.Description);
                 Uri source;
@@ -213,7 +213,7 @@ namespace BirthdayReminder
                 }
                 catch (Win32Exception error)
                 {
-                    MessageBox.Show(owner, error.Message, owner.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(owner, owner.ui.Message(error), owner.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
         }

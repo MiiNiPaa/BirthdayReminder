@@ -63,7 +63,7 @@ namespace BirthdayReminder
         private ToastNotifier notifier;
 
         public WindowsNotifications(Action<NotificationTarget> activate)
-            : this(AppId, ClassId, "Birthday Reminder", activate)
+            : this(AppId, ClassId, UiLocale.BuiltIn.Text("App.Name"), activate)
         {
         }
 
@@ -103,7 +103,7 @@ namespace BirthdayReminder
                 setting = NotificationSetting.Enabled;
             }
             if (setting != NotificationSetting.Enabled)
-                throw new InvalidOperationException("Windows notifications are disabled (" + setting + ").");
+                throw new UiFormatException("Errors.NotificationsDisabled", setting);
             notifier.Show(request.CreateNotification());
         }
 
@@ -124,7 +124,7 @@ namespace BirthdayReminder
             // The shell uses this shortcut to associate the app ID with an activator and keep toasts in history.
             string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
             if (string.IsNullOrEmpty(programs))
-                throw new InvalidOperationException("The user's Start menu directory is unavailable.");
+                throw new UiFormatException("Errors.StartMenuUnavailable");
             string folder = Path.Combine(programs, displayName);
             Directory.CreateDirectory(folder);
             ToastShortcut.Save(Path.Combine(folder, displayName + ".lnk"), executable, appId, classId);

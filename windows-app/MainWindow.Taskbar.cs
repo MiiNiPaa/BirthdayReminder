@@ -7,7 +7,7 @@ namespace BirthdayReminder
 {
     internal sealed partial class MainWindow
     {
-        private string taskbarIssue;
+        private Exception taskbarIssue;
         private DateTime nextTaskbarAttemptUtc;
 
         private bool TaskbarAvailable { get { return taskbar != null && taskbar.Supported; } }
@@ -37,7 +37,7 @@ namespace BirthdayReminder
             BirthdayEvent first = today.Count > 0 ? today[0] : null;
             string text = first == null ? "" : first.Character.Name;
             if (today.Count > 1)
-                text += " +" + (today.Count - 1);
+                text = T("Taskbar.WithRemaining", text, today.Count - 1);
             if (!PublishTaskbar(current.Date, text, first == null ? null : first.Universe))
                 nextTaskbarAttemptUtc = utcNow.AddMinutes(1);
         }
@@ -60,7 +60,7 @@ namespace BirthdayReminder
             {
                 if (!(StorageError(error) || error is ExternalException || error is SecurityException))
                     throw;
-                taskbarIssue = error.Message;
+                taskbarIssue = error;
                 RefreshDiagnostics();
                 return false;
             }

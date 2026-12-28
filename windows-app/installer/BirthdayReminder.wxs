@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Birthday Reminder" Language="1033" Version="$(var.ProductVersion)"
+           Manufacturer="MiiNiPaa" UpgradeCode="70ACCD43-6C1D-4864-A631-E7C91EFEB09E">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" />
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of Birthday Reminder is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <Property Id="NETFRAMEWORKRELEASE" Secure="yes">
+      <RegistrySearch Id="FindNetFrameworkRelease" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"
+                      Name="Release" Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="WINDOWSMAJOR" Secure="yes">
+      <RegistrySearch Id="FindWindowsMajorVersion" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentMajorVersionNumber" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="Birthday Reminder requires Windows 10 or 11 on x64.">
+      Installed OR (VersionNT64 AND WINDOWSMAJOR = "#10")
+    </Condition>
+    <Condition Message="Birthday Reminder requires .NET Framework 4.8 or later. Run the MSI with its user interface or install .NET Framework first.">
+      Installed OR NETFRAMEWORKRELEASE &gt;= "#528040"
+    </Condition>
+    <Binary Id="InstallFrameworkExe" SourceFile="$(var.FrameworkHelper)" />
+    <CustomAction Id="InstallFramework" BinaryKey="InstallFrameworkExe" ExeCommand=""
+                  Execute="immediate" Return="check" />
+    <CustomAction Id="MarkFrameworkInstalled" Property="NETFRAMEWORKRELEASE" Value="#528040" />
+    <InstallUISequence>
+      <!-- Install the prerequisite before the Windows Installer execute sequence acquires its lock.
+           AppSearch runs only once. The helper verifies the new registry value before returning success. -->
+      <Custom Action="InstallFramework" After="AppSearch">
+        NOT Installed AND VersionNT64 AND WINDOWSMAJOR = "#10" AND NOT (NETFRAMEWORKRELEASE &gt;= "#528040")
+      </Custom>
+      <Custom Action="MarkFrameworkInstalled" After="InstallFramework">
+        NOT Installed AND VersionNT64 AND WINDOWSMAJOR = "#10" AND NOT (NETFRAMEWORKRELEASE &gt;= "#528040")
+      </Custom>
+      <Show Dialog="ProgressDlg" Before="ExecuteAction">1</Show>
+      <Show Dialog="ExitDialog" OnExit="success">1</Show>
+    </InstallUISequence>
+    <UIRef Id="WixUI_Common" />
+    <UI>
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ExitDialog" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return">1</Publish>
+    </UI>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="INSTALLFOLDER" Name="Birthday Reminder">
+          <Component Id="Application" Guid="80767E01-52C3-4111-9ECA-D683C7A4C160" Win64="yes">
+            <File Id="ApplicationExe" Source="$(var.Payload)\BirthdayReminder.exe" />
+            <File Id="DeskBandDll" Source="$(var.Payload)\BirthdayReminder.Taskbar.3.dll" />
+            <Shortcut Id="BirthdayReminderShortcut" Directory="ApplicationMenuFolder" Name="Birthday Reminder"
+                      Target="[#ApplicationExe]" WorkingDirectory="INSTALLFOLDER" />
+            <RemoveFolder Id="RemoveApplicationFolder" On="uninstall" />
+            <RemoveFolder Id="RemoveMenuFolder" Directory="ApplicationMenuFolder" On="uninstall" />
+            <RegistryValue Root="HKCU" Key="Software\MiiNiPaa\BirthdayReminder\Installer"
+                           Name="Application" Type="integer" Value="1" KeyPath="yes" />
+          </Component>
+          <Directory Id="LocaleFolder" Name="locales">
+            <Component Id="Locales" Guid="CAF396B3-E06A-46CE-B432-1AD359B67AFD" Win64="yes">
+              <File Id="EnglishLocale" Source="$(var.Payload)\locales\EN-US.json" />
+              <File Id="RussianLocale" Source="$(var.Payload)\locales\RU-RU.json" />
+              <RemoveFolder Id="RemoveLocaleFolder" On="uninstall" />
+              <RegistryValue Root="HKCU" Key="Software\MiiNiPaa\BirthdayReminder\Installer"
+                             Name="Locales" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ApplicationMenuFolder" Name="Birthday Reminder" />
+      </Directory>
+    </Directory>
+
+    <Feature Id="Main" Title="Birthday Reminder" Level="1" Absent="disallow">
+      <ComponentRef Id="Application" />
+      <ComponentRef Id="Locales" />
+    </Feature>
+  </Product>
+</Wix>

@@ -19,7 +19,7 @@ namespace BirthdayReminder
                 var link = (IShellLink) shellObject;
                 link.SetPath(executable);
                 link.SetWorkingDirectory(Path.GetDirectoryName(executable));
-                link.SetDescription("Birthday Reminder");
+                link.SetDescription(UiLocale.BuiltIn.Text("App.Name"));
 
                 var store = (IPropertyStore) shellObject;
                 var idKey = new PropertyKey { Format = AppUserModel, Id = 5 };

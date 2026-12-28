@@ -25,7 +25,7 @@ namespace BirthdayReminder
                     throw;
                 startupBox.Checked = false;
                 startupBox.Enabled = false;
-                startupIssue = error.Message;
+                startupIssue = error;
             }
             finally
             {
@@ -47,8 +47,8 @@ namespace BirthdayReminder
             {
                 if (!(error is COMException || StorageError(error)))
                     throw;
-                MessageBox.Show(this, Local("Could not change automatic startup.", "Не удалось изменить автозапуск.")
-                    + Environment.NewLine + error.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, T("Settings.StartupError")
+                    + Environment.NewLine + ui.Message(error), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             RefreshStartupOnSettingsTab();
         }

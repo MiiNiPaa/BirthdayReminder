@@ -14,14 +14,17 @@ namespace BirthdayReminder
         private readonly TabPage todayTab = new TabPage();
         private readonly TabPage catalogTab = new TabPage();
         private readonly TabPage settingsTab = new TabPage();
+        private readonly Label brand = new Label();
         private readonly Button diagnosticNotice = new Button();
         private readonly Label todayDate = new Label();
         private readonly Label todaySummary = new Label();
         private readonly Label upcomingHeading = new Label();
+        private readonly Label recentHeading = new Label();
         private readonly Button todayAction = new Button();
         private readonly Button dismissFromMain = new Button();
         private readonly ListView todayList = new ListView();
         private readonly ListView upcomingList = new ListView();
+        private readonly ListView recentList = new ListView();
         private readonly Label settingsHeading = new Label();
         private readonly ComboBox languageBox = new ComboBox();
         private readonly Label languageLabel = new Label();
@@ -41,12 +44,13 @@ namespace BirthdayReminder
         private readonly Button notificationPreview = new Button();
         private readonly LinkLabel windowsNotificationsLink = new LinkLabel();
         private readonly Button folderButton = new Button();
+        private readonly Button translationsFolderButton = new Button();
         private readonly Label diagnosticsHeading = new Label();
         private readonly TextBox diagnostics = new TextBox();
 
         private void BuildLayout()
         {
-            Text = "Birthday Reminder";
+            Text = T("App.Name");
             Font = new Font("Segoe UI", 10);
             AutoScaleMode = AutoScaleMode.Dpi;
             BackColor = Color.FromArgb(246, 242, 250);
@@ -59,14 +63,10 @@ namespace BirthdayReminder
             frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));
             frame.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             var header = new Panel { Dock = DockStyle.Fill };
-            var brand = new Label
-            {
-                Text = Text,
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Font = new Font(Font.FontFamily, 22, FontStyle.Bold),
-                ForeColor = Ink
-            };
+            brand.Dock = DockStyle.Fill;
+            brand.TextAlign = ContentAlignment.MiddleLeft;
+            brand.Font = new Font(Font.FontFamily, 22, FontStyle.Bold);
+            brand.ForeColor = Ink;
             StyleButton(diagnosticNotice, false);
             diagnosticNotice.Dock = DockStyle.Right;
             diagnosticNotice.Height = 34;
@@ -77,7 +77,7 @@ namespace BirthdayReminder
             frame.Controls.Add(header, 0, 0);
             frame.Controls.Add(tabs, 0, 1);
             tabs.Dock = DockStyle.Fill;
-            tabs.TabPages.AddRange(new[] { todayTab, catalogTab, settingsTab });
+            tabs.TabPages.AddRange(new[] { todayTab, catalogTab, settingsTab, downloadsTab });
             foreach (TabPage page in tabs.TabPages)
                 page.BackColor = Color.White;
             Controls.Add(frame);
@@ -85,11 +85,15 @@ namespace BirthdayReminder
             BuildTodayLayout();
             BuildCatalogLayout();
             BuildSettingsLayout();
+            BuildDownloadsLayout();
         }
 
         private void BuildTodayLayout()
         {
             var content = PageGrid(todayTab, 5);
+            content.ColumnCount = 2;
+            content.ColumnStyles[0].Width = 50;
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             content.RowStyles.Add(new RowStyle(SizeType.Percent, 43));
@@ -97,6 +101,7 @@ namespace BirthdayReminder
             content.RowStyles.Add(new RowStyle(SizeType.Percent, 57));
             Heading(todayDate);
             content.Controls.Add(todayDate, 0, 0);
+            content.SetColumnSpan(todayDate, 2);
 
             var tools = new Panel { Dock = DockStyle.Fill };
             TextLabel(todaySummary);
@@ -118,11 +123,12 @@ namespace BirthdayReminder
             tools.Controls.Add(dismissFromMain);
             tools.Controls.Add(todayAction);
             content.Controls.Add(tools, 0, 1);
+            content.SetColumnSpan(tools, 2);
 
-            StyleList(todayList);
-            StyleList(upcomingList);
-            foreach (ListView list in new[] { todayList, upcomingList })
+            foreach (ListView list in new[] { todayList, upcomingList, recentList })
             {
+                StyleList(list);
+                list.ShowItemToolTips = true;
                 list.Activation = ItemActivation.OneClick;
                 list.ItemActivate += (sender, args) =>
                 {
@@ -131,9 +137,13 @@ namespace BirthdayReminder
                 };
             }
             content.Controls.Add(todayList, 0, 2);
+            content.SetColumnSpan(todayList, 2);
             Heading(upcomingHeading);
+            Heading(recentHeading);
             content.Controls.Add(upcomingHeading, 0, 3);
+            content.Controls.Add(recentHeading, 1, 3);
             content.Controls.Add(upcomingList, 0, 4);
+            content.Controls.Add(recentList, 1, 4);
         }
 
         private void BuildSettingsLayout()
@@ -216,9 +226,12 @@ namespace BirthdayReminder
 
             content.Controls.Add(BuildNotificationOptions(), 0, 2);
             StyleButton(folderButton, false);
-            folderButton.Anchor = AnchorStyles.Left | AnchorStyles.Top;
-            folderButton.Click += (sender, args) => OpenCatalogFolder();
-            content.Controls.Add(folderButton, 0, 3);
+            StyleButton(translationsFolderButton, false);
+            folderButton.Click += (sender, args) => OpenFolder(paths.CatalogFolder);
+            translationsFolderButton.Click += (sender, args) => OpenFolder(paths.LocalesFolder);
+            var folderButtons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true };
+            folderButtons.Controls.AddRange(new Control[] { folderButton, translationsFolderButton });
+            content.Controls.Add(folderButtons, 0, 3);
             Heading(diagnosticsHeading);
             content.Controls.Add(diagnosticsHeading, 0, 4);
             ReadOnlyText(diagnostics, true);
@@ -279,38 +292,42 @@ namespace BirthdayReminder
 
         private void LocalizeControls()
         {
-            todayTab.Text = Local("Today", "Сегодня");
-            catalogTab.Text = Local("Catalog", "Каталог");
-            settingsTab.Text = Local("Settings", "Настройки");
-            diagnosticNotice.Text = Local("Diagnostics", "Диагностика");
-            dismissFromMain.Text = Local("Dismiss reminder", "Закрыть карточку");
-            upcomingHeading.Text = Local("Next 30 days", "Ближайшие 30 дней");
+            Text = brand.Text = T("App.Name");
+            todayTab.Text = T("Today.Tab");
+            catalogTab.Text = T("Catalog.Tab");
+            settingsTab.Text = T("Settings.Tab");
+            diagnosticNotice.Text = T("Diagnostics.Button");
+            dismissFromMain.Text = T("Today.DismissCard");
+            upcomingHeading.Text = T("Today.Upcoming", BirthdayListDays);
+            recentHeading.Text = T("Today.Recent", BirthdayListDays);
             LocalizeCatalog();
-            settingsHeading.Text = Local("Reminders and language", "Напоминания и язык");
-            languageLabel.Text = languageBox.AccessibleName = Local("Language", "Язык");
-            timeLabel.Text = timePicker.AccessibleName = Local("Reminder time", "Время напоминания");
-            leapDayLabel.Text = leapDayBox.AccessibleName = Local("February 29 in non-leap years", "29 февраля в невисокосные годы");
+            settingsHeading.Text = T("Settings.Heading");
+            languageLabel.Text = languageBox.AccessibleName = T("Settings.Language");
+            timeLabel.Text = timePicker.AccessibleName = T("Settings.ReminderTime");
+            leapDayLabel.Text = leapDayBox.AccessibleName = T("Settings.LeapDay");
             leapDayBox.Items.Clear();
-            leapDayBox.Items.AddRange(new object[] { Local("February 28", "28 февраля"),
-                Local("March 1", "1 марта"), Local("Skip the year", "Пропускать год") });
-            startupBox.Text = Local("Automatic startup", "Автоматический запуск");
-            startupUnavailable.Text = Local("Automatic startup is unavailable in the portable version.",
-                "Автозапуск недоступен в портативной версии");
-            notificationHeading.Text = Local("Notification methods", "Способы показа");
-            compactCardBox.Text = Local("Compact card near the taskbar", "Компактная карточка у панели задач");
-            toastBannerBox.Text = Local("Windows notification banner", "Всплывающее системное уведомление");
-            notificationCenterBox.Text = Local("Windows notification center", "Центр уведомлений Windows");
-            taskbarBandBox.Text = Local("Reminder inside the Windows 10 taskbar", "Напоминание в панели задач Windows 10");
-            bannerHint.Text = Local("Windows may keep the banner in notification history.", "Windows может сохранить баннер в центре уведомлений.");
-            taskbarHint.Text = Local("Taskbar context menu → Toolbars → Birthday Reminder", "Меню панели задач → Панели → Birthday Reminder");
-            notificationPreview.Text = Local("Send a test notification", "Отправить пробное уведомление");
-            windowsNotificationsLink.Text = Local("Windows notification settings", "Настройки уведомлений Windows");
-            folderButton.Text = Local("Open catalog folder", "Открыть папку каталога");
-            diagnosticsHeading.Text = diagnostics.AccessibleName = Local("Catalog and storage diagnostics", "Диагностика каталога и хранилища");
+            leapDayBox.Items.AddRange(new object[] { T("Settings.LeapFeb28"),
+                T("Settings.LeapMar1"), T("Settings.LeapSkip") });
+            startupBox.Text = T("Settings.AutoStartup");
+            startupUnavailable.Text = T("Settings.PortableStartup");
+            notificationHeading.Text = T("Settings.Notifications");
+            compactCardBox.Text = T("Settings.CompactCard");
+            toastBannerBox.Text = T("Settings.ToastBanner");
+            notificationCenterBox.Text = T("Settings.NotificationCenter");
+            taskbarBandBox.Text = T("Settings.Taskbar");
+            bannerHint.Text = T("Settings.BannerHint");
+            taskbarHint.Text = T("Settings.TaskbarHint");
+            notificationPreview.Text = T("Settings.Preview");
+            windowsNotificationsLink.Text = T("Settings.WindowsNotifications");
+            folderButton.Text = T("Settings.OpenCatalogFolder");
+            translationsFolderButton.Text = T("Settings.OpenTranslations");
+            diagnosticsHeading.Text = diagnostics.AccessibleName = T("Diagnostics.Heading");
             todayList.AccessibleName = todayTab.Text;
             upcomingList.AccessibleName = upcomingHeading.Text;
-            SetColumns(todayList, Local("Character", "Персонаж"), Local("Universe", "Вселенная"), Local("Date", "Дата"));
-            SetColumns(upcomingList, Local("Character", "Персонаж"), Local("Universe", "Вселенная"), Local("Date", "Дата"));
+            recentList.AccessibleName = recentHeading.Text;
+            foreach (ListView list in new[] { todayList, upcomingList, recentList })
+                SetColumns(list, T("Common.Character"), T("Common.Universe"), T("Common.Date"));
+            LocalizeDownloads();
         }
 
         private static TableLayoutPanel PageGrid(TabPage page, int rows)

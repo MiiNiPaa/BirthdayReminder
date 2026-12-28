@@ -9,6 +9,7 @@ namespace BirthdayReminder
     internal sealed class AppPaths
     {
         public readonly string CatalogFolder;
+        public readonly string LocalesFolder;
         public readonly string SettingsFile;
         public readonly string DeviceStateFile;
         public readonly CatalogStore Catalogs;
@@ -17,11 +18,13 @@ namespace BirthdayReminder
         public AppPaths(string programFolder, string roamingFolder, string deviceFolder)
         {
             CatalogFolder = Path.Combine(roamingFolder, "data");
+            LocalesFolder = Path.Combine(programFolder, "locales");
             string portable = Path.Combine(programFolder, "portable.json");
             IsPortable = File.Exists(portable);
             SettingsFile = IsPortable ? portable : Path.Combine(roamingFolder, "settings.json");
             DeviceStateFile = Path.Combine(deviceFolder, "reminder-state.json");
-            Catalogs = new CatalogStore(Path.Combine(programFolder, "data"), CatalogFolder);
+            string downloads = Path.Combine(IsPortable ? programFolder : roamingFolder, "catalog-downloads");
+            Catalogs = new CatalogStore(Path.Combine(programFolder, "data"), CatalogFolder, downloads);
         }
     }
 
@@ -37,10 +40,10 @@ namespace BirthdayReminder
                 ? JsonFiles.Parse(JsonFiles.ReadText(path)) as Dictionary<string, object>
                 : new Dictionary<string, object>(StringComparer.Ordinal);
             if (fields == null)
-                throw new FormatException("The settings file must contain a JSON object.");
+                throw new UiFormatException("Errors.SettingsObject");
             object version = JsonFiles.Field(fields, "schemaVersion");
             if (version != null && JsonFiles.Integer(fields, "schemaVersion") != 1)
-                throw new FormatException("This version of Birthday Reminder cannot read the settings format.");
+                throw new UiFormatException("Errors.SettingsVersion");
         }
 
         private AppSettings()
@@ -57,8 +60,7 @@ namespace BirthdayReminder
         {
             get
             {
-                string value = JsonFiles.Text(fields, "language");
-                return string.IsNullOrWhiteSpace(value) ? "EN-US" : value.ToUpperInvariant();
+                return UiLocale.NormalizeCode(JsonFiles.Text(fields, "language"));
             }
             set { fields["language"] = value; }
         }
@@ -202,7 +204,7 @@ namespace BirthdayReminder
         public void Save()
         {
             if (path == null)
-                throw new IOException("Repair the settings file before saving preferences.");
+                throw new UiFormatException("Errors.SettingsRepair");
             fields["schemaVersion"] = 1;
             JsonFiles.Save(path, fields);
         }
@@ -266,7 +268,7 @@ namespace BirthdayReminder
                 ? JsonFiles.Parse(JsonFiles.ReadText(path)) as Dictionary<string, object>
                 : new Dictionary<string, object>(StringComparer.Ordinal);
             if (dates == null)
-                throw new FormatException("The reminder state must contain a JSON object.");
+                throw new UiFormatException("Errors.ReminderState");
         }
 
         public DailyDelivery For(DateTime date)

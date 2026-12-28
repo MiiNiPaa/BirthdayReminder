@@ -119,7 +119,7 @@ namespace BirthdayReminder
         private void RegisterBand()
         {
             if (!File.Exists(modulePath))
-                throw new FileNotFoundException("The Windows 10 taskbar component is missing.", modulePath);
+                throw new UiFormatException("Errors.TaskbarComponentMissing", modulePath);
 
             bool registrationChanged;
             using (RegistryKey clsid = Registry.CurrentUser.CreateSubKey(ClassesPath + ClassId))

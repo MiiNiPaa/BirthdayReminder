@@ -15,24 +15,30 @@ namespace BirthdayReminder
         public TestBirthday(Func<long> timestamp)
         {
             this.timestamp = timestamp ?? Stopwatch.GetTimestamp;
-            var series = new CatalogEntry { Id = "test-series", Name = "Тестовая", Description = "" };
+            var series = new CatalogEntry { Id = "test-series", Description = "" };
             Character = new Character
             {
                 Id = "test-character",
-                Name = "Тестовна",
-                Description = "День рождения сегодня. Любого дня.",
                 Birthday = new Birthday(),
                 SeriesIds = new List<string> { series.Id }
             };
             Universe = new Universe
             {
                 Id = "test-universe",
-                Name = "Тест",
                 Description = "",
                 Color = 0x65379c,
                 Characters = new List<Character> { Character },
                 Series = new List<CatalogEntry> { series }
             };
+            Localize(UiLocale.BuiltIn);
+        }
+
+        public void Localize(UiLocale ui)
+        {
+            Character.Name = ui.Text("Preview.CharacterName");
+            Character.Description = ui.Text("Preview.CharacterDescription");
+            Universe.Name = ui.Text("Preview.Universe");
+            Universe.Series[0].Name = ui.Text("Preview.Series");
         }
 
         public void Start(DateTime date)

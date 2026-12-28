@@ -14,9 +14,44 @@ namespace BirthdayReminder
 
         public static string ReadText(string path)
         {
-            byte[] bytes = File.ReadAllBytes(path);
+            return Decode(File.ReadAllBytes(path));
+        }
+
+        public static string Decode(byte[] bytes)
+        {
             int start = bytes.Length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf ? 3 : 0;
             return Utf8.GetString(bytes, start, bytes.Length - start);
+        }
+
+        public static bool SameValue(object first, object second)
+        {
+            var left = first as Dictionary<string, object>;
+            var right = second as Dictionary<string, object>;
+            if (left != null && right != null)
+            {
+                if (left.Count != right.Count)
+                    return false;
+                foreach (var field in left)
+                {
+                    object value;
+                    if (!right.TryGetValue(field.Key, out value) || !SameValue(field.Value, value))
+                        return false;
+                }
+                return true;
+            }
+
+            var leftItems = first as List<object>;
+            var rightItems = second as List<object>;
+            if (leftItems != null && rightItems != null)
+            {
+                if (leftItems.Count != rightItems.Count)
+                    return false;
+                for (int i = 0; i < leftItems.Count; i++)
+                    if (!SameValue(leftItems[i], rightItems[i]))
+                        return false;
+                return true;
+            }
+            return Equals(first, second);
         }
 
         public static object Parse(string text)
@@ -106,17 +141,17 @@ namespace BirthdayReminder
                 object value = Value(0);
                 SkipSpace();
                 if (position != text.Length)
-                    throw Invalid("Expected the end of the JSON file");
+                    throw Invalid("Errors.JsonExpectedEnd");
                 return value;
             }
 
             private object Value(int depth)
             {
                 if (depth > 100)
-                    throw Invalid("JSON nesting exceeds 100 levels");
+                    throw Invalid("Errors.JsonTooDeep");
                 SkipSpace();
                 if (position == text.Length)
-                    throw Invalid("Expected a JSON value");
+                    throw Invalid("Errors.JsonExpectedValue");
                 switch (text[position])
                 {
                     case '{': return ObjectValue(depth + 1);
@@ -128,7 +163,7 @@ namespace BirthdayReminder
                     default:
                         Match token = Number.Match(text, position);
                         if (!token.Success)
-                            throw Invalid("Expected a JSON value");
+                            throw Invalid("Errors.JsonExpectedValue");
                         position += token.Length;
                         long integer;
                         if (long.TryParse(token.Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out integer))
@@ -180,7 +215,7 @@ namespace BirthdayReminder
                     if (character == '"')
                         return value.ToString();
                     if (character < ' ')
-                        throw Invalid("Control character inside a JSON string");
+                        throw Invalid("Errors.JsonControlCharacter");
                     if (character != '\\')
                     {
                         value.Append(character);
@@ -202,20 +237,20 @@ namespace BirthdayReminder
                             ushort hex;
                             if (text.Length - position < 4 || !ushort.TryParse(text.Substring(position, 4),
                                 NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out hex))
-                                throw Invalid("Invalid Unicode escape");
+                                throw Invalid("Errors.JsonUnicodeEscape");
                             value.Append((char)hex);
                             position += 4;
                             break;
-                        default: throw Invalid("Invalid JSON string escape");
+                        default: throw Invalid("Errors.JsonStringEscape");
                     }
                 }
-                throw Invalid("Unterminated JSON string");
+                throw Invalid("Errors.JsonUnterminatedString");
             }
 
             private object Literal(string word, object result)
             {
                 if (text.Length - position < word.Length || string.CompareOrdinal(text, position, word, 0, word.Length) != 0)
-                    throw Invalid("Invalid JSON literal");
+                    throw Invalid("Errors.JsonLiteral");
                 position += word.Length;
                 return result;
             }
@@ -232,7 +267,7 @@ namespace BirthdayReminder
             private void Expect(char token)
             {
                 if (!Take(token))
-                    throw Invalid("Expected '" + token + "'");
+                    throw Invalid("Errors.JsonExpectedToken", token);
             }
 
             private void SkipSpace()
@@ -241,9 +276,9 @@ namespace BirthdayReminder
                     position++;
             }
 
-            private FormatException Invalid(string message)
+            private FormatException Invalid(string key, char? token = null)
             {
-                return new FormatException(message + " (offset " + position.ToString(CultureInfo.InvariantCulture) + ").");
+                return new UiFormatException(key, position, token);
             }
         }
     }

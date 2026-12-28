@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -22,6 +21,7 @@ namespace BirthdayReminder
         private const uint NoActivate = 0x0010;
         private static readonly IntPtr PerMonitorV2 = new IntPtr(-4);
         private static readonly IntPtr PerMonitorV1 = new IntPtr(-3);
+        private static readonly Color DefaultCardBackground = Color.FromArgb(239, 234, 245);
 
         private readonly TableLayoutPanel layout;
         private readonly Timer placementTimer;
@@ -29,9 +29,8 @@ namespace BirthdayReminder
         private readonly Action showList;
         private readonly Action<BirthdayEvent> showCharacter;
         private IList<BirthdayEvent> events;
-        private CultureInfo culture;
+        private UiLocale ui = UiLocale.BuiltIn;
         private DateTime date;
-        private bool russian;
         private bool placementQueued;
         private int layoutDpi;
         private Font baseFont, nameFont;
@@ -42,14 +41,14 @@ namespace BirthdayReminder
             this.dismiss = dismiss;
             this.showList = showList;
             this.showCharacter = showCharacter;
-            Text = "Birthday Reminder — Daily reminder";
+            Text = ui.Text("Card.WindowTitle", ui.Text("App.Name"));
             StartPosition = FormStartPosition.Manual;
             Location = Point.Empty;
             AutoScaleMode = AutoScaleMode.None;
             ShowInTaskbar = false;
             FormBorderStyle = FormBorderStyle.None;
-            BackColor = Color.FromArgb(239, 234, 245);
-            ForeColor = Color.FromArgb(41, 31, 55);
+            BackColor = DefaultCardBackground;
+            ForeColor = UniverseColors.TextOn(BackColor);
             layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 0 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             Controls.Add(layout);
@@ -58,12 +57,17 @@ namespace BirthdayReminder
             placementTimer.Tick += (sender, args) => PlaceNearTaskbar();
         }
 
-        public void UpdateSummary(DateTime date, IList<BirthdayEvent> events, CultureInfo culture, bool russian)
+        public void UpdateSummary(DateTime date, IList<BirthdayEvent> events, UiLocale locale)
         {
             this.date = date;
             this.events = events;
-            this.culture = culture;
-            this.russian = russian;
+            UpdateLocale(locale);
+        }
+
+        public void UpdateLocale(UiLocale locale)
+        {
+            ui = locale;
+            Text = ui.Text("Card.WindowTitle", ui.Text("App.Name"));
             PlaceNearTaskbar(rebuild: true);
         }
 
@@ -75,6 +79,8 @@ namespace BirthdayReminder
                 control.Dispose();
             layout.RowStyles.Clear();
             layout.RowCount = 0;
+            BackColor = events.Count == 0 ? DefaultCardBackground : UniverseColors.Background(events[0].Universe);
+            ForeColor = UniverseColors.TextOn(BackColor);
 
             if (layoutDpi != dpi)
             {
@@ -92,7 +98,7 @@ namespace BirthdayReminder
             }
 
             var header = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-            string day = date.ToString("d MMMM", culture);
+            string day = ui.Text("Birthday.MonthDay", date);
             var title = new Label
             {
                 Dock = DockStyle.Fill,
@@ -100,14 +106,13 @@ namespace BirthdayReminder
                 AutoEllipsis = true,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Padding = new Padding(ScalePixels(7), 0, 0, 0),
-                Text = events.Count == 1 ? day : day + "  ·  " +
-                    (russian ? "Дни рождения" : "Birthdays") + " (" + events.Count + ")"
+                Text = events.Count == 1 ? day : ui.Text("Card.Header", day, events.Count)
             };
             title.Click += (sender, args) => showList();
             var close = new CardButton
             {
                 Text = "×",
-                AccessibleName = russian ? "Закрыть напоминание" : "Dismiss reminder",
+                AccessibleName = ui.Text("Card.Dismiss"),
                 Dock = DockStyle.Right,
                 Width = ScalePixels(36)
             };
@@ -122,7 +127,7 @@ namespace BirthdayReminder
                 var name = new Label
                 {
                     Text = birthday.Character.Name,
-                    AccessibleName = birthday.Character.Name + ", " + birthday.Universe.Name,
+                    AccessibleName = ui.Text("Card.CharacterAndUniverse", birthday.Character.Name, birthday.Universe.Name),
                     Dock = DockStyle.Fill,
                     Cursor = Cursors.Hand,
                     AutoEllipsis = true,
@@ -141,7 +146,7 @@ namespace BirthdayReminder
             {
                 var more = new CardButton
                 {
-                    Text = (russian ? "Ещё " : "Show ") + (events.Count - 3) + (russian ? "" : " more"),
+                    Text = ui.Text("Card.More", events.Count - 3),
                     Dock = DockStyle.Fill
                 };
                 more.Click += (sender, args) => showList();
@@ -315,6 +320,7 @@ namespace BirthdayReminder
                 TabStop = false;
                 FlatStyle = FlatStyle.Flat;
                 FlatAppearance.BorderSize = 0;
+                UseVisualStyleBackColor = false;
                 Margin = Padding.Empty;
             }
         }

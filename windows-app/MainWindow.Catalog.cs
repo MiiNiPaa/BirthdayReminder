@@ -111,12 +111,12 @@ namespace BirthdayReminder
 
         private void LocalizeCatalog()
         {
-            importButton.Text = Local("Import JSON", "Импортировать JSON");
-            reloadButton.Text = Local("Reload", "Перечитать");
-            searchLabel.Text = Local("Search", "Поиск");
-            catalogSearch.AccessibleName = Local("Search by character name", "Поиск по имени персонажа");
-            catalogTree.AccessibleName = Local("Universe, series and character catalog", "Каталог вселенных, серий и персонажей");
-            characterPlaceholder.Text = Local("Select a character in the tree.", "Выберите персонажа в дереве.");
+            importButton.Text = T("Catalog.Import");
+            reloadButton.Text = T("Catalog.Reload");
+            searchLabel.Text = T("Catalog.Search");
+            catalogSearch.AccessibleName = T("Catalog.SearchNames");
+            catalogTree.AccessibleName = T("Catalog.Tree");
+            characterPlaceholder.Text = T("Catalog.SelectCharacter");
             characterSheet.UpdateLocale();
         }
 
@@ -180,9 +180,7 @@ namespace BirthdayReminder
 
             catalogTree.Visible = catalogTree.Nodes.Count != 0;
             treePlaceholder.Visible = catalogTree.Nodes.Count == 0;
-            treePlaceholder.Text = filtering
-                ? Local("No matching characters.", "Персонажи не найдены.")
-                : Local("Import a catalog to browse characters.", "Импортируйте каталог, чтобы увидеть персонажей.");
+            treePlaceholder.Text = catalog.Universes.Count == 0 ? T("Catalog.Empty") : T("Catalog.NoMatches");
             UpdateCharacterCard();
         }
 
@@ -207,7 +205,7 @@ namespace BirthdayReminder
 
                 var branch = new CatalogTreeNode(universe, series);
                 branch.Nodes.AddRange(bySeries[series.Id].Select(character => new CatalogTreeNode(universe, series, character)).ToArray());
-                branch.Text = series.Name + " (" + branch.Nodes.Count + ")";
+                branch.Text = T("Catalog.SeriesWithCount", series.Name, branch.Nodes.Count);
                 branch.ToolTipText = branch.Text;
                 root.Nodes.Add(branch);
             }
@@ -250,16 +248,16 @@ namespace BirthdayReminder
                 if (row.IsSeries)
                 {
                     row.IsChecked = settings.EnabledSeries(row.Universe.Id).Contains(row.Series.Id);
-                    string state = row.IsChecked ? Local("Series enabled", "Серия включена") : Local("Series disabled", "Серия выключена");
+                    string state = row.IsChecked ? T("Selection.SeriesEnabled") : T("Selection.SeriesDisabled");
                     if (!settings.IsUniverseEnabled(row.Universe.Id))
-                        state += Local(" in preferences, universe disabled", " в настройках, вселенная выключена");
-                    row.ToolTipText = row.Text + " — " + state;
+                        state = T("Selection.WithDisabledUniverse", state);
+                    row.ToolTipText = T("Common.WithDetail", row.Text, state);
                 }
                 else if (row.HasCheckbox)
                 {
                     row.IsChecked = settings.IsUniverseEnabled(row.Universe.Id);
-                    row.ToolTipText = row.Text + " — " + (row.IsChecked
-                        ? Local("Universe enabled", "Вселенная включена") : Local("Universe disabled", "Вселенная выключена"));
+                    row.ToolTipText = T("Common.WithDetail", row.Text,
+                        T(row.IsChecked ? "Selection.UniverseEnabled" : "Selection.UniverseDisabled"));
                 }
                 else
                 {
@@ -267,7 +265,7 @@ namespace BirthdayReminder
                     SelectionReason reason = ReminderRules.Reason(row.Universe, row.Character, settings);
                     row.Mark = reason == SelectionReason.UniverseDisabled ? "" :
                         mode == "exclude" ? "×" : mode == "include" ? "✓✓" : reason == SelectionReason.SelectedSeries ? "✓" : "";
-                    row.ToolTipText = row.Text + " — " + FormatReason(reason, row.Character);
+                    row.ToolTipText = T("Common.WithDetail", row.Text, FormatReason(reason, row.Character));
                 }
             }
             catalogTree.Invalidate();
