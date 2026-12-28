@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace BirthdayReminder
@@ -16,11 +17,25 @@ namespace BirthdayReminder
         private const int DoNotActivate = 3;
         private const int SettingChanged = 0x001a;
         private const int DisplayChanged = 0x007e;
+        private const int DpiChangedMessage = 0x02e0;
+        private const uint NoZOrder = 0x0004;
+        private const uint NoActivate = 0x0010;
+        private static readonly IntPtr PerMonitorV2 = new IntPtr(-4);
+        private static readonly IntPtr PerMonitorV1 = new IntPtr(-3);
 
         private readonly TableLayoutPanel layout;
+        private readonly Timer placementTimer;
         private readonly Action dismiss;
         private readonly Action showList;
         private readonly Action<BirthdayEvent> showCharacter;
+        private IList<BirthdayEvent> events;
+        private CultureInfo culture;
+        private DateTime date;
+        private bool russian;
+        private bool placementQueued;
+        private int layoutDpi;
+        private Font baseFont, nameFont;
+        private Size preferredCardSize;
 
         public ReminderCard(Action dismiss, Action showList, Action<BirthdayEvent> showCharacter)
         {
@@ -29,18 +44,30 @@ namespace BirthdayReminder
             this.showCharacter = showCharacter;
             Text = "Birthday Reminder — Daily reminder";
             StartPosition = FormStartPosition.Manual;
+            Location = Point.Empty;
+            AutoScaleMode = AutoScaleMode.None;
             ShowInTaskbar = false;
             FormBorderStyle = FormBorderStyle.None;
             BackColor = Color.FromArgb(239, 234, 245);
             ForeColor = Color.FromArgb(41, 31, 55);
-            Padding = new Padding(5);
-            Font = new Font("Segoe UI", 10);
             layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 0 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             Controls.Add(layout);
+            // Explorer can finish moving the taskbar after its settings notification.
+            placementTimer = new Timer { Interval = 400 };
+            placementTimer.Tick += (sender, args) => PlaceNearTaskbar();
         }
 
         public void UpdateSummary(DateTime date, IList<BirthdayEvent> events, CultureInfo culture, bool russian)
+        {
+            this.date = date;
+            this.events = events;
+            this.culture = culture;
+            this.russian = russian;
+            PlaceNearTaskbar(rebuild: true);
+        }
+
+        private void RebuildSummary(int dpi)
         {
             SuspendLayout();
             layout.SuspendLayout();
@@ -48,6 +75,21 @@ namespace BirthdayReminder
                 control.Dispose();
             layout.RowStyles.Clear();
             layout.RowCount = 0;
+
+            if (layoutDpi != dpi)
+            {
+                layoutDpi = dpi;
+                Font oldBaseFont = baseFont;
+                Font oldNameFont = nameFont;
+                baseFont = new Font("Segoe UI", 10 * dpi / 72f, GraphicsUnit.Pixel);
+                nameFont = new Font("Segoe UI", 12 * dpi / 72f, FontStyle.Bold, GraphicsUnit.Pixel);
+                Font = baseFont;
+                Padding = new Padding(ScalePixels(5));
+                if (oldBaseFont != null)
+                    oldBaseFont.Dispose();
+                if (oldNameFont != null)
+                    oldNameFont.Dispose();
+            }
 
             var header = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
             string day = date.ToString("d MMMM", culture);
@@ -57,7 +99,7 @@ namespace BirthdayReminder
                 Cursor = Cursors.Hand,
                 AutoEllipsis = true,
                 TextAlign = ContentAlignment.MiddleLeft,
-                Padding = new Padding(7, 0, 0, 0),
+                Padding = new Padding(ScalePixels(7), 0, 0, 0),
                 Text = events.Count == 1 ? day : day + "  ·  " +
                     (russian ? "Дни рождения" : "Birthdays") + " (" + events.Count + ")"
             };
@@ -84,9 +126,9 @@ namespace BirthdayReminder
                     Dock = DockStyle.Fill,
                     Cursor = Cursors.Hand,
                     AutoEllipsis = true,
-                    Font = new Font(Font.FontFamily, 12, FontStyle.Bold),
-                    Padding = new Padding(10, 0, 6, 0),
-                    Margin = new Padding(0, 0, 0, 2),
+                    Font = nameFont,
+                    Padding = new Padding(ScalePixels(10), 0, ScalePixels(6), 0),
+                    Margin = new Padding(0, 0, 0, ScalePixels(2)),
                     TextAlign = ContentAlignment.MiddleLeft,
                     BackColor = color,
                     ForeColor = UniverseColors.TextOn(color)
@@ -106,14 +148,20 @@ namespace BirthdayReminder
                 AddRow(more, 32);
             }
 
-            int height = layout.RowStyles.Cast<RowStyle>().Sum(row => (int)row.Height) + Padding.Vertical;
-            ClientSize = new Size(ScalePixels(350), height);
-            PlaceNearTaskbar();
+            preferredCardSize = new Size(ScalePixels(350),
+                layout.RowStyles.Cast<RowStyle>().Sum(row => (int)row.Height) + Padding.Vertical);
             layout.ResumeLayout(true);
             ResumeLayout(true);
         }
 
         protected override bool ShowWithoutActivation { get { return true; } }
+
+        protected override void CreateHandle()
+        {
+            IntPtr previous = BeginPerMonitorDpi();
+            try { base.CreateHandle(); }
+            finally { RestoreDpiContext(previous); }
+        }
 
         protected override CreateParams CreateParams
         {
@@ -133,24 +181,90 @@ namespace BirthdayReminder
                 return;
             }
 
+            if (message.Msg == DpiChangedMessage)
+            {
+                // Re-anchor on the primary monitor instead of accepting Windows' suggested rectangle.
+                QueuePlacement();
+                message.Result = IntPtr.Zero;
+                return;
+            }
+
             base.WndProc(ref message);
             if (message.Msg == SettingChanged || message.Msg == DisplayChanged)
-                PlaceNearTaskbar();
+                QueuePlacement();
         }
 
-        private void PlaceNearTaskbar()
+        protected override void OnVisibleChanged(EventArgs e)
         {
-            Screen monitor = Screen.PrimaryScreen;
-            if (monitor == null)
+            base.OnVisibleChanged(e);
+            if (placementTimer != null && !Disposing && !IsDisposed)
+                placementTimer.Enabled = Visible;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && placementTimer != null)
+                placementTimer.Stop();
+            base.Dispose(disposing);
+            if (disposing)
+            {
+                if (placementTimer != null)
+                    placementTimer.Dispose();
+                if (baseFont != null)
+                    baseFont.Dispose();
+                if (nameFont != null)
+                    nameFont.Dispose();
+            }
+        }
+
+        private void QueuePlacement()
+        {
+            if (placementQueued || !IsHandleCreated || Disposing || IsDisposed)
                 return;
-            Rectangle bounds = monitor.Bounds;
-            Rectangle work = monitor.WorkingArea;
-            int gap = ScalePixels(10);
-            bool taskbarOnLeft = work.Left - bounds.Left > bounds.Right - work.Right;
-            bool taskbarOnTop = work.Top - bounds.Top > bounds.Bottom - work.Bottom;
-            int left = taskbarOnLeft ? work.Left + gap : work.Right - Width - gap;
-            int top = taskbarOnTop ? work.Top + gap : work.Bottom - Height - gap;
-            Location = new Point(Math.Max(work.Left, left), Math.Max(work.Top, top));
+            placementQueued = true;
+            BeginInvoke(new Action(() =>
+            {
+                placementQueued = false;
+                PlaceNearTaskbar();
+            }));
+        }
+
+        private void PlaceNearTaskbar(bool rebuild = false)
+        {
+            if (events == null || Disposing || IsDisposed)
+                return;
+
+            IntPtr previous = BeginPerMonitorDpi();
+            try
+            {
+                IntPtr window = Handle;
+                int dpi = previous == IntPtr.Zero ? 0 : GetDpiForWindow(window);
+                if (dpi <= 0)
+                {
+                    using (Graphics graphics = CreateGraphics())
+                        dpi = (int)Math.Round(graphics.DpiX);
+                }
+                if (rebuild || layoutDpi != dpi)
+                    RebuildSummary(dpi);
+
+                CardPlacement placement;
+                if (!CardPlacement.TryGetForPrimaryMonitor(out placement))
+                    return;
+
+                Rectangle target = placement.Fit(preferredCardSize, ScalePixels(10));
+                bool scroll = target.Height < preferredCardSize.Height;
+                if (layout.AutoScroll != scroll)
+                    layout.AutoScroll = scroll;
+                Size scrollSize = scroll ? new Size(0, preferredCardSize.Height - Padding.Vertical) : Size.Empty;
+                if (layout.AutoScrollMinSize != scrollSize)
+                    layout.AutoScrollMinSize = scrollSize;
+                if (Bounds != target)
+                    SetWindowPos(window, IntPtr.Zero, target.X, target.Y, target.Width, target.Height, NoZOrder | NoActivate);
+            }
+            finally
+            {
+                RestoreDpiContext(previous);
+            }
         }
 
         private void AddRow(Control control, int height)
@@ -162,9 +276,36 @@ namespace BirthdayReminder
 
         private int ScalePixels(int value)
         {
-            using (Graphics graphics = CreateGraphics())
-                return (int)Math.Round(value * graphics.DpiX / 96f);
+            return (int)Math.Round(value * layoutDpi / 96f);
         }
+
+        private static IntPtr BeginPerMonitorDpi()
+        {
+            try
+            {
+                IntPtr previous = SetThreadDpiAwarenessContext(PerMonitorV2);
+                return previous != IntPtr.Zero ? previous : SetThreadDpiAwarenessContext(PerMonitorV1);
+            }
+            catch (EntryPointNotFoundException)
+            {
+                return IntPtr.Zero;
+            }
+        }
+
+        private static void RestoreDpiContext(IntPtr previous)
+        {
+            if (previous != IntPtr.Zero)
+                SetThreadDpiAwarenessContext(previous);
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+        [DllImport("user32.dll")]
+        private static extern int GetDpiForWindow(IntPtr window);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
 
         private sealed class CardButton : Button
         {

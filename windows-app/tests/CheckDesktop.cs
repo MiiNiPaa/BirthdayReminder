@@ -42,18 +42,23 @@ namespace BirthdayReminder
                         Rectangle editorBounds = BoundsOf(editor.Handle);
                         IntPtr taskbarHandle = FindWindow("Shell_TrayWnd", null);
                         Verify(taskbarHandle != IntPtr.Zero, "The Explorer taskbar is unavailable.");
-                        Rectangle taskbar = Rectangle.Intersect(BoundsOf(taskbarHandle), Screen.PrimaryScreen.Bounds);
-                        Verify(taskbar.Width > 0 && taskbar.Height > 0, "The taskbar is outside the primary screen.");
+                        Rectangle taskbar = BoundsOf(taskbarHandle);
+                        Rectangle monitor = Screen.PrimaryScreen.Bounds;
+                        Verify(taskbar.Width > 0 && taskbar.Height > 0, "Could not measure the taskbar.");
 
                         clock = clock.AddMinutes(1);
                         app.RefreshSchedule();
                         var card = Application.OpenForms.OfType<ReminderCard>().Single();
                         Rectangle cardBounds = BoundsOf(card.Handle);
                         bool horizontal = taskbar.Width > taskbar.Height;
+                        bool startEdge = horizontal
+                            ? taskbar.Top + taskbar.Height / 2 < monitor.Top + monitor.Height / 2
+                            : taskbar.Left + taskbar.Width / 2 < monitor.Left + monitor.Width / 2;
+                        // Use the taskbar's full thickness even when only its reveal strip is visible.
                         int gap = horizontal
-                            ? Math.Min(Math.Abs(taskbar.Top - cardBounds.Bottom), Math.Abs(cardBounds.Top - taskbar.Bottom))
-                            : Math.Min(Math.Abs(taskbar.Left - cardBounds.Right), Math.Abs(cardBounds.Left - taskbar.Right));
-                        Verify(work.Contains(cardBounds) && !taskbar.IntersectsWith(cardBounds) && gap <= 32,
+                            ? (startEdge ? cardBounds.Top - monitor.Top - taskbar.Height : monitor.Bottom - taskbar.Height - cardBounds.Bottom)
+                            : (startEdge ? cardBounds.Left - monitor.Left - taskbar.Width : monitor.Right - taskbar.Width - cardBounds.Right);
+                        Verify(work.Contains(cardBounds) && !taskbar.IntersectsWith(cardBounds) && gap >= 0 && gap <= 32,
                             "The card is outside the working area or away from the taskbar.");
 
                         Action verifyDesktop = () =>
@@ -63,6 +68,21 @@ namespace BirthdayReminder
                             Verify(Screen.PrimaryScreen.WorkingArea == work && BoundsOf(editor.Handle) == editorBounds,
                                 "The working area or maximized editor changed.");
                         };
+
+                        const uint NoSize = 0x0001, NoZOrder = 0x0004, NoActivate = 0x0010;
+                        const uint DisplayChanged = 0x007e;
+                        int offset = cardBounds.Left < work.Left + work.Width / 2 ? 40 : -40;
+                        Verify(SetWindowPos(card.Handle, IntPtr.Zero, cardBounds.X + offset, cardBounds.Y,
+                            0, 0, NoSize | NoZOrder | NoActivate), "Could not offset the card for the display-change test.");
+                        Verify(BoundsOf(card.Handle) != cardBounds, "The card did not move for the display-change test.");
+                        SendMessage(card.Handle, DisplayChanged, IntPtr.Zero, IntPtr.Zero);
+                        for (int i = 0; i < 20 && BoundsOf(card.Handle) != cardBounds; i++)
+                        {
+                            verifyDesktop();
+                            await Task.Delay(50);
+                        }
+                        Verify(BoundsOf(card.Handle) == cardBounds, "Repositioning did not restore the card's anchor.");
+
                         Stopwatch duration = Stopwatch.StartNew();
                         do
                         {
@@ -92,7 +112,7 @@ namespace BirthdayReminder
                             if (Cursor.Position == click)
                                 Cursor.Position = oldCursor;
                         }
-                        Console.WriteLine("PASS: working area, 15-second visibility and focus before and after mouse dismissal.");
+                        Console.WriteLine("PASS: working area and focus during repositioning, 15-second visibility and mouse dismissal.");
                     }
                     catch (Exception error)
                     {
@@ -163,6 +183,10 @@ namespace BirthdayReminder
         private static extern IntPtr FindWindow(string className, string title);
         [DllImport("user32.dll")]
         private static extern bool GetWindowRect(IntPtr handle, out NativeRectangle rectangle);
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")]
         private static extern IntPtr WindowFromPoint(Point point);
         [DllImport("user32.dll")]

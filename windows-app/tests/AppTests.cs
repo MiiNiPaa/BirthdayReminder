@@ -34,6 +34,7 @@ namespace BirthdayReminder
                 CheckLuckyStar(Path.Combine(root, "lucky-star"), args[0]);
                 CheckPatches(Path.Combine(root, "patches"));
                 CheckSettingsAndRules(Path.Combine(root, "settings"));
+                CheckCardPlacement();
                 CheckWindow(Path.Combine(root, "window"), args[0]);
                 CheckStartup(Path.Combine(root, "startup"));
                 CheckCatalogView(Path.Combine(root, "catalog-view"), args[0]);
@@ -215,6 +216,53 @@ namespace BirthdayReminder
             reloaded.CompactCard = false;
             Require(ReminderRules.PlanDelivery(day.AddHours(11), reloaded, 2) == null, "Manual mode disables automatic reminder");
             Console.WriteLine("PASS: settings, portable mode, leap day and delivery state.");
+        }
+
+        private static void CheckCardPlacement()
+        {
+            var monitor = new Rectangle(0, 0, 1600, 900);
+            var size = new Size(350, 170);
+            Rectangle[] visibleTaskbars =
+            {
+                new Rectangle(0, 0, 48, 900),
+                new Rectangle(0, 0, 1600, 48),
+                new Rectangle(1552, 0, 48, 900),
+                new Rectangle(0, 852, 1600, 48)
+            };
+            Rectangle[] hiddenTaskbars =
+            {
+                new Rectangle(-46, 0, 48, 900),
+                new Rectangle(0, -46, 1600, 48),
+                new Rectangle(1598, 0, 48, 900),
+                new Rectangle(0, 898, 1600, 48)
+            };
+            var workAreas = new[]
+            {
+                Rectangle.FromLTRB(48, 0, 1600, 900),
+                Rectangle.FromLTRB(0, 48, 1600, 900),
+                Rectangle.FromLTRB(0, 0, 1552, 900),
+                Rectangle.FromLTRB(0, 0, 1600, 852)
+            };
+            var positions = new[] { new Point(58, 720), new Point(1240, 58), new Point(1192, 720), new Point(1240, 672) };
+            for (int index = 0; index < visibleTaskbars.Length; index++)
+            {
+                var expected = new Rectangle(positions[index], size);
+                var visible = CardPlacement.FromTaskbarRectangle(monitor, workAreas[index], visibleTaskbars[index]);
+                var hidden = CardPlacement.FromTaskbarRectangle(monitor, monitor, hiddenTaskbars[index]);
+                var registered = new CardPlacement(monitor, monitor, (TaskbarEdge)index, 48);
+                Require(visible.Fit(size, 10) == expected && hidden.Fit(size, 10) == expected
+                    && registered.Fit(size, 10) == expected, "Card stays clear of the taskbar even when it auto-hides: " + (TaskbarEdge)index);
+            }
+
+            var smallMonitor = new Rectangle(-640, -200, 640, 240);
+            var smallWork = Rectangle.FromLTRB(-640, -180, -48, 40);
+            var moved = new CardPlacement(smallMonitor, smallWork, TaskbarEdge.Right, 48);
+            var largeCard = new Size(875, 425);
+            Require(moved.Fit(largeCard, 25) == smallWork, "High-DPI card is clamped to the new screen and the usable work area");
+            var noTaskbar = CardPlacement.FromTaskbarRectangle(smallMonitor, smallWork, visibleTaskbars[3]);
+            Require(noTaskbar.Fit(size, 10) == new Rectangle(-408, -140, 350, 170),
+                "A different monitor's taskbar does not override this monitor's work area");
+            Console.WriteLine("PASS: compact card placement for four edges, auto-hide and smaller high-DPI work areas.");
         }
 
         private static void CheckStartup(string root)
