@@ -1,0 +1,992 @@
+{
+  "universeId": "toaru",
+  "language": "EN-US",
+  "timestamp": "2026-12-28T03:58:28Z",
+  "name": "Toaru (Raildex)",
+  "description": "The connected stories of Academy City, its espers, and the world of magic in the A Certain series.",
+  "backgroundColor": "#285C77",
+  "characters": [
+    {
+      "id": "touma-kamijou",
+      "name": "Touma Kamijou",
+      "description": "A student whose right hand, Imagine Breaker, cancels supernatural powers.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun", "endymion"]
+    },
+    {
+      "id": "index",
+      "name": "Index",
+      "description": "A nun who has memorized a vast collection of magical grimoires and lives with Touma.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "endymion"]
+    },
+    {
+      "id": "mikoto-misaka",
+      "name": "Mikoto Misaka",
+      "description": "A Tokiwadai student and Academy City's third-ranked Level 5, known for controlling electricity.",
+      "birthday": { "month": 5, "day": 2 },
+      "birthdaySource": "https://dengekionline.com/articles/78529/",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun", "astral-buddy", "mental-out", "endymion"]
+    },
+    {
+      "id": "accelerator",
+      "name": "Accelerator",
+      "description": "Academy City's top-ranked esper, able to control vectors and determined to protect Last Order.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun", "accelerator", "dark-matter", "endymion"]
+    },
+    {
+      "id": "shiage-hamazura",
+      "name": "Shiage Hamazura",
+      "description": "A former Skill-Out member who becomes entangled with ITEM and tries to protect Rikou.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament"]
+    },
+    {
+      "id": "rikou-takitsubo",
+      "name": "Rikou Takitsubo",
+      "description": "An ITEM esper who can track other espers through their AIM fields.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun", "dark-item"]
+    },
+    {
+      "id": "kuroko-shirai",
+      "name": "Kuroko Shirai",
+      "description": "A teleporting member of Judgment and Mikoto's roommate at Tokiwadai.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun", "astral-buddy", "mental-out", "endymion"]
+    },
+    {
+      "id": "kazari-uiharu",
+      "name": "Kazari Uiharu",
+      "description": "A Judgment officer who supports her friends by investigating digital records.",
+      "seriesIds": ["index", "railgun", "astral-buddy", "endymion"]
+    },
+    {
+      "id": "ruiko-saten",
+      "name": "Ruiko Saten",
+      "description": "Uiharu's friend, an Academy City student fascinated by urban legends.",
+      "seriesIds": ["railgun", "astral-buddy", "endymion"]
+    },
+    {
+      "id": "misaki-shokuhou",
+      "name": "Misaki Shokuhou",
+      "description": "Tokiwadai's fifth-ranked Level 5, whose Mental Out ability influences minds and memories.",
+      "seriesIds": ["index-new-testament", "index-genesis-testament", "railgun", "astral-buddy", "mental-out"]
+    },
+    {
+      "id": "junko-hokaze",
+      "name": "Junko Hokaze",
+      "description": "A member of Misaki's clique who enhances her physical abilities with Rampage Dress.",
+      "seriesIds": ["railgun", "astral-buddy", "mental-out"]
+    },
+    {
+      "id": "misaka-10032",
+      "name": "Misaka 10032",
+      "description": "One of Mikoto's clones, identifiable by her night-vision goggles and distinctive way of speaking.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun"]
+    },
+    {
+      "id": "last-order",
+      "name": "Last Order",
+      "description": "Clone 20001, the youngest-looking Sister and the administrator of the Misaka Network.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun", "accelerator"]
+    },
+    {
+      "id": "misaka-worst",
+      "name": "Misaka Worst",
+      "description": "A Misaka clone designed for a later project whose attitude differs sharply from that of the Sisters.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament"]
+    },
+    {
+      "id": "dolly",
+      "name": "Dolly",
+      "description": "An early Misaka clone who became friends with Mitori and Misaki.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "motoharu-tsuchimikado",
+      "name": "Motoharu Tsuchimikado",
+      "description": "Touma's classmate, whose loyalties and work span both the magic and science sides.",
+      "seriesIds": ["index", "index-new-testament", "endymion"]
+    },
+    {
+      "id": "maika-tsuchimikado",
+      "name": "Maika Tsuchimikado",
+      "description": "Motoharu's stepsister, who trains as a maid in Academy City.",
+      "seriesIds": ["index", "index-new-testament", "railgun"]
+    },
+    {
+      "id": "komoe-tsukuyomi",
+      "name": "Komoe Tsukuyomi",
+      "description": "Touma's teacher, who takes a personal interest in the welfare of her students.",
+      "seriesIds": ["index", "railgun"]
+    },
+    {
+      "id": "aogami-pierce",
+      "name": "Aogami Pierce",
+      "description": "One of Touma's classmates, known by a nickname referring to his blue hair and piercing.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament"]
+    },
+    {
+      "id": "aisa-himegami",
+      "name": "Aisa Himegami",
+      "description": "A girl whose Deep Blood ability draws vampires to her.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament"]
+    },
+    {
+      "id": "seiri-fukiyose",
+      "name": "Seiri Fukiyose",
+      "description": "An organized student in Touma's class who helps handle school events.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun"]
+    },
+    {
+      "id": "aiho-yomikawa",
+      "name": "Aiho Yomikawa",
+      "description": "An educator and Anti-Skill officer who takes Last Order's safety seriously.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun", "accelerator"]
+    },
+    {
+      "id": "tsuzuri-tessou",
+      "name": "Tsuzuri Tessou",
+      "description": "An Anti-Skill officer who works alongside Yomikawa.",
+      "seriesIds": ["index", "railgun", "accelerator"]
+    },
+    {
+      "id": "heaven-canceller",
+      "name": "Heaven Canceller",
+      "description": "A doctor with a frog-like face who treats many of Academy City's injured residents.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun", "accelerator"]
+    },
+    {
+      "id": "kikyou-yoshikawa",
+      "name": "Kikyou Yoshikawa",
+      "description": "A scientist formerly involved with the Sisters project who later helps look after Last Order.",
+      "seriesIds": ["index", "index-new-testament", "railgun"]
+    },
+    {
+      "id": "ao-amai",
+      "name": "Ao Amai",
+      "description": "A researcher involved with the Sisters project and a threat to Last Order.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "hyoka-kazakiri",
+      "name": "Hyoka Kazakiri",
+      "description": "A shy friend of Index whose existence is linked to Academy City's AIM diffusion fields.",
+      "seriesIds": ["index", "index-new-testament"]
+    },
+    {
+      "id": "awaki-musujime",
+      "name": "Awaki Musujime",
+      "description": "A teleporter whose Move Point ability lets her move objects without touching them.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "etza-li",
+      "name": "Etzali",
+      "description": "A magician who uses an Aztec technique to pass as Mitsuki Unabara.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "shizuri-mugino",
+      "name": "Shizuri Mugino",
+      "description": "The fourth-ranked Level 5 and ITEM's leader, known for her destructive Meltdowner beams.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun", "dark-item"]
+    },
+    {
+      "id": "saiai-kinuhata",
+      "name": "Saiai Kinuhata",
+      "description": "A member of ITEM who controls nitrogen to create a protective layer.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "railgun", "dark-item"]
+    },
+    {
+      "id": "frenda-seivelun",
+      "name": "Frenda Seivelun",
+      "description": "An ITEM operative who relies on traps and explosives and cares about her younger sister.",
+      "seriesIds": ["index", "railgun", "dark-item"]
+    },
+    {
+      "id": "fremea-seivelun",
+      "name": "Fremea Seivelun",
+      "description": "Frenda's younger sister, who becomes important to Hamazura's group.",
+      "seriesIds": ["index-new-testament", "railgun", "dark-item"]
+    },
+    {
+      "id": "teitoku-kakine",
+      "name": "Teitoku Kakine",
+      "description": "Academy City's second-ranked Level 5, able to produce matter that ignores ordinary rules.",
+      "seriesIds": ["index", "index-new-testament", "dark-matter"]
+    },
+    {
+      "id": "rakko-yumiya",
+      "name": "Rakko Yumiya",
+      "description": "A skilled sniper associated with SCHOOL and Iruka's older sister.",
+      "seriesIds": ["railgun", "astral-buddy"]
+    },
+    {
+      "id": "sugitani",
+      "name": "Sugitani",
+      "description": "An operative assigned to interfere with Touma and Lessar in Russia.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "gunha-sogiita",
+      "name": "Gunha Sogiita",
+      "description": "A powerful natural esper and Academy City's seventh-ranked Level 5.",
+      "seriesIds": ["index", "index-new-testament", "railgun", "astral-buddy"]
+    },
+    {
+      "id": "aleister-crowley",
+      "name": "Aleister Crowley",
+      "description": "The founder and long-serving head of Academy City, whose past connects him to the history of magic.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament"]
+    },
+    {
+      "id": "aiwass",
+      "name": "Aiwass",
+      "description": "A mysterious entity connected to Aleister and Academy City's hidden experiments.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament"]
+    },
+    {
+      "id": "amata-kihara",
+      "name": "Amata Kihara",
+      "description": "A researcher who trained Accelerator and can exploit weaknesses in his vector defense.",
+      "seriesIds": ["index", "dark-matter"]
+    },
+    {
+      "id": "tera-no-left",
+      "name": "Terra of the Left",
+      "description": "A member of God's Right Seat who uses magic to rearrange the priority of things.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "vento-no-front",
+      "name": "Vento of the Front",
+      "description": "A member of God's Right Seat whose hostility-based spell targets people who oppose her.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "acqua-no-back",
+      "name": "Acqua of the Back",
+      "description": "A Saint and a member of God's Right Seat with ties to Britain.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "fiamma-no-right",
+      "name": "Fiamma of the Right",
+      "description": "The leader of God's Right Seat, who seeks to intervene in the fate of the world.",
+      "seriesIds": ["index", "index-new-testament"]
+    },
+    {
+      "id": "stiyl-magnus",
+      "name": "Stiyl Magnus",
+      "description": "A British Church magician who uses fire and runes and has a history with Index.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "endymion"]
+    },
+    {
+      "id": "kaori-kanzaki",
+      "name": "Kaori Kanzaki",
+      "description": "A Saint and swordswoman connected to Necessarius and the Amakusa Church.",
+      "seriesIds": ["index", "index-new-testament", "index-genesis-testament", "endymion"]
+    },
+    {
+      "id": "laura-stuart",
+      "name": "Laura Stuart",
+      "description": "The leader of the British Church whose plans influence affairs far beyond Britain.",
+      "seriesIds": ["index", "index-new-testament"]
+    },
+    {
+      "id": "aureolus-izzard",
+      "name": "Aureolus Izzard",
+      "description": "An alchemist and former ally of Index who studies Ars Magna.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "sherry-cromwell",
+      "name": "Sherry Cromwell",
+      "description": "A magician of Necessarius who creates a powerful golem.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "orsola-aquinas",
+      "name": "Orsola Aquinas",
+      "description": "A nun with the linguistic skills to study difficult magical texts.",
+      "seriesIds": ["index", "index-new-testament"]
+    },
+    {
+      "id": "agnese-sanctis",
+      "name": "Agnese Sanctis",
+      "description": "A nun who leads a group of combat-trained sisters.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "lucia",
+      "name": "Lucia",
+      "description": "One of the nuns who fight under Agnese's command.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "angelene",
+      "name": "Angelene",
+      "description": "A young nun who fights alongside Lucia in Agnese's group.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "itsuwa",
+      "name": "Itsuwa",
+      "description": "An Amakusa Church magician who becomes one of Touma's allies.",
+      "seriesIds": ["index", "index-new-testament"]
+    },
+    {
+      "id": "saiji-tatemiya",
+      "name": "Saiji Tatemiya",
+      "description": "A leader of the Amakusa Church who fights with a large sword.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "oriana-thomson",
+      "name": "Oriana Thomson",
+      "description": "A magician who uses short inscriptions to cast spells while on the move.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "lidvia-lorenzetti",
+      "name": "Lidvia Lorenzetti",
+      "description": "A missionary whose plans bring her into conflict with Touma during the Daihasei Festival.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "lessar",
+      "name": "Lessar",
+      "description": "A member of New Light who accompanies Touma during part of the conflict in Russia.",
+      "seriesIds": ["index", "index-new-testament"]
+    },
+    {
+      "id": "misuzu-misaka",
+      "name": "Misuzu Misaka",
+      "description": "Mikoto's outgoing mother, who occasionally visits Academy City.",
+      "seriesIds": ["index", "railgun"]
+    },
+    {
+      "id": "touya-kamijou",
+      "name": "Touya Kamijou",
+      "description": "Touma's father, who unwittingly causes an incident while looking for charms.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "shiina-kamijou",
+      "name": "Shiina Kamijou",
+      "description": "Touma's mother, who visits him with Touya during the events of Angel Fall.",
+      "seriesIds": ["index"]
+    },
+    {
+      "id": "shutaura-sequenzia",
+      "name": "Shutaura Sequenzia",
+      "description": "A security squad leader assigned to protect the Endymion space elevator.",
+      "seriesIds": ["endymion"]
+    },
+    {
+      "id": "arisa-meigo",
+      "name": "Arisa Meigo",
+      "description": "An aspiring singer whose big opportunity draws unwanted attention to her connection with Endymion.",
+      "seriesIds": ["endymion"]
+    },
+    {
+      "id": "ladylee-tangleroad",
+      "name": "Ladylee Tangleroad",
+      "description": "The head of the company behind Endymion, who has her own reasons for building it.",
+      "seriesIds": ["endymion"]
+    },
+    {
+      "id": "harumi-kiyama",
+      "name": "Harumi Kiyama",
+      "description": "A researcher who develops the Level Upper while searching for a way to help her former students.",
+      "birthday": { "month": 8, "day": 9 },
+      "birthdaySource": "https://w.atwiki.jp/index-index/pages/1049.html",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "shinka-kanou",
+      "name": "Shinka Kanou",
+      "description": "A young man who borrows the name Aihana Etsu and becomes involved in the search for Frenda's legacy.",
+      "birthday": { "month": 12, "day": 1 },
+      "birthdaySource": "https://w.atwiki.jp/index-index/pages/3345.html",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "etsu-aihana",
+      "name": "Etsu Aihana",
+      "description": "Academy City's sixth-ranked Level 5, whose identity has long remained unclear to the public.",
+      "seriesIds": ["index-new-testament", "index-genesis-testament"]
+    },
+    {
+      "id": "banri-edasaki",
+      "name": "Banri Edasaki",
+      "description": "One of the children taught by Kiyama, whose fate is tied to the experiments she investigates.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "erii-haruue",
+      "name": "Erii Haruue",
+      "description": "A quiet telepath who befriends Uiharu and shares a connection with Banri.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "therestina-kihara-lifeline",
+      "name": "Therestina Kihara Lifeline",
+      "description": "The head of a research response team investigating the effects of esper powers.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "gensei-kihara",
+      "name": "Gensei Kihara",
+      "description": "An Academy City researcher whose work on esper development drives several of Railgun's incidents.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "mitori-kozaku",
+      "name": "Mitori Kozaku",
+      "description": "A liquid-metal manipulator whose history with Dolly influences her plans during the festival.",
+      "seriesIds": ["railgun", "mental-out"]
+    },
+    {
+      "id": "keitz-nokleben",
+      "name": "Keitz Nokleben",
+      "description": "A Tokiwadai staff member used by Misaki to investigate suspicious activity around the school.",
+      "seriesIds": ["railgun", "astral-buddy"]
+    },
+    {
+      "id": "mitsuko-kongou",
+      "name": "Mitsuko Kongou",
+      "description": "A Tokiwadai student who manipulates air and looks after her friends.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "kinuho-wannai",
+      "name": "Kinuho Wannai",
+      "description": "A Tokiwadai student in the swimming club who can control water.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "maaya-awatsuki",
+      "name": "Maaya Awatsuki",
+      "description": "A swimmer at Tokiwadai whose ability alters buoyancy.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "mii-konori",
+      "name": "Mii Konori",
+      "description": "A senior Judgment member who works with Kuroko and Uiharu and can see through objects.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "wataru-kurozuma",
+      "name": "Wataru Kurozuma",
+      "description": "A former leader of the Big Spider gang whose past is connected to Konori.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "miho-jufuku",
+      "name": "Miho Jufuku",
+      "description": "A student who manipulates attention and becomes involved in the Level Upper incident.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "tokiwadai-dorm-supervisor",
+      "name": "Tokiwadai Dorm Supervisor",
+      "description": "A strict supervisor who enforces the rules in Mikoto and Kuroko's dormitory.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "febrie",
+      "name": "Febrie",
+      "description": "A young artificial girl whom Mikoto and her friends take under their protection.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "janey",
+      "name": "Janey",
+      "description": "An artificial girl linked to Febrie and the Silent Party incident.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "shinobu-nunotaba",
+      "name": "Shinobu Nunotaba",
+      "description": "A researcher who helps Mikoto understand the Sisters project and takes action herself.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "haruki-aritomi",
+      "name": "Haruki Aritomi",
+      "description": "A leading member of STUDY, a group that tries to challenge Academy City's focus on espers.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "ryouko-kuriba",
+      "name": "Ryouko Kuriba",
+      "description": "A researcher whose experiment raises questions about what happens when a body and its identity are divided.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "naru",
+      "name": "Naru",
+      "description": "An esper in Scavenger who moves and attacks using paper.",
+      "seriesIds": ["railgun", "accelerator"]
+    },
+    {
+      "id": "scavenger-leader",
+      "name": "Leader (Scavenger)",
+      "description": "The leader of Scavenger, who locates targets by borrowing other people's senses of sight.",
+      "seriesIds": ["railgun", "accelerator"]
+    },
+    {
+      "id": "seike",
+      "name": "Seike",
+      "description": "A member of Scavenger who can increase or reduce friction.",
+      "seriesIds": ["railgun", "accelerator"]
+    },
+    {
+      "id": "yakumaru",
+      "name": "Yakumaru",
+      "description": "A member of Scavenger who carries and uses specially prepared chemical solutions.",
+      "seriesIds": ["railgun", "accelerator"]
+    },
+    {
+      "id": "esther-rosenthal",
+      "name": "Esther Rosenthal",
+      "description": "A necromancer who seeks Accelerator's help to stop an experiment involving the dead.",
+      "seriesIds": ["accelerator"]
+    },
+    {
+      "id": "mikihiko-hishigata",
+      "name": "Mikihiko Hishigata",
+      "description": "A researcher who collaborates with DA and experiments with restoring his sister.",
+      "seriesIds": ["accelerator"]
+    },
+    {
+      "id": "hirumi-hishigata",
+      "name": "Hirumi Hishigata",
+      "description": "Mikihiko's sister, at the center of the research he pursues with DA.",
+      "seriesIds": ["accelerator"]
+    },
+    {
+      "id": "huotou",
+      "name": "Huotou",
+      "description": "A spirit servant that Esther can bind to a usable body using necromancy.",
+      "seriesIds": ["accelerator"]
+    },
+    {
+      "id": "senya-yuuri",
+      "name": "Senya Yuuri",
+      "description": "The girl who appears to Junko as a ghost in Astral Buddy.",
+      "seriesIds": ["astral-buddy"]
+    },
+    {
+      "id": "iruka-yumiya",
+      "name": "Iruka Yumiya",
+      "description": "Rakko's younger sister, who fights using her Wave Conductor power.",
+      "seriesIds": ["astral-buddy"]
+    },
+    {
+      "id": "ayu-mitsuari",
+      "name": "Ayu Mitsuari",
+      "description": "An esper with the Mental Stinger ability and a past connected to Touma and the Ideal laboratory.",
+      "seriesIds": ["index-new-testament", "astral-buddy"]
+    },
+    {
+      "id": "arei-houjou",
+      "name": "Arei Houjou",
+      "description": "A fighter whose actions repeatedly bring her into conflict with Junko and Misaki.",
+      "seriesIds": ["astral-buddy"]
+    },
+    {
+      "id": "seigo-houjou",
+      "name": "Seigo Houjou",
+      "description": "A researcher tied to Ayu and the experiments at the Ideal laboratory.",
+      "seriesIds": ["astral-buddy"]
+    },
+    {
+      "id": "satori-kobayashi",
+      "name": "Satori Kobayashi",
+      "description": "A member of Misaki's group who helps coordinate the clique's response to incidents.",
+      "seriesIds": ["astral-buddy"]
+    },
+    {
+      "id": "komaki-makigami",
+      "name": "Komaki Makigami",
+      "description": "A member of Misaki's clique who helps defend her during the Astral Buddy incident.",
+      "seriesIds": ["astral-buddy"]
+    },
+    {
+      "id": "kanari-tomine",
+      "name": "Kanari Toumine",
+      "description": "An Ideal laboratory researcher who looks after Senya.",
+      "seriesIds": ["astral-buddy"]
+    },
+    {
+      "id": "toshizou-shundou",
+      "name": "Toshizou Shundou",
+      "description": "The head of the Ideal laboratory, responsible for the research involving student espers.",
+      "seriesIds": ["astral-buddy"]
+    },
+    {
+      "id": "tsukasa-gaouin",
+      "name": "Tsukasa Gaouin",
+      "description": "A Tokiwadai student who challenges Misaki during the student council election.",
+      "seriesIds": ["mental-out"]
+    },
+    {
+      "id": "mashiro-iori",
+      "name": "Mashiro Iori",
+      "description": "A candidate in Tokiwadai's student council election in Mental Out.",
+      "seriesIds": ["mental-out"]
+    },
+    {
+      "id": "mirei-tatsuki",
+      "name": "Mirei Tatsuki",
+      "description": "One of the rival candidates during the Tokiwadai election.",
+      "seriesIds": ["mental-out"]
+    },
+    {
+      "id": "ringo-yuzuriha",
+      "name": "Ringo Yuzuriha",
+      "description": "A young esper whose encounter with Kakine is central to the Dark Matter manga.",
+      "seriesIds": ["dark-matter"]
+    },
+    {
+      "id": "kaibi-gokusai",
+      "name": "Kaibi Gokusai (Measure Heart)",
+      "description": "An esper associated with SCHOOL who can alter the emotional distance between people.",
+      "seriesIds": ["index", "index-genesis-testament", "dark-matter"]
+    },
+    {
+      "id": "banka-yobou",
+      "name": "Banka Yobou",
+      "description": "A member of SCHOOL and an esper who uses a device to harness his psychokinesis.",
+      "seriesIds": ["index", "dark-matter"]
+    },
+    {
+      "id": "soji-kihara",
+      "name": "Souji Kihara",
+      "description": "A Kihara researcher involved in the experiments that bring Kakine and Ringo together.",
+      "seriesIds": ["dark-matter"]
+    },
+    {
+      "id": "tomoka-ryuugou",
+      "name": "Tomoka Ryuugou",
+      "description": "An esper involved with Dark Side research in the Dark Matter spin-off.",
+      "seriesIds": ["dark-matter"]
+    },
+    {
+      "id": "chobi-hanano",
+      "name": "Chobi Hanano",
+      "description": "A girl whose encounter with ITEM sets several events of the team's prequel in motion.",
+      "seriesIds": ["dark-item"]
+    },
+    {
+      "id": "kaede-ibotanokikouji",
+      "name": "Kaede Ibotanokikouji",
+      "description": "A figure drawn into the Academy City underworld during the events of the ITEM prequel.",
+      "seriesIds": ["dark-item"]
+    },
+    {
+      "id": "jane-elves",
+      "name": "Jane Elves",
+      "description": "A member of the magical team that appears with Stiyl during the Endymion incident.",
+      "seriesIds": ["endymion"]
+    },
+    {
+      "id": "marie-spearhead",
+      "name": "Marie Spearhead",
+      "description": "A magician who participates in the confrontation over Arisa and Endymion.",
+      "seriesIds": ["endymion"]
+    },
+    {
+      "id": "mallybath-blackball",
+      "name": "Mallybath Blackball",
+      "description": "A magician who accompanies Stiyl and the other witches in the film.",
+      "seriesIds": ["endymion"]
+    },
+    {
+      "id": "othinus",
+      "name": "Othinus",
+      "description": "A Magic God whose pursuit of a particular future makes her one of Touma's most consequential encounters.",
+      "seriesIds": ["index-new-testament", "index-genesis-testament"]
+    },
+    {
+      "id": "leivinia-birdway",
+      "name": "Leivinia Birdway",
+      "description": "The young leader of the Dawn-Colored Sunlight magic cabal.",
+      "seriesIds": ["index", "index-new-testament"]
+    },
+    {
+      "id": "patricia-birdway",
+      "name": "Patricia Birdway",
+      "description": "Leivinia's younger sister, who is interested in science and becomes entangled in conflicts involving magicians.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "marian-slingeneyer",
+      "name": "Marian Slingeneyer",
+      "description": "A GREMLIN craftswoman who uses magic to reshape people and objects.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "thor",
+      "name": "Thor",
+      "description": "A GREMLIN magician who repeatedly seeks out strong opponents and challenges Touma.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "kagun-kihara",
+      "name": "Kagun Kihara (Bersi)",
+      "description": "A former researcher and teacher who becomes involved with GREMLIN under the name Bersi.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "enshuu-kihara",
+      "name": "Enshuu Kihara",
+      "description": "A young member of the Kihara family who uses devices to simulate other researchers' ways of thinking.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "yuiitsu-kihara",
+      "name": "Yuiitsu Kihara",
+      "description": "A Kihara researcher whose goals are tied to Noukan and the dangers surrounding the Magic Gods.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "noukan-kihara",
+      "name": "Noukan Kihara",
+      "description": "A golden retriever with human-level intelligence who carries out work for Academy City.",
+      "seriesIds": ["index-new-testament", "index-genesis-testament", "astral-buddy"]
+    },
+    {
+      "id": "umidori-kuroyoru",
+      "name": "Umidori Kuroyoru",
+      "description": "A cyborg esper who uses nitrogen spears and once took part in the Dark May Project.",
+      "seriesIds": ["index-new-testament", "dark-matter"]
+    },
+    {
+      "id": "rensa-028",
+      "name": "Rensa No. 028",
+      "description": "A cyborg designed to reproduce the powers of high-ranking espers.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "hisako-yakumi",
+      "name": "Hisako Yakumi",
+      "description": "An Academy City board member whose experiments target the effects of fear and rumors.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "kakeru-kamisato",
+      "name": "Kakeru Kamisato",
+      "description": "The wielder of World Rejecter, who brings a new kind of power into conflict with Imagine Breaker.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "salome",
+      "name": "Salome",
+      "description": "Kakeru's stepsister, a dangerous fighter who becomes involved with his group.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "fran-karasuma",
+      "name": "Fran Karasuma",
+      "description": "A member of the Kamisato faction whose equipment and connections conceal a background in magic.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "nephthys",
+      "name": "Nephthys",
+      "description": "A Magic God associated with Egyptian mythology who becomes involved in the events surrounding Touma.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "niang-niang",
+      "name": "Niang-Niang",
+      "description": "A Magic God who can shape her sleeves into a variety of weapons.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "high-priest",
+      "name": "High Priest",
+      "description": "A Magic God who follows Touma through Academy City and hopes to recruit him as an arbiter.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "mina-mathers",
+      "name": "Mina Mathers",
+      "description": "A woman associated with Aleister and the black cat imagery that recurs in the latter part of New Testament.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "samuel-liddell-macgregor-mathers",
+      "name": "Samuel Liddell MacGregor Mathers",
+      "description": "A Golden Dawn magician whose old rivalry with Aleister resurfaces in New Testament.",
+      "seriesIds": ["index-new-testament"]
+    },
+    {
+      "id": "carissa",
+      "name": "Carissa",
+      "description": "The second British princess, whose ambitions drive a struggle over the country and its spiritual weapons.",
+      "seriesIds": ["index", "index-new-testament"]
+    },
+    {
+      "id": "rimea",
+      "name": "Rimea",
+      "description": "The eldest British princess, known for seeking information and assessing threats from a distance.",
+      "seriesIds": ["index", "index-new-testament"]
+    },
+    {
+      "id": "villian",
+      "name": "Villian",
+      "description": "The youngest British princess, who becomes involved in the upheaval surrounding the royal family.",
+      "seriesIds": ["index", "index-new-testament"]
+    },
+    {
+      "id": "knight-leader",
+      "name": "Knight Leader",
+      "description": "The commander of Britain's knights, who is bound to the royal family by duty.",
+      "seriesIds": ["index", "index-new-testament"]
+    },
+    {
+      "id": "anna-sprengel",
+      "name": "Anna Sprengel",
+      "description": "A highly influential magician who takes an active interest in Academy City's conflicts.",
+      "seriesIds": ["index-new-testament", "index-genesis-testament"]
+    },
+    {
+      "id": "alice-anotherbible",
+      "name": "Alice Anotherbible",
+      "description": "A powerful figure close to the Transcendents, whose unpredictable decisions shape their dealings with Touma.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "aradia",
+      "name": "Aradia",
+      "description": "A Transcendent associated with witches and a power that returns actions threefold.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "good-old-mary",
+      "name": "Good Old Mary",
+      "description": "A Transcendent whose magic can restore people who are badly injured.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "bologna-succubus",
+      "name": "Bologna Succubus",
+      "description": "A Transcendent who becomes one of Touma's allies against threats linked to her own group.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "h-t-trismegistus",
+      "name": "H. T. Trismegistus",
+      "description": "A Transcendent who takes a protective interest in Alice and wants to control how others approach her.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "mut-thebes",
+      "name": "Mut Thebes",
+      "description": "A Transcendent associated with the Ancient Egyptian goddess Mut.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "anna-kingsford",
+      "name": "Anna Kingsford",
+      "description": "A magician from the Golden Dawn era who intervenes in the struggle around Academy City.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "christian-rosenkreutz",
+      "name": "Christian Rosencreutz",
+      "description": "A legendary figure associated with Rosicrucianism who becomes central to a later conflict.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "hasuu-kihara",
+      "name": "Hasuu Kihara",
+      "description": "A member of the Kihara family whose activities are exposed during Operation Handcuffs.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "houfu-rakuoka",
+      "name": "Houfu Rakuoka",
+      "description": "An Anti-Skill officer involved in Operation Handcuffs.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "rikuri-gokusai",
+      "name": "Rikuri Gokusai",
+      "description": "One of the Gokusai sisters active during the crackdown on Academy City's Dark Side.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "kaai-gokusai",
+      "name": "Kaai Gokusai",
+      "description": "One of the Gokusai sisters whose actions are revealed during Operation Handcuffs.",
+      "seriesIds": ["index-genesis-testament"]
+    },
+    {
+      "id": "misaka-9982",
+      "name": "Misaka 9982",
+      "description": "The Sister who meets Mikoto before taking part in one of the Level 6 Shift experiments.",
+      "seriesIds": ["railgun"]
+    },
+    {
+      "id": "will-of-the-misaka-network",
+      "name": "Will of the Misaka Network",
+      "description": "The collective will formed by the Sisters' shared network.",
+      "seriesIds": ["index-new-testament"]
+    }
+  ],
+  "series": [
+    {
+      "id": "index",
+      "name": "A Certain Magical Index",
+      "description": "The original light novels and their adaptations, following Touma and Index through conflicts between magic and Academy City."
+    },
+    {
+      "id": "index-new-testament",
+      "name": "A Certain Magical Index: New Testament",
+      "description": "The second light novel series, featuring GREMLIN, the Magic Gods, and the conflict involving the Golden Dawn."
+    },
+    {
+      "id": "index-genesis-testament",
+      "name": "A Certain Magical Index: Genesis Testament",
+      "description": "The third light novel series, beginning with new crises on Christmas Eve in Academy City."
+    },
+    {
+      "id": "railgun",
+      "name": "A Certain Scientific Railgun",
+      "description": "The manga and anime centered on Mikoto Misaka, the students around her, and incidents in Academy City."
+    },
+    {
+      "id": "accelerator",
+      "name": "A Certain Scientific Accelerator",
+      "description": "A manga and anime spin-off following Accelerator and Last Order through the darker side of Academy City."
+    },
+    {
+      "id": "dark-matter",
+      "name": "A Certain Scientific Dark Matter",
+      "description": "A manga spin-off about Academy City's second-ranked Level 5, Teitoku Kakine, and his encounter with Ringo Yuzuriha."
+    },
+    {
+      "id": "astral-buddy",
+      "name": "A Certain Scientific Railgun: Astral Buddy",
+      "description": "Junko Hokaze investigates a girl who appears to be a ghost and events involving Tokiwadai and the Ideal laboratory."
+    },
+    {
+      "id": "mental-out",
+      "name": "A Certain Scientific Mental Out",
+      "description": "A manga spin-off centered on Misaki Shokuhou and Tokiwadai's student council election."
+    },
+    {
+      "id": "dark-item",
+      "name": "A Certain Dark Item",
+      "description": "A prequel spin-off about Mugino's team and its work in the underground organizations of Academy City."
+    },
+    {
+      "id": "endymion",
+      "name": "A Certain Magical Index: The Miracle of Endymion",
+      "description": "The animated film about aspiring singer Arisa Meigo and Academy City's space elevator."
+    }
+  ]
+}
