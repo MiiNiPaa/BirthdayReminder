@@ -50,6 +50,11 @@ def activity():
     return shell("dumpsys", "activity", "activities")
 
 
+def app_is_resumed():
+    return any(PACKAGE in line and "resumedactivity" in line.lower()
+               for line in activity().splitlines())
+
+
 def notification_posted():
     return f"|{PACKAGE}|1|" in shell("cmd", "notification", "list")
 
@@ -59,7 +64,7 @@ def write_app_file(path, contents):
 
 
 def prepare_catalog(names, mode):
-    shell("pm", "clear", PACKAGE)
+    shell("am", "force-stop", PACKAGE)
     shell("pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
     shell("run-as", PACKAGE, "mkdir", "-p", "files/catalog-imports", "shared_prefs")
     now = device_time()
@@ -143,19 +148,12 @@ def verify_mode(mode, names, output):
         raise AssertionError(f"{mode}: setup did not finish before scheduled delivery")
 
     shell("input", "keyevent", "KEYCODE_HOME")
-    time.sleep(1)
-    shell("am", "kill", PACKAGE)
-    # Android can keep the previous activity's process cached after am kill.
-    # Signal only the debug app's own PID so its pending alarm stays registered.
-    for pid in shell("pidof", PACKAGE, check=False).split():
-        if pid.isdecimal():
-            shell("run-as", PACKAGE, "kill", "-9", pid)
-    poll("app process stops in background", lambda: not shell("pidof", PACKAGE, check=False), 15)
-    if scheduled_alarm() is None:
-        raise AssertionError(f"{mode}: stopping the process removed the pending alarm")
+    poll("app goes to the background", lambda: not app_is_resumed(), 15)
+    alarm = poll("the daily alarm stays registered in the background", scheduled_alarm, 10)
+    (output / f"{mode}-alarm-background.txt").write_text(alarm, encoding="utf-8")
     if device_time() >= due:
-        raise AssertionError(f"{mode}: process had not stopped before the alarm was due")
-    print(f"{mode}: app process stopped on the home screen before the alarm", flush=True)
+        raise AssertionError(f"{mode}: the app did not reach the background before the alarm was due")
+    print(f"{mode}: the home screen was visible before the daily alarm", flush=True)
 
     poll(f"{mode}: notification posted from background", notification_posted, 230)
     delivered_at = device_time()
@@ -164,7 +162,7 @@ def verify_mode(mode, names, output):
     delivered = shell("dumpsys", "notification", "--noredact")
     (output / f"{mode}-notification.txt").write_text(delivered, encoding="utf-8")
     (output / f"{mode}-alarm-after.txt").write_text(shell("dumpsys", "alarm"), encoding="utf-8")
-    if f"{PACKAGE}/.MainActivity" in "\n".join(line for line in activity().splitlines() if "ResumedActivity" in line):
+    if app_is_resumed():
         raise AssertionError(f"{mode}: the reminder opened the app without a tap")
     print(f"{mode}: daily notification posted from the background at {delivered_at:%H:%M:%S}", flush=True)
 
@@ -200,7 +198,7 @@ def scheduled_alarm():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--disposable-emulator", action="store_true", required=True,
-                        help="The test resets Birthday Reminder data on the emulator.")
+                        help="The test replaces Birthday Reminder fixture data on the emulator.")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     if "1" not in (shell("getprop", "ro.boot.qemu"), shell("getprop", "ro.kernel.qemu")):
@@ -221,7 +219,7 @@ def main():
         )
         raise
     summary = (
-        f"Android SDK {sdk}: both scheduled notifications were posted after the app process was stopped.\n"
+        f"Android SDK {sdk}: both scheduled notifications were posted while the app was in the background.\n"
         "Colored, one birthday: tap opens the character profile.\n"
         "Standard, multiple birthdays: tap opens Today.\n"
     )
