@@ -1,0 +1,77 @@
+name: Android notification emulator check
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: GitHub release containing the APK to test
+        type: string
+        default: android-v0.1.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  notifications:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Download and verify the released APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          [[ "$RELEASE_TAG" =~ ^android-v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]
+          mkdir -p "$RUNNER_TEMP/birthday-apk"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'BirthdayReminder-Android-*.apk' --dir "$RUNNER_TEMP/birthday-apk"
+          shopt -s nullglob
+          apks=("$RUNNER_TEMP"/birthday-apk/*.apk)
+          [[ ${#apks[@]} == 1 ]]
+          apk="${apks[0]}"
+          digest="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets |
+            jq -er --arg name "${apk##*/}" '.assets[] | select(.name == $name) | .digest')"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf '%s  %s\n' "${digest#sha256:}" "$apk" | sha256sum --check
+          mkdir -p android-notification-results
+          printf '%s\n%s\n' "$RELEASE_TAG" "$digest" > android-notification-results/release.txt
+          mv "$apk" "$RUNNER_TEMP/birthday-reminder.apk"
+
+      - name: Allow access to KVM
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
+      - name: Check notifications on Android 15
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install "$RUNNER_TEMP/birthday-reminder.apk"
+            python3 android-app/checks/notifications.py --disposable-emulator android-notification-results
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-notification-results
+          path: android-notification-results
+          if-no-files-found: warn
+          retention-days: 14
