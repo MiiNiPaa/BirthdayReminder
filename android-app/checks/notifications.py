@@ -144,7 +144,14 @@ def verify_mode(mode, names, output):
     shell("input", "keyevent", "KEYCODE_HOME")
     time.sleep(1)
     shell("am", "kill", PACKAGE)
+    # Android can keep the previous activity's process cached after am kill.
+    # Signal only the debug app's own PID so its pending alarm stays registered.
+    for pid in shell("pidof", PACKAGE, check=False).split():
+        if pid.isdecimal():
+            shell("run-as", PACKAGE, "kill", "-9", pid)
     poll("app process stops in background", lambda: not shell("pidof", PACKAGE, check=False), 15)
+    if scheduled_alarm() is None:
+        raise AssertionError(f"{mode}: stopping the process removed the pending alarm")
     if device_time() >= due:
         raise AssertionError(f"{mode}: process had not stopped before the alarm was due")
     print(f"{mode}: app process stopped on the home screen before the alarm", flush=True)
