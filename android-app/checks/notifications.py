@@ -90,6 +90,16 @@ def save_dump(output, name, *args):
     (output / f"{name}.txt").write_bytes(adb("shell", "dumpsys", *args))
 
 
+def wait_for_user_boot(output):
+    # The emulator action's boot property can be set before user 0's boot broadcast completes.
+    def finished():
+        log = adb("logcat", "-b", "system", "-d", "-s", "ActivityManager:I").decode(errors="replace")
+        return next((line for line in log.splitlines() if "Finished processing BOOT_COMPLETED for u0" in line), None)
+
+    line = poll("Android finishes delivering user 0's BOOT_COMPLETED broadcast", finished, 150)
+    (output / "emulator-boot.txt").write_text(line + "\n", encoding="utf-8")
+
+
 def deep_doze_power():
     power = shell("dumpsys", "power")
     if ("mIsPowered=false" in power and "mDeviceIdleMode=true" in power
@@ -230,16 +240,16 @@ def start_scenario(mode, names, output, fresh_install=False):
     wake_display()
     shell("cmd", "statusbar", "collapse")
     if fresh_install:
-        # Drain boot, install and power-change broadcasts before arming a fresh install.
+        wait_for_user_boot(output)
         shell("dumpsys", "battery", "unplug")
-        shell("am", "wait-for-broadcast-barrier", timeout=60)
+        shell("am", "wait-for-broadcast-barrier", "--flush-broadcast-loopers", timeout=60)
     else:
         shell("am", "force-stop", PACKAGE)
     due = prepare_catalog(names, mode)
     print(f"{output.name}: local alarm due at {due:%H:%M}, {len(names)} birthday(s)", flush=True)
     shell("am", "start", "-W", "-n", MAIN)
     if fresh_install:
-        shell("am", "wait-for-broadcast-barrier", timeout=60)
+        shell("am", "wait-for-broadcast-barrier", "--flush-broadcast-loopers", timeout=60)
     (output / "alarm-before.txt").write_text(wait_for_alarm(due), encoding="utf-8")
     if device_time() >= due or notification_posted():
         raise AssertionError("setup did not finish before scheduled delivery")
