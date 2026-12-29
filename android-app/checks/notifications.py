@@ -36,7 +36,7 @@ def poll(description, predicate, timeout, interval=2):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         value = predicate()
-        if value:
+        if value is not None and value is not False:
             return value
         time.sleep(interval)
     raise AssertionError(f"Timed out: {description}")
@@ -133,6 +133,7 @@ def tap(node):
 
 
 def verify_mode(mode, names, output):
+    shell("cmd", "statusbar", "collapse")
     due = prepare_catalog(names, mode)
     print(f"{mode}: local alarm due at {due:%H:%M}, {len(names)} birthday(s)", flush=True)
     shell("am", "start", "-W", "-n", MAIN)
@@ -165,6 +166,7 @@ def verify_mode(mode, names, output):
     (output / f"{mode}-alarm-after.txt").write_text(shell("dumpsys", "alarm"), encoding="utf-8")
     if f"{PACKAGE}/.MainActivity" in "\n".join(line for line in activity().splitlines() if "ResumedActivity" in line):
         raise AssertionError(f"{mode}: the reminder opened the app without a tap")
+    print(f"{mode}: daily notification posted from the background at {delivered_at:%H:%M:%S}", flush=True)
 
     shell("cmd", "statusbar", "expand-notifications")
     titles = (names[0],) if len(names) == 1 else (f"{len(names)} birthdays", names[0])
@@ -187,8 +189,7 @@ def verify_mode(mode, names, output):
 
     poll(f"{mode}: notification opens the expected app screen", destination, 35)
     save_screen(output / f"{mode}-destination.png")
-    print(f"{mode}: background delivery at {delivered_at:%H:%M:%S}; "
-          f"tap opened {'the character profile' if len(names) == 1 else 'the Today list'}", flush=True)
+    print(f"{mode}: tap opened {'the character profile' if len(names) == 1 else 'the Today list'}", flush=True)
 
 
 def scheduled_alarm():
