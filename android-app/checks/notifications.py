@@ -63,15 +63,19 @@ def app_pids():
     return shell("pidof", PACKAGE, check=False).split()
 
 
-def display_state(power):
-    return re.search(r"^\s*Display Power: state=(\w+)", power, re.MULTILINE)
+def internal_display():
+    dump = shell("dumpsys", "display")
+    return re.search(
+        r"^\s*DisplayDeviceInfo\{[^\n]*\btype INTERNAL\b[^\n]*\bcommittedState (\w+)[^\n]*",
+        dump,
+        re.MULTILINE,
+    )
 
 
 def wait_for_display(state):
     def match():
-        power = shell("dumpsys", "power")
-        display = display_state(power)
-        return power if display and display[1] == state else None
+        display = internal_display()
+        return display[0].strip() if display and display[1] == state else None
 
     return poll(f"display reports {state}", match, 12)
 
@@ -200,8 +204,8 @@ def verify_mode(mode, names, output, screen_off=False):
     poll("app goes to the background", lambda: not app_is_resumed(), 15)
     if screen_off:
         shell("input", "keyevent", "KEYCODE_SLEEP")
-        power = wait_for_display("OFF")
-        (output / "power-before.txt").write_text(power, encoding="utf-8")
+        display = wait_for_display("OFF")
+        (output / "display-before.txt").write_text(display + "\n", encoding="utf-8")
         # Terminate only the app process, leaving the package and its PendingIntent active.
         for pid in app_pids():
             shell("run-as", PACKAGE, "kill", "-9", pid, check=False)
@@ -220,12 +224,12 @@ def verify_mode(mode, names, output, screen_off=False):
         if screen_off:
             if device_time() < due and app_pids():
                 raise AssertionError("the package started another process before the alarm was due")
-            power = shell("dumpsys", "power")
-            display = display_state(power)
+            display = internal_display()
             if display is None or display[1] != "OFF":
                 raise AssertionError("the display was no longer OFF while checking delivery")
             if is_posted:
-                (output / "power-at-delivery.txt").write_text(power, encoding="utf-8")
+                (output / "display-at-delivery.txt").write_text(display[0].strip() + "\n", encoding="utf-8")
+                save_dump(output, "power-at-delivery", "power")
         return is_posted
 
     poll("notification posted by the scheduled alarm", posted, 230)
@@ -319,7 +323,7 @@ def main():
         except (AssertionError, RuntimeError, subprocess.TimeoutExpired) as error:
             failed = True
             result = f"FAIL {name}: {error}"
-            for service in ("alarm", "power", "activity"):
+            for service in ("alarm", "power", "display", "activity"):
                 save_dump(output, f"failure-{service}", service)
             (output / "failure-logcat.txt").write_bytes(adb("logcat", "-d", "-b", "all", "-t", "1500"))
         print(result, flush=True)
