@@ -105,7 +105,6 @@ def save_doze_state(output, stage, power):
 
 
 def enter_deep_doze(output):
-    shell("dumpsys", "battery", "unplug")
     whitelist = shell("cmd", "deviceidle", "whitelist")
     (output / "deviceidle-whitelist.txt").write_text(whitelist + "\n", encoding="utf-8")
     if PACKAGE in whitelist:
@@ -116,10 +115,15 @@ def enter_deep_doze(output):
     print(f"{output.name}: emulator running on battery in deep Doze (IDLE)", flush=True)
 
 
-def verify_receiver_start(output, original_pids):
+def save_process_events(output):
     raw = adb("logcat", "-d", "-b", "events", "-v", "time", "-s", "am_proc_start", "am_proc_died")
     events = [line for line in raw.decode(errors="replace").splitlines() if PACKAGE in line]
     (output / "process-events.txt").write_text("\n".join(events) + "\n", encoding="utf-8")
+    return events
+
+
+def verify_receiver_start(output, original_pids):
+    events = save_process_events(output)
     original_pids = "|".join(map(re.escape, original_pids))
     death = re.compile(rf"am_proc_died\s*\([^)]*\): \[\d+,(?:{original_pids}),{re.escape(PACKAGE)},")
     for index, event in enumerate(events):
@@ -135,7 +139,6 @@ def write_app_file(path, contents):
 
 
 def prepare_catalog(names, mode):
-    shell("am", "force-stop", PACKAGE)
     shell("pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
     shell("run-as", PACKAGE, "mkdir", "-p", "files/catalog-imports", "shared_prefs")
     now = device_time()
@@ -223,12 +226,20 @@ def wait_for_alarm(due):
     return poll("the app's daily Android alarm for the configured time", match, 18)
 
 
-def start_scenario(mode, names, output):
+def start_scenario(mode, names, output, fresh_install=False):
     wake_display()
     shell("cmd", "statusbar", "collapse")
+    if fresh_install:
+        # Drain boot, install and power-change broadcasts before arming a fresh install.
+        shell("dumpsys", "battery", "unplug")
+        shell("am", "wait-for-broadcast-barrier", timeout=60)
+    else:
+        shell("am", "force-stop", PACKAGE)
     due = prepare_catalog(names, mode)
     print(f"{output.name}: local alarm due at {due:%H:%M}, {len(names)} birthday(s)", flush=True)
     shell("am", "start", "-W", "-n", MAIN)
+    if fresh_install:
+        shell("am", "wait-for-broadcast-barrier", timeout=60)
     (output / "alarm-before.txt").write_text(wait_for_alarm(due), encoding="utf-8")
     if device_time() >= due or notification_posted():
         raise AssertionError("setup did not finish before scheduled delivery")
@@ -238,7 +249,7 @@ def start_scenario(mode, names, output):
 def verify_mode(mode, names, output, environment):
     screen_off = environment != "screen-on"
     deep_doze = environment == "deep-doze"
-    due = start_scenario(mode, names, output)
+    due = start_scenario(mode, names, output, fresh_install=deep_doze)
     original_pids = app_pids()
     if not original_pids:
         raise AssertionError("the launched app process was not found")
@@ -254,6 +265,10 @@ def verify_mode(mode, names, output, environment):
         poll("the background app process has exited", lambda: not app_pids(), 12)
         print(f"{output.name}: display OFF and original PID(s) {', '.join(original_pids)} exited", flush=True)
     if deep_doze:
+        alarm = shell("dumpsys", "alarm")
+        (output / "alarm-before-doze.txt").write_text(alarm, encoding="utf-8")
+        if not pending_alarm(alarm, due):
+            raise AssertionError("the configured alarm disappeared before deep Doze")
         enter_deep_doze(output)
 
     alarm = shell("dumpsys", "alarm")
@@ -383,6 +398,7 @@ def main():
             result = f"FAIL {name}: {error}"
             for service in ("alarm", "power", "display", "activity", "deviceidle", "battery"):
                 save_dump(output, f"failure-{service}", service)
+            save_process_events(output)
             (output / "failure-logcat.txt").write_bytes(adb("logcat", "-d", "-b", "all", "-t", "1500"))
         finally:
             if args.suite != "background":
