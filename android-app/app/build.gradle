@@ -1,0 +1,28 @@
+plugins {
+    id 'com.android.application' version '9.3.1'
+}
+
+android {
+    namespace = 'io.github.miinipaa.birthdayreminder'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'io.github.miinipaa.birthdayreminder'
+        minSdk = 28
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.1.0'
+        testInstrumentationRunner = 'io.github.miinipaa.birthdayreminder.PrototypeChecks'
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+}

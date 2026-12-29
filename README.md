@@ -2,6 +2,20 @@
 
 Birthday Reminder напоминает о днях рождения персонажей из выбранных вселенных и серий. Приложение показывает сегодняшние, ближайшие и недавние дни рождения. Первый выпуск рассчитан на Windows 10 22H2 и Windows 11 x64.
 
+## Android
+
+Первая сборка для Android находится в `android-app` и поддерживает Android 9 и новее. После установки откройте **Каталог** и скачайте базы из общего репозитория или импортируйте JSON. В настройках можно проверить цветное уведомление, выбрать обычное уведомление или открывать сводку вручную.
+
+Откройте `android-app` в Android Studio или соберите отладочный APK из этого каталога. Для сборки требуются JDK 17 или новее и Android SDK Platform 36.
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
+
+APK появится в `app\build\outputs\apk\debug\app-debug.apk`. Для проверки на подключённом устройстве или эмуляторе запустите `.\gradlew.bat :app:connectedDebugAndroidTest`.
+
+Тестовые APK публикуются в [релизах Android](https://github.com/MiiNiPaa/BirthdayReminder/releases) с тегами `android-v*`. Отдельный workflow собирает Android APK и запускает Android Lint при изменениях Android-проекта.
+
 ## Установка
 
 Пакеты размещаются в [GitHub Releases](https://github.com/MiiNiPaa/BirthdayReminder/releases).
