@@ -14,8 +14,14 @@ permissions:
 
 jobs:
   notifications:
+    name: Notifications (${{ matrix.suite }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each Doze scenario starts with an unused per-app idle alarm quota.
+        suite: [background, doze-colored, doze-standard]
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -54,8 +60,10 @@ jobs:
           sudo chmod u+rw /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
 
-      - name: Check background and screen-off notifications on Android 15
+      - name: Exercise the released APK on Android 15
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          NOTIFICATION_SUITE: ${{ matrix.suite }}
         with:
           api-level: 35
           arch: x86_64
@@ -64,13 +72,13 @@ jobs:
           disable-animations: true
           script: |
             adb install "$RUNNER_TEMP/birthday-reminder.apk"
-            python3 android-app/checks/notifications.py --disposable-emulator android-notification-results
+            python3 android-app/checks/notifications.py --disposable-emulator --suite "$NOTIFICATION_SUITE" android-notification-results
 
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: android-notification-results
+          name: android-notification-results-${{ matrix.suite }}
           path: android-notification-results
           if-no-files-found: warn
           retention-days: 14

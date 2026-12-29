@@ -90,6 +90,46 @@ def save_dump(output, name, *args):
     (output / f"{name}.txt").write_bytes(adb("shell", "dumpsys", *args))
 
 
+def deep_doze_power():
+    power = shell("dumpsys", "power")
+    if ("mIsPowered=false" in power and "mDeviceIdleMode=true" in power
+            and shell("cmd", "deviceidle", "get", "deep") == "IDLE"):
+        return power
+    return None
+
+
+def save_doze_state(output, stage, power):
+    (output / f"power-{stage}.txt").write_text(power + "\n", encoding="utf-8")
+    save_dump(output, f"deviceidle-{stage}", "deviceidle")
+    save_dump(output, f"battery-{stage}", "battery")
+
+
+def enter_deep_doze(output):
+    shell("dumpsys", "battery", "unplug")
+    whitelist = shell("cmd", "deviceidle", "whitelist")
+    (output / "deviceidle-whitelist.txt").write_text(whitelist + "\n", encoding="utf-8")
+    if PACKAGE in whitelist:
+        raise AssertionError("the app is exempt from Doze on this emulator")
+    shell("cmd", "deviceidle", "force-idle", "deep")
+    power = poll("the unplugged emulator enters deep Doze (IDLE)", deep_doze_power, 15)
+    save_doze_state(output, "before", power)
+    print(f"{output.name}: emulator running on battery in deep Doze (IDLE)", flush=True)
+
+
+def verify_receiver_start(output, original_pids):
+    raw = adb("logcat", "-d", "-b", "events", "-v", "time", "-s", "am_proc_start", "am_proc_died")
+    events = [line for line in raw.decode(errors="replace").splitlines() if PACKAGE in line]
+    (output / "process-events.txt").write_text("\n".join(events) + "\n", encoding="utf-8")
+    original_pids = "|".join(map(re.escape, original_pids))
+    death = re.compile(rf"am_proc_died\s*\([^)]*\): \[\d+,(?:{original_pids}),{re.escape(PACKAGE)},")
+    for index, event in enumerate(events):
+        if death.search(event):
+            if any("am_proc_start" in later and ",broadcast," in later and "ReminderReceiver}" in later
+                   for later in events[index + 1:]):
+                return
+    raise AssertionError("Android did not log a cold start for ReminderReceiver after the original process exited")
+
+
 def write_app_file(path, contents):
     adb("shell", "-T", f"run-as {PACKAGE} sh -c 'cat > {path}'", data=contents)
 
@@ -195,7 +235,9 @@ def start_scenario(mode, names, output):
     return due
 
 
-def verify_mode(mode, names, output, screen_off=False):
+def verify_mode(mode, names, output, environment):
+    screen_off = environment != "screen-on"
+    deep_doze = environment == "deep-doze"
     due = start_scenario(mode, names, output)
     original_pids = app_pids()
     if not original_pids:
@@ -211,6 +253,8 @@ def verify_mode(mode, names, output, screen_off=False):
             shell("run-as", PACKAGE, "kill", "-9", pid, check=False)
         poll("the background app process has exited", lambda: not app_pids(), 12)
         print(f"{output.name}: display OFF and original PID(s) {', '.join(original_pids)} exited", flush=True)
+    if deep_doze:
+        enter_deep_doze(output)
 
     alarm = shell("dumpsys", "alarm")
     (output / "alarm-background.txt").write_text(alarm, encoding="utf-8")
@@ -221,6 +265,11 @@ def verify_mode(mode, names, output, screen_off=False):
 
     def posted():
         is_posted = notification_posted()
+        power = None
+        if deep_doze:
+            power = deep_doze_power()
+            if power is None:
+                raise AssertionError("the emulator left deep Doze or switched to external power before delivery")
         if screen_off:
             if device_time() < due and app_pids():
                 raise AssertionError("the package started another process before the alarm was due")
@@ -229,10 +278,13 @@ def verify_mode(mode, names, output, screen_off=False):
                 raise AssertionError("the display was no longer OFF while checking delivery")
             if is_posted:
                 (output / "display-at-delivery.txt").write_text(display[0].strip() + "\n", encoding="utf-8")
-                save_dump(output, "power-at-delivery", "power")
+                if deep_doze:
+                    save_doze_state(output, "at-delivery", power)
+                else:
+                    save_dump(output, "power-at-delivery", "power")
         return is_posted
 
-    poll("notification posted by the scheduled alarm", posted, 230)
+    poll("notification posted by the scheduled alarm", posted, 300 if deep_doze else 230)
     delivered_at = device_time()
     if delivered_at < due:
         raise AssertionError("system posted the daily notification before the configured time")
@@ -241,14 +293,12 @@ def verify_mode(mode, names, output, screen_off=False):
     save_dump(output, "notification", "notification", "--noredact")
     save_dump(output, "alarm-after", "alarm")
     if screen_off:
-        adb_events = adb("logcat", "-d", "-b", "events", "-v", "time", "-s", "am_proc_start", "am_proc_died")
-        events = adb_events.decode(errors="replace").splitlines()
-        (output / "process-events.txt").write_text(
-            "\n".join(line for line in events if PACKAGE in line) + "\n", encoding="utf-8"
-        )
+        verify_receiver_start(output, original_pids)
     if app_is_resumed():
         raise AssertionError("the reminder opened the app without a tap")
 
+    if deep_doze:
+        shell("cmd", "deviceidle", "unforce")
     if screen_off:
         wake_display()
     shell("cmd", "statusbar", "expand-notifications")
@@ -299,6 +349,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--disposable-emulator", action="store_true", required=True,
                         help="The test replaces Birthday Reminder fixture data on the emulator.")
+    parser.add_argument("--suite", choices=("background", "doze-colored", "doze-standard"),
+                        default="background", help="Run each Doze suite on a fresh emulator.")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     if "1" not in (shell("getprop", "ro.boot.qemu"), shell("getprop", "ro.kernel.qemu")):
@@ -306,16 +358,22 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     sdk = shell("getprop", "ro.build.version.sdk")
     shell("svc", "power", "stayon", "false")
-    scenarios = [
-        ("screen-on-colored", verify_mode, ("colored", SINGLE), {}),
-        ("screen-on-standard", verify_mode, ("standard", GROUP), {}),
-        ("screen-off-colored", verify_mode, ("colored", SINGLE), {"screen_off": True}),
-        ("screen-off-standard", verify_mode, ("standard", GROUP), {"screen_off": True}),
-        ("force-stop", verify_force_stop, (), {}),
-    ]
+    modes = (("colored", SINGLE), ("standard", GROUP))
+    scenarios = {
+        "background": [
+            (f"{environment}-{mode}", verify_mode, (mode, names), {"environment": environment})
+            for environment in ("screen-on", "screen-off") for mode, names in modes
+        ] + [("force-stop", verify_force_stop, (), {})],
+        **{
+            f"doze-{mode}": [
+                (f"deep-doze-{mode}", verify_mode, (mode, names), {"environment": "deep-doze"}),
+            ]
+            for mode, names in modes
+        },
+    }
     lines = [f"Android SDK {sdk}; verifying the release APK"]
     failed = False
-    for name, check, arguments, options in scenarios:
+    for name, check, arguments, options in scenarios[args.suite]:
         output = args.output / name
         output.mkdir(exist_ok=True)
         try:
@@ -323,9 +381,13 @@ def main():
         except (AssertionError, RuntimeError, subprocess.TimeoutExpired) as error:
             failed = True
             result = f"FAIL {name}: {error}"
-            for service in ("alarm", "power", "display", "activity"):
+            for service in ("alarm", "power", "display", "activity", "deviceidle", "battery"):
                 save_dump(output, f"failure-{service}", service)
             (output / "failure-logcat.txt").write_bytes(adb("logcat", "-d", "-b", "all", "-t", "1500"))
+        finally:
+            if args.suite != "background":
+                shell("cmd", "deviceidle", "unforce")
+                shell("dumpsys", "battery", "reset")
         print(result, flush=True)
         lines.append(result)
     summary = "\n".join(lines) + "\n"
