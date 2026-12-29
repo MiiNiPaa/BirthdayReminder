@@ -15,7 +15,7 @@ permissions:
 jobs:
   notifications:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -54,7 +54,7 @@ jobs:
           sudo chmod u+rw /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
 
-      - name: Check notifications on Android 15
+      - name: Check background and screen-off notifications on Android 15
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 35

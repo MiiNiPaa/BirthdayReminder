@@ -59,6 +59,33 @@ def notification_posted():
     return f"|{PACKAGE}|1|" in shell("cmd", "notification", "list")
 
 
+def app_pids():
+    return shell("pidof", PACKAGE, check=False).split()
+
+
+def display_state(power):
+    return re.search(r"^\s*Display Power: state=(\w+)", power, re.MULTILINE)
+
+
+def wait_for_display(state):
+    def match():
+        power = shell("dumpsys", "power")
+        display = display_state(power)
+        return power if display and display[1] == state else None
+
+    return poll(f"display reports {state}", match, 12)
+
+
+def wake_display():
+    shell("input", "keyevent", "KEYCODE_WAKEUP")
+    wait_for_display("ON")
+    shell("wm", "dismiss-keyguard")
+
+
+def save_dump(output, name, *args):
+    (output / f"{name}.txt").write_bytes(adb("shell", "dumpsys", *args))
+
+
 def write_app_file(path, contents):
     adb("shell", "-T", f"run-as {PACKAGE} sh -c 'cat > {path}'", data=contents)
 
@@ -69,10 +96,8 @@ def prepare_catalog(names, mode):
     shell("run-as", PACKAGE, "mkdir", "-p", "files/catalog-imports", "shared_prefs")
     now = device_time()
     due = now.replace(second=0) + timedelta(minutes=1)
-    if (due - now).total_seconds() < 25:
+    if (due - now).total_seconds() < 45:
         due += timedelta(minutes=1)
-    if due.date() != now.date():
-        raise RuntimeError("Cannot seed today's birthdays immediately before midnight.")
 
     catalog = {
         "universeId": "fixture",
@@ -86,7 +111,7 @@ def prepare_catalog(names, mode):
                 "id": f"character-{index}",
                 "name": name,
                 "description": CHARACTER_DESCRIPTION,
-                "birthday": {"month": now.month, "day": now.day},
+                "birthday": {"month": due.month, "day": due.day},
                 "seriesIds": ["test"],
             }
             for index, name in enumerate(names)
@@ -137,62 +162,133 @@ def tap(node):
     shell("input", "tap", (x1 + x2) // 2, (y1 + y2) // 2)
 
 
-def verify_mode(mode, names, output):
+def pending_alarm(dump, due):
+    # A canceled alarm's tag can still appear under Removal history or Alarm Stats.
+    pending = dump.split("LazyAlarmStore stats:", 1)[0]
+    for alarm in re.finditer(rf"tag=\*walarm\*:{re.escape(ALARM)}\s*\n\s*type=RTC_WAKEUP ([^\n]+)", pending):
+        if f"origWhen={due:%Y-%m-%d %H:%M:%S}." in alarm[1]:
+            return True
+    return False
+
+
+def wait_for_alarm(due):
+    def match():
+        dump = shell("dumpsys", "alarm")
+        return dump if pending_alarm(dump, due) else None
+
+    return poll("the app's daily Android alarm for the configured time", match, 18)
+
+
+def start_scenario(mode, names, output):
+    wake_display()
     shell("cmd", "statusbar", "collapse")
     due = prepare_catalog(names, mode)
-    print(f"{mode}: local alarm due at {due:%H:%M}, {len(names)} birthday(s)", flush=True)
+    print(f"{output.name}: local alarm due at {due:%H:%M}, {len(names)} birthday(s)", flush=True)
     shell("am", "start", "-W", "-n", MAIN)
-    alarm = poll("the app schedules its daily Android alarm", lambda: scheduled_alarm(), 18)
-    (output / f"{mode}-alarm-before.txt").write_text(alarm, encoding="utf-8")
+    (output / "alarm-before.txt").write_text(wait_for_alarm(due), encoding="utf-8")
     if device_time() >= due or notification_posted():
-        raise AssertionError(f"{mode}: setup did not finish before scheduled delivery")
+        raise AssertionError("setup did not finish before scheduled delivery")
+    return due
 
+
+def verify_mode(mode, names, output, screen_off=False):
+    due = start_scenario(mode, names, output)
+    original_pids = app_pids()
+    if not original_pids:
+        raise AssertionError("the launched app process was not found")
     shell("input", "keyevent", "KEYCODE_HOME")
     poll("app goes to the background", lambda: not app_is_resumed(), 15)
-    alarm = poll("the daily alarm stays registered in the background", scheduled_alarm, 10)
-    (output / f"{mode}-alarm-background.txt").write_text(alarm, encoding="utf-8")
-    if device_time() >= due:
-        raise AssertionError(f"{mode}: the app did not reach the background before the alarm was due")
-    print(f"{mode}: the home screen was visible before the daily alarm", flush=True)
+    if screen_off:
+        shell("input", "keyevent", "KEYCODE_SLEEP")
+        power = wait_for_display("OFF")
+        (output / "power-before.txt").write_text(power, encoding="utf-8")
+        # Terminate only the app process, leaving the package and its PendingIntent active.
+        for pid in app_pids():
+            shell("run-as", PACKAGE, "kill", "-9", pid, check=False)
+        poll("the background app process has exited", lambda: not app_pids(), 12)
+        print(f"{output.name}: display OFF and original PID(s) {', '.join(original_pids)} exited", flush=True)
 
-    poll(f"{mode}: notification posted from background", notification_posted, 230)
+    alarm = shell("dumpsys", "alarm")
+    (output / "alarm-background.txt").write_text(alarm, encoding="utf-8")
+    if not pending_alarm(alarm, due):
+        raise AssertionError("the configured alarm disappeared before delivery")
+    if device_time() >= due:
+        raise AssertionError("the background state was not established before the alarm was due")
+
+    def posted():
+        is_posted = notification_posted()
+        if screen_off:
+            if device_time() < due and app_pids():
+                raise AssertionError("the package started another process before the alarm was due")
+            power = shell("dumpsys", "power")
+            display = display_state(power)
+            if display is None or display[1] != "OFF":
+                raise AssertionError("the display was no longer OFF while checking delivery")
+            if is_posted:
+                (output / "power-at-delivery.txt").write_text(power, encoding="utf-8")
+        return is_posted
+
+    poll("notification posted by the scheduled alarm", posted, 230)
     delivered_at = device_time()
     if delivered_at < due:
-        raise AssertionError(f"{mode}: system posted the daily notification before the configured time")
-    delivered = shell("dumpsys", "notification", "--noredact")
-    (output / f"{mode}-notification.txt").write_text(delivered, encoding="utf-8")
-    (output / f"{mode}-alarm-after.txt").write_text(shell("dumpsys", "alarm"), encoding="utf-8")
+        raise AssertionError("system posted the daily notification before the configured time")
+    delay = int((delivered_at - due).total_seconds())
+    print(f"{output.name}: notification observed at {delivered_at:%H:%M:%S} (due + {delay}s)", flush=True)
+    save_dump(output, "notification", "notification", "--noredact")
+    save_dump(output, "alarm-after", "alarm")
+    if screen_off:
+        adb_events = adb("logcat", "-d", "-b", "events", "-v", "time", "-s", "am_proc_start", "am_proc_died")
+        events = adb_events.decode(errors="replace").splitlines()
+        (output / "process-events.txt").write_text(
+            "\n".join(line for line in events if PACKAGE in line) + "\n", encoding="utf-8"
+        )
     if app_is_resumed():
-        raise AssertionError(f"{mode}: the reminder opened the app without a tap")
-    print(f"{mode}: daily notification posted from the background at {delivered_at:%H:%M:%S}", flush=True)
+        raise AssertionError("the reminder opened the app without a tap")
 
+    if screen_off:
+        wake_display()
     shell("cmd", "statusbar", "expand-notifications")
     titles = (names[0],) if len(names) == 1 else (f"{len(names)} birthdays", names[0])
-    shade_xml = output / f"{mode}-shade.xml"
+    shade_xml = output / "shade.xml"
 
     def shade_target():
         tree = read_screen(shade_xml)
         return None if tree is None else node_by_text(tree, titles)
 
-    target = poll(f"{mode}: real notification visible in Android shade", shade_target, 35)
-    save_screen(output / f"{mode}-notification.png")
+    target = poll("real notification visible in Android shade", shade_target, 35)
+    save_screen(output / "notification.png")
     tap(target)
 
-    destination_xml = output / f"{mode}-destination.xml"
+    destination_xml = output / "destination.xml"
     expected = (CHARACTER_DESCRIPTION,) if len(names) == 1 else ("Today", *names)
 
     def destination():
         tree = read_screen(destination_xml)
         return tree is not None and all(node_by_text(tree, (text,)) is not None for text in expected)
 
-    poll(f"{mode}: notification opens the expected app screen", destination, 35)
-    save_screen(output / f"{mode}-destination.png")
-    print(f"{mode}: tap opened {'the character profile' if len(names) == 1 else 'the Today list'}", flush=True)
+    poll("notification opens the expected app screen", destination, 35)
+    save_screen(output / "destination.png")
+    target_name = "the character profile" if len(names) == 1 else "the Today list"
+    return f"notification observed {delay}s after the configured time; tap opened {target_name}"
 
 
-def scheduled_alarm():
-    alarm = shell("dumpsys", "alarm")
-    return alarm if ALARM in alarm.split("Alarm Stats:", 1)[0] else None
+def verify_force_stop(output):
+    due = start_scenario("colored", SINGLE, output)
+    shell("am", "force-stop", PACKAGE)
+    package = shell("dumpsys", "package", PACKAGE)
+    (output / "package-after.txt").write_text(package, encoding="utf-8")
+    if not re.search(r"^\s*User 0: .*\bstopped=true\b", package, re.MULTILINE):
+        raise AssertionError("force-stop did not mark the package as stopped")
+
+    def removed():
+        dump = shell("dumpsys", "alarm")
+        return dump if not pending_alarm(dump, due) else None
+
+    alarm = poll("force-stop removes the registered alarm", removed, 12)
+    (output / "alarm-after.txt").write_text(alarm, encoding="utf-8")
+    if device_time() >= due or notification_posted():
+        raise AssertionError("could not demonstrate cancellation before delivery")
+    return "Android marked the package stopped and canceled its pending alarm before delivery"
 
 
 def main():
@@ -205,26 +301,33 @@ def main():
         parser.error("This check requires a disposable Android emulator.")
     args.output.mkdir(parents=True, exist_ok=True)
     sdk = shell("getprop", "ro.build.version.sdk")
-    shell("input", "keyevent", "KEYCODE_WAKEUP")
-    shell("wm", "dismiss-keyguard")
-    shell("svc", "power", "stayon", "true")
-    print(f"Android SDK {sdk}; verifying the release APK", flush=True)
-    try:
-        verify_mode("colored", SINGLE, args.output)
-        verify_mode("standard", GROUP, args.output)
-    except Exception:
-        save_screen(args.output / "failure.png")
-        (args.output / "failure-logcat.txt").write_bytes(
-            adb("logcat", "-d", "-t", "800", check=False)
-        )
-        raise
-    summary = (
-        f"Android SDK {sdk}: both scheduled notifications were posted while the app was in the background.\n"
-        "Colored, one birthday: tap opens the character profile.\n"
-        "Standard, multiple birthdays: tap opens Today.\n"
-    )
+    shell("svc", "power", "stayon", "false")
+    scenarios = [
+        ("screen-on-colored", verify_mode, ("colored", SINGLE), {}),
+        ("screen-on-standard", verify_mode, ("standard", GROUP), {}),
+        ("screen-off-colored", verify_mode, ("colored", SINGLE), {"screen_off": True}),
+        ("screen-off-standard", verify_mode, ("standard", GROUP), {"screen_off": True}),
+        ("force-stop", verify_force_stop, (), {}),
+    ]
+    lines = [f"Android SDK {sdk}; verifying the release APK"]
+    failed = False
+    for name, check, arguments, options in scenarios:
+        output = args.output / name
+        output.mkdir(exist_ok=True)
+        try:
+            result = f"PASS {name}: {check(*arguments, output=output, **options)}"
+        except (AssertionError, RuntimeError, subprocess.TimeoutExpired) as error:
+            failed = True
+            result = f"FAIL {name}: {error}"
+            for service in ("alarm", "power", "activity"):
+                save_dump(output, f"failure-{service}", service)
+            (output / "failure-logcat.txt").write_bytes(adb("logcat", "-d", "-b", "all", "-t", "1500"))
+        print(result, flush=True)
+        lines.append(result)
+    summary = "\n".join(lines) + "\n"
     (args.output / "summary.txt").write_text(summary, encoding="utf-8")
-    print(summary, end="")
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
