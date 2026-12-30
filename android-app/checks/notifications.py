@@ -495,10 +495,17 @@ def advance_to_next_day_while_locked(due, output):
 def verify_reboot(mode, names, output, environment):
     late_unlock = environment == "reboot-late"
     next_day = environment == "reboot-next-day"
-    shell("locksettings", "set-pin", REBOOT_PIN)
+    shell("svc", "power", "stayon", "true")
     due = start_scenario(mode, names, output, environment=environment)
-    shell("input", "keyevent", "KEYCODE_HOME")
-    poll("app is in the background before reboot", lambda: not app_is_resumed(), 15)
+
+    def go_home():
+        if not app_is_resumed():
+            return True
+        shell("input", "keyevent", "KEYCODE_HOME")
+        return False
+
+    poll("app is in the background before reboot", go_home, 15)
+    shell("locksettings", "set-pin", REBOOT_PIN)
     save_dump(output, "package-before-reboot", "package", PACKAGE)
     reboot_device(output)
 
