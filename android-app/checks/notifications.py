@@ -384,24 +384,25 @@ def user_state():
 
 
 def unlock_after_reboot(output):
+    shell("svc", "power", "stayon", "true")
     shell("input", "keyevent", "KEYCODE_WAKEUP")
     wait_for_display("ON")
-    sizes = re.findall(r"(\d+)x(\d+)", shell("wm", "size"))
-    if not sizes:
-        raise AssertionError("could not determine the emulator's screen size")
-    width, height = map(int, sizes[-1])
-    shell("input", "swipe", width // 2, height * 4 // 5, width // 2, height // 4, 400)
+    # On a secure lock screen this requests the PIN prompt from SystemUI.
+    shell("wm", "dismiss-keyguard")
 
     def pin_entry_visible():
         tree = read_screen(output / "pin-screen.xml")
-        return tree is not None and any(
-            node.get("resource-id") == "com.android.systemui:id/pinEntry" for node in tree.iter("node")
-        )
+        if tree is None:
+            return False
+        return any(node.get("resource-id") in ("com.android.systemui:id/pinEntry",
+                                               "com.android.systemui:id/key_enter")
+                   for node in tree.iter("node"))
 
     poll("the Android PIN prompt is visible", pin_entry_visible, 22)
+    if user_state() != "RUNNING_LOCKED":
+        raise AssertionError("the user unlocked before PIN entry")
     shell("input", "keyevent", *(f"KEYCODE_{digit}" for digit in REBOOT_PIN), "KEYCODE_ENTER")
     poll("Android unlocks credential-protected storage", lambda: user_state() == "RUNNING_UNLOCKED", 30)
-    shell("svc", "power", "stayon", "true")
 
 
 def verify_reboot(mode, names, output):
