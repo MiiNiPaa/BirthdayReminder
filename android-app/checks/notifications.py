@@ -261,7 +261,7 @@ def wait_for_alarm(due):
 
 def start_scenario(mode, names, output, environment="screen-on"):
     reboot = environment.startswith("reboot")
-    next_day = environment == "reboot-next-day"
+    next_day = environment.startswith("reboot-next-day")
     fresh_install = environment == "deep-doze" or reboot
     wake_display()
     shell("cmd", "statusbar", "collapse")
@@ -368,6 +368,11 @@ def record_delivery(output, due):
 
 
 def verify_notification_tap(names, output, excluded_name=None):
+    if excluded_name is not None:
+        keys = [line for line in shell("cmd", "notification", "list").splitlines() if f"|{PACKAGE}|" in line]
+        (output / "birthday-notification-keys.txt").write_text("\n".join(keys) + "\n", encoding="utf-8")
+        if len(keys) != 1 or f"|{PACKAGE}|1|" not in keys[0]:
+            raise AssertionError("expected only one active Birthday Reminder notification")
     shell("cmd", "statusbar", "expand-notifications")
     titles = (names[0],) if len(names) == 1 else (f"{len(names)} birthdays", names[0])
     shade_xml = output / "shade.xml"
@@ -382,6 +387,7 @@ def verify_notification_tap(names, output, excluded_name=None):
                 raise AssertionError("yesterday's birthday appeared in the notification shade")
             if names[0] not in shade_text:
                 return None
+            return node_by_text(tree, titles[:1])
         return node_by_text(tree, titles)
 
     target = poll("real notification visible in Android shade", shade_target, 35)
@@ -493,8 +499,8 @@ def advance_to_next_day_while_locked(due, output):
 
 
 def verify_reboot(mode, names, output, environment):
-    late_unlock = environment == "reboot-late"
-    next_day = environment == "reboot-next-day"
+    late_unlock = environment.endswith("-late")
+    next_day = environment.startswith("reboot-next-day")
     shell("svc", "power", "stayon", "true")
     due = start_scenario(mode, names, output, environment=environment)
 
@@ -514,9 +520,9 @@ def verify_reboot(mode, names, output, environment):
     (output / "package-after-reboot.txt").write_text(package, encoding="utf-8")
     if not re.search(r"^\s*User 0: .*\bstopped=false\b", package, re.MULTILINE):
         raise AssertionError("the app did not retain its launched package state across reboot")
-    if late_unlock:
-        wait_locked_past_due(due, output)
     delivery_due = advance_to_next_day_while_locked(due, output) if next_day else due
+    if late_unlock:
+        wait_locked_past_due(delivery_due, output)
     save_dump(output, "user-before-unlock", "user")
     alarm = shell("dumpsys", "alarm")
     (output / "alarm-before-unlock.txt").write_text(alarm, encoding="utf-8")
@@ -527,12 +533,15 @@ def verify_reboot(mode, names, output, environment):
         poll("missed notification appears after the late unlock", notification_posted, 60, interval=0.5)
         catchup_delay = time.monotonic() - pin_submitted
         (output / "catchup-delay.txt").write_text(f"seconds_from_pin_submission={catchup_delay:.1f}\n", encoding="utf-8")
-        record_delivery(output, due)
+        record_delivery(output, delivery_due)
         save_dump(output, "user-after-unlock", "user")
         wait_for_user_boot(output, "after-reboot-boot-completed.txt")
-        next_due = due + timedelta(days=1)
+        next_due = delivery_due + timedelta(days=1)
         (output / "alarm-next-day.txt").write_text(wait_for_alarm(next_due), encoding="utf-8")
-        result = f"missed notification observed {catchup_delay:.1f}s after PIN submission; next day's alarm registered"
+        reminder = "today's missed notification" if next_day else "missed notification"
+        result = f"{reminder} observed {catchup_delay:.1f}s after PIN submission; next day's alarm registered"
+        if next_day:
+            result = f"no yesterday reminder; {result}"
     else:
         save_dump(output, "user-after-unlock", "user")
         wait_for_user_boot(output, "after-reboot-boot-completed.txt")
@@ -603,7 +612,7 @@ def main():
         },
         **{
             f"{suite}-{mode}": [(f"{suite}-{mode}", verify_reboot, (mode, names), {"environment": suite})]
-            for suite in ("reboot", "reboot-late", "reboot-next-day")
+            for suite in ("reboot", "reboot-late", "reboot-next-day", "reboot-next-day-late")
             for mode, names in modes
         },
     }
