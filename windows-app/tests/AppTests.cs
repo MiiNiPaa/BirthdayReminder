@@ -36,6 +36,7 @@ namespace BirthdayReminder
                 CheckSettingsAndRules(Path.Combine(root, "settings"));
                 CheckCardPlacement();
                 CheckWindow(Path.Combine(root, "window"), args[0]);
+                CheckMaterialButtonPaint();
                 CheckInterfaceTranslations(Path.Combine(root, "interface-translations"));
                 CheckPagesCatalog(Path.Combine(root, "pages-catalog"));
                 CheckUpdates.Run(TestPaths(Path.Combine(root, "application-updates")));
@@ -76,6 +77,35 @@ namespace BirthdayReminder
                 Require(rejected, "Rejected malformed JSON: " + invalid);
             }
             Console.WriteLine("PASS: JSON syntax and UTF-8.");
+        }
+
+        private static void CheckMaterialButtonPaint()
+        {
+            var paint = typeof(MaterialButton).GetMethod("OnPaint",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            foreach (bool primary in new[] { false, true })
+            {
+                using (var parent = new Panel { BackColor = primary ? MaterialStyle.Field : MaterialStyle.Surface })
+                using (var button = new MaterialButton(primary) { AutoSize = false, Size = new Size(220, 36), Text = "Test" })
+                using (var frame = new Bitmap(button.Width, button.Height))
+                {
+                    parent.Controls.Add(button);
+                    using (Graphics graphics = Graphics.FromImage(frame))
+                    {
+                        graphics.Clear(Color.Black);
+                        using (var args = new PaintEventArgs(graphics, button.ClientRectangle))
+                            paint.Invoke(button, new object[] { args });
+                    }
+
+                    int expected = parent.BackColor.ToArgb();
+                    for (int x = 0; x < frame.Width; x++)
+                        Require(frame.GetPixel(x, 0).ToArgb() == expected && frame.GetPixel(x, frame.Height - 1).ToArgb() == expected,
+                            "Rounded button clears the top and bottom edges on each paint");
+                    Require(frame.GetPixel(0, frame.Height / 2).ToArgb() == expected && frame.GetPixel(frame.Width - 1, frame.Height / 2).ToArgb() == expected,
+                        "Rounded button clears the sides using its parent background");
+                }
+            }
+            Console.WriteLine("PASS: Material buttons repaint the background around their rounded outline.");
         }
 
         private static void CheckLuckyStar(string root, string fixtures)
@@ -182,6 +212,8 @@ namespace BirthdayReminder
             JsonFiles.Write(portable, @"{""notifications"":{""channels"":{""windows"":[],""android"":[""systemNotification""]}}}", false);
             var paths = new AppPaths(root, Path.Combine(root, "roaming"), Path.Combine(root, "device"));
             Require(paths.SettingsFile == portable && paths.DeviceStateFile != portable, "Separate portable settings and device state");
+            Require(paths.CatalogDownloadsFolder == Path.Combine(root, "catalog-downloads"),
+                "Portable catalog downloads are stored alongside the application");
             var settings = new AppSettings(portable);
             Require(!settings.CompactCard && settings.ReminderTime == TimeSpan.FromHours(9), "Manual mode and default time");
             Require(settings.IsUniverseEnabled("temporarily-missing"), "Profiles without a universe setting keep universes enabled");
@@ -476,6 +508,10 @@ namespace BirthdayReminder
                 files[freshFile] = freshBytes;
                 download.PerformClick();
                 Require(list.Items[0].SubItems[3].Text == "Installed" && !download.Enabled, "Retrying downloads the remaining universe");
+                Require(paths.CatalogDownloadsFolder == Path.Combine(Path.GetDirectoryName(paths.SettingsFile), "catalog-downloads")
+                    && File.Exists(Path.Combine(paths.CatalogDownloadsFolder, "catalog-pages-test.json"))
+                    && File.Exists(Path.Combine(paths.CatalogDownloadsFolder, "catalog-fresh-universe.json")),
+                    "The installed profile exposes the folder containing both downloaded packages");
                 string firstRevision = paths.Catalogs.DownloadedRevision("pages-test");
                 Catalog catalog = paths.Catalogs.Load("RU-RU");
                 Require(catalog.Issues.Count == 0 && catalog.Universes.Single(item => item.Id == "pages-test").Characters.Single().Name == "Персонаж",

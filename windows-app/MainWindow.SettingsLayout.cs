@@ -25,7 +25,7 @@ namespace BirthdayReminder
         private readonly Button notificationPreview = new MaterialButton(true);
         private readonly LinkLabel windowsNotificationsLink = new LinkLabel();
         private readonly Label filesHeading = new Label();
-        private readonly Button folderButton = new MaterialButton(false);
+        private readonly Button downloadedCatalogFolderButton = new MaterialButton(false);
         private readonly Button translationsFolderButton = new MaterialButton(false);
         private readonly Label diagnosticsHeading = new Label();
         private readonly TextBox diagnostics = new TextBox();
@@ -135,11 +135,11 @@ namespace BirthdayReminder
         {
             TableLayoutPanel body;
             var card = SettingsCard(filesHeading, MaterialStyle.Surface, out body);
-            folderButton.Click += (sender, args) => OpenFolder(paths.CatalogFolder);
+            downloadedCatalogFolderButton.Click += (sender, args) => OpenFolder(paths.CatalogDownloadsFolder);
             translationsFolderButton.Click += (sender, args) => OpenFolder(paths.LocalesFolder);
-            folderButton.Margin = Padding.Empty;
+            downloadedCatalogFolderButton.Margin = Padding.Empty;
             translationsFolderButton.Margin = new Padding(0, 4, 0, 0);
-            body.Controls.Add(folderButton);
+            body.Controls.Add(downloadedCatalogFolderButton);
             body.Controls.Add(translationsFolderButton);
             return card;
         }
@@ -270,7 +270,7 @@ namespace BirthdayReminder
             notificationPreview.Text = T("Settings.Preview");
             windowsNotificationsLink.Text = T("Settings.WindowsNotifications");
             filesHeading.Text = T("Settings.Files");
-            folderButton.Text = T("Settings.OpenCatalogFolder");
+            downloadedCatalogFolderButton.Text = T("Settings.OpenCatalogFolder");
             translationsFolderButton.Text = T("Settings.OpenTranslations");
             diagnosticsHeading.Text = diagnostics.AccessibleName = T("Diagnostics.Heading");
             LocalizeApplicationUpdates();

@@ -130,7 +130,7 @@
   "Settings.LeapSkip": "Skip the year",
   "Settings.NotificationCenter": "Windows notification center",
   "Settings.Notifications": "Notification methods",
-  "Settings.OpenCatalogFolder": "Open catalog folder",
+  "Settings.OpenCatalogFolder": "Open downloaded catalogs folder",
   "Settings.OpenTranslations": "Open translations folder",
   "Settings.PortableStartup": "Automatic startup is unavailable in the portable version.",
   "Settings.Preview": "Send a test notification",

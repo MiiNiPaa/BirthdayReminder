@@ -130,6 +130,7 @@ namespace BirthdayReminder
             FlatAppearance.BorderSize = 0;
             UseVisualStyleBackColor = false;
             DoubleBuffered = true;
+            ResizeRedraw = true;
         }
 
         protected override void OnMouseEnter(EventArgs e)
@@ -165,6 +166,9 @@ namespace BirthdayReminder
 
         protected override void OnPaint(PaintEventArgs e)
         {
+            using (var background = new SolidBrush(Parent == null ? BackColor : Parent.BackColor))
+                e.Graphics.FillRectangle(background, ClientRectangle);
+
             Color fill = primary ? MaterialStyle.Primary : MaterialStyle.Surface;
             Color ink = primary ? Color.White : MaterialStyle.Primary;
             if (hovered)
@@ -182,7 +186,8 @@ namespace BirthdayReminder
                 MaterialStyle.PaintShape(e.Graphics, Rectangle.Inflate(ClientRectangle, -1, -1), 22,
                     Color.Transparent, MaterialStyle.Primary, 2);
             TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ink, TextFormatFlags.HorizontalCenter
-                | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+                | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis
+                | TextFormatFlags.PreserveGraphicsClipping);
         }
     }
 }

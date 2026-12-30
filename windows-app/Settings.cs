@@ -9,6 +9,7 @@ namespace BirthdayReminder
     internal sealed class AppPaths
     {
         public readonly string CatalogFolder;
+        public readonly string CatalogDownloadsFolder;
         public readonly string LocalesFolder;
         public readonly string SettingsFile;
         public readonly string DeviceStateFile;
@@ -23,8 +24,8 @@ namespace BirthdayReminder
             IsPortable = File.Exists(portable);
             SettingsFile = IsPortable ? portable : Path.Combine(roamingFolder, "settings.json");
             DeviceStateFile = Path.Combine(deviceFolder, "reminder-state.json");
-            string downloads = Path.Combine(IsPortable ? programFolder : roamingFolder, "catalog-downloads");
-            Catalogs = new CatalogStore(Path.Combine(programFolder, "data"), CatalogFolder, downloads);
+            CatalogDownloadsFolder = Path.Combine(IsPortable ? programFolder : roamingFolder, "catalog-downloads");
+            Catalogs = new CatalogStore(Path.Combine(programFolder, "data"), CatalogFolder, CatalogDownloadsFolder);
         }
     }
 

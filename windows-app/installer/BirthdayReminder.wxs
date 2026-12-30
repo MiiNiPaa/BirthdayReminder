@@ -8,6 +8,17 @@
     <MediaTemplate EmbedCab="yes" />
     <Property Id="ARPNOMODIFY" Value="1" />
     <Property Id="ARPNOREPAIR" Value="1" />
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Birthday Reminder" />
+    <Property Id="PREVIOUSINSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="FindPreviousInstallFolder" Root="HKCU"
+                      Key="Software\MiiNiPaa\BirthdayReminder\Installer"
+                      Name="InstallFolder" Type="raw" Win64="yes" />
+    </Property>
+    <SetProperty Id="INSTALLFOLDER" Value="[PREVIOUSINSTALLFOLDER]" Before="CostInitialize" Sequence="both">
+      WIX_UPGRADE_DETECTED AND PREVIOUSINSTALLFOLDER AND NOT INSTALLFOLDER
+    </SetProperty>
 
     <Property Id="NETFRAMEWORKRELEASE" Secure="yes">
       <RegistrySearch Id="FindNetFrameworkRelease" Root="HKLM"
@@ -35,6 +46,8 @@
     <CustomAction Id="RestoreTaskbarOnCancel" BinaryKey="TaskbarUpgradeDll" DllEntry="RestoreUpgradeTaskbarBand" Return="ignore" />
     <CustomAction Id="RestoreTaskbarOnError" BinaryKey="TaskbarUpgradeDll" DllEntry="RestoreUpgradeTaskbarBand" Return="ignore" />
     <CustomAction Id="RestoreTaskbarOnSuspend" BinaryKey="TaskbarUpgradeDll" DllEntry="RestoreUpgradeTaskbarBand" Return="ignore" />
+    <CustomAction Id="LaunchBirthdayReminder" FileKey="ApplicationExe" ExeCommand=""
+                  Execute="immediate" Return="asyncNoWait" />
     <InstallUISequence>
       <!-- Install the prerequisite before the Windows Installer execute sequence acquires its lock.
            AppSearch runs only once. The helper verifies the new registry value before returning success. -->
@@ -44,6 +57,7 @@
       <Custom Action="MarkFrameworkInstalled" After="InstallFramework">
         NOT Installed AND VersionNT64 AND WINDOWSMAJOR = "#10" AND NOT (NETFRAMEWORKRELEASE &gt;= "#528040")
       </Custom>
+      <Show Dialog="ChooseInstallFolderDlg" After="CostFinalize">NOT Installed AND NOT WIX_UPGRADE_DETECTED</Show>
       <Show Dialog="ProgressDlg" Before="ExecuteAction">1</Show>
       <Show Dialog="ExitDialog" OnExit="success">1</Show>
     </InstallUISequence>
@@ -68,7 +82,37 @@
       <DialogRef Id="UserExit" />
       <DialogRef Id="ProgressDlg" />
       <DialogRef Id="ExitDialog" />
-      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return">1</Publish>
+      <DialogRef Id="BrowseDlg" />
+      <DialogRef Id="CancelDlg" />
+      <DialogRef Id="InvalidDirDlg" />
+      <Dialog Id="ChooseInstallFolderDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="Heading" Type="Text" X="20" Y="20" Width="330" Height="24"
+                 Text="{\WixUI_Font_Title}Choose an installation folder" />
+        <Control Id="FolderLabel" Type="Text" X="20" Y="64" Width="320" Height="15"
+                 Text="Install [ProductName] in:" />
+        <Control Id="Folder" Type="PathEdit" X="20" Y="84" Width="330" Height="18"
+                 Property="WIXUI_INSTALLDIR" Indirect="yes" />
+        <Control Id="Browse" Type="PushButton" X="20" Y="112" Width="84" Height="17" Text="&amp;Browse...">
+          <Publish Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]">1</Publish>
+          <Publish Event="SpawnDialog" Value="BrowseDlg">1</Publish>
+        </Control>
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Install" Type="PushButton" X="236" Y="243" Width="56" Height="17"
+                 Default="yes" Text="&amp;Install">
+          <Publish Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]">1</Publish>
+          <Publish Event="DoAction" Value="WixUIValidatePath">1</Publish>
+          <Publish Event="SpawnDialog" Value="InvalidDirDlg">WIXUI_INSTALLDIR_VALID &lt;&gt; "1"</Publish>
+          <Publish Event="EndDialog" Value="Return">WIXUI_INSTALLDIR_VALID = "1"</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17"
+                 Cancel="yes" Text="Cancel">
+          <Publish Event="SpawnDialog" Value="CancelDlg">1</Publish>
+        </Control>
+      </Dialog>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchBirthdayReminder" Order="1">
+        WIXUI_EXITDIALOGOPTIONALCHECKBOX = "1" AND NOT Installed
+      </Publish>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="2">1</Publish>
     </UI>
 
     <Directory Id="TARGETDIR" Name="SourceDir">
@@ -83,6 +127,8 @@
             <RemoveFolder Id="RemoveMenuFolder" Directory="ApplicationMenuFolder" On="uninstall" />
             <RegistryValue Root="HKCU" Key="Software\MiiNiPaa\BirthdayReminder\Installer"
                            Name="Application" Type="integer" Value="1" KeyPath="yes" />
+            <RegistryValue Root="HKCU" Key="Software\MiiNiPaa\BirthdayReminder\Installer"
+                           Name="InstallFolder" Type="string" Value="[INSTALLFOLDER]" />
           </Component>
           <Directory Id="LocaleFolder" Name="locales">
             <Component Id="Locales" Guid="CAF396B3-E06A-46CE-B432-1AD359B67AFD" Win64="yes">
