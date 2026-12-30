@@ -21,7 +21,14 @@ jobs:
       fail-fast: false
       matrix:
         # Isolate Doze quotas and the PIN-protected reboot environments.
-        suite: [background, doze-colored, doze-standard, reboot-colored, reboot-standard]
+        suite:
+          - background
+          - doze-colored
+          - doze-standard
+          - reboot-colored
+          - reboot-standard
+          - reboot-late-colored
+          - reboot-late-standard
     steps:
       - uses: actions/checkout@v7.0.1
         with:

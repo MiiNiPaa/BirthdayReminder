@@ -149,12 +149,15 @@ def write_app_file(path, contents):
     adb("shell", "-T", f"run-as {PACKAGE} sh -c 'cat > {path}'", data=contents)
 
 
-def prepare_catalog(names, mode, minimum_lead):
+def prepare_catalog(names, mode, minimum_lead, late_unlock=False):
     shell("pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
     shell("run-as", PACKAGE, "mkdir", "-p", "files/catalog-imports", "shared_prefs")
     now = device_time()
     earliest = now + timedelta(seconds=minimum_lead)
     due = earliest.replace(second=0) + timedelta(minutes=1)
+    if late_unlock and due.hour == 23 and due.minute >= 58:
+        # Leave time to unlock on the same calendar day as the missed birthday.
+        due = (due + timedelta(days=1)).replace(hour=0, minute=0)
 
     catalog = {
         "universeId": "fixture",
@@ -241,7 +244,8 @@ def wait_for_alarm(due):
 
 
 def start_scenario(mode, names, output, environment="screen-on"):
-    fresh_install = environment in ("deep-doze", "reboot")
+    reboot = environment in ("reboot", "reboot-late")
+    fresh_install = environment == "deep-doze" or reboot
     wake_display()
     shell("cmd", "statusbar", "collapse")
     if fresh_install:
@@ -251,7 +255,8 @@ def start_scenario(mode, names, output, environment="screen-on"):
         shell("am", "wait-for-broadcast-barrier", "--flush-broadcast-loopers", timeout=60)
     else:
         shell("am", "force-stop", PACKAGE)
-    due = prepare_catalog(names, mode, minimum_lead=210 if environment == "reboot" else 45)
+    due = prepare_catalog(names, mode, minimum_lead=210 if reboot else 45,
+                          late_unlock=environment == "reboot-late")
     print(f"{output.name}: local alarm due at {due:%H:%M}, {len(names)} birthday(s)", flush=True)
     shell("am", "start", "-W", "-n", MAIN)
     if fresh_install:
@@ -413,36 +418,69 @@ def unlock_after_reboot(output):
         return False
 
     poll("the Android PIN prompt is visible", pin_entry_visible, 35)
-    if user_state() != "RUNNING_LOCKED":
-        raise AssertionError("the user unlocked before PIN entry")
+    if user_state() != "RUNNING_LOCKED" or notification_posted():
+        raise AssertionError("the user unlocked or the notification appeared before PIN entry")
+    pin_submitted = time.monotonic()
     shell("input", "keyevent", *(f"KEYCODE_{digit}" for digit in REBOOT_PIN), "KEYCODE_ENTER")
-    poll("Android unlocks credential-protected storage", lambda: user_state() == "RUNNING_UNLOCKED", 30)
+    poll("Android unlocks credential-protected storage", lambda: user_state() == "RUNNING_UNLOCKED", 30, interval=0.5)
+    return pin_submitted
 
 
-def verify_reboot(mode, names, output):
+def wait_locked_past_due(due, output):
+    missed_at = due + timedelta(seconds=10)
+
+    def still_locked():
+        if user_state() != "RUNNING_LOCKED" or notification_posted():
+            raise AssertionError("the user unlocked or the notification appeared while waiting to miss the schedule")
+        now = device_time()
+        return now if now >= missed_at else None
+
+    timeout = max(0, (missed_at - device_time()).total_seconds()) + 30
+    locked_at = poll("the scheduled time passes while Android stays locked", still_locked, timeout)
+    (output / "missed-while-locked.txt").write_text(
+        f"due={due.isoformat()}\nlocked_at={locked_at.isoformat()}\n", encoding="utf-8"
+    )
+    print(f"{output.name}: the scheduled time passed with user 0 still locked", flush=True)
+
+
+def verify_reboot(mode, names, output, late_unlock=False):
     shell("locksettings", "set-pin", REBOOT_PIN)
-    due = start_scenario(mode, names, output, environment="reboot")
+    due = start_scenario(mode, names, output, environment="reboot-late" if late_unlock else "reboot")
     shell("input", "keyevent", "KEYCODE_HOME")
     poll("app is in the background before reboot", lambda: not app_is_resumed(), 15)
     reboot_device(output)
 
     poll("user 0 stays locked before entering the PIN", lambda: user_state() == "RUNNING_LOCKED", 20)
+    if late_unlock:
+        wait_locked_past_due(due, output)
     save_dump(output, "user-before-unlock", "user")
     alarm = shell("dumpsys", "alarm")
     (output / "alarm-before-unlock.txt").write_text(alarm, encoding="utf-8")
     if pending_alarm(alarm, due) or notification_posted():
         raise AssertionError("the app's alarm or notification was present before the first unlock")
-    unlock_after_reboot(output)
-    save_dump(output, "user-after-unlock", "user")
-    wait_for_user_boot(output, "after-reboot-boot-completed.txt")
-    (output / "alarm-restored.txt").write_text(wait_for_alarm(due), encoding="utf-8")
-    remaining = (due - device_time()).total_seconds()
-    if remaining <= 0 or notification_posted():
-        raise AssertionError("first unlock and alarm restoration did not finish before scheduled delivery")
-    print(f"{output.name}: Android restored the alarm after unlocking", flush=True)
+    pin_submitted = unlock_after_reboot(output)
+    if late_unlock:
+        poll("missed notification appears after the late unlock", notification_posted, 60, interval=0.5)
+        catchup_delay = time.monotonic() - pin_submitted
+        (output / "catchup-delay.txt").write_text(f"seconds_from_pin_submission={catchup_delay:.1f}\n", encoding="utf-8")
+        record_delivery(output, due)
+        save_dump(output, "user-after-unlock", "user")
+        wait_for_user_boot(output, "after-reboot-boot-completed.txt")
+        next_due = due + timedelta(days=1)
+        (output / "alarm-next-day.txt").write_text(wait_for_alarm(next_due), encoding="utf-8")
+        result = f"missed notification observed {catchup_delay:.1f}s after PIN submission; next day's alarm registered"
+    else:
+        save_dump(output, "user-after-unlock", "user")
+        wait_for_user_boot(output, "after-reboot-boot-completed.txt")
+        (output / "alarm-restored.txt").write_text(wait_for_alarm(due), encoding="utf-8")
+        remaining = (due - device_time()).total_seconds()
+        if remaining <= 0 or notification_posted():
+            raise AssertionError("first unlock and alarm restoration did not finish before scheduled delivery")
+        print(f"{output.name}: Android restored the alarm after unlocking", flush=True)
+        poll("notification posted at the restored schedule", notification_posted, remaining + 300)
+        delay = record_delivery(output, due)
+        result = f"alarm restored after unlock; notification observed {delay}s after the configured time"
 
-    poll("notification posted at the restored schedule", notification_posted, remaining + 300)
-    delay = record_delivery(output, due)
     processes = save_process_events(output)
     if not any(",broadcast," in event and "ReminderReceiver}" in event for event in processes):
         raise AssertionError("the broadcast receiver did not start after reboot")
@@ -453,7 +491,7 @@ def verify_reboot(mode, names, output):
     if launches or app_is_resumed():
         raise AssertionError("Birthday Reminder opened before the notification was tapped")
     target_name = verify_notification_tap(names, output)
-    return f"alarm restored after unlock; notification observed {delay}s after the configured time; tap opened {target_name}"
+    return f"{result}; tap opened {target_name}"
 
 
 def verify_force_stop(output):
@@ -479,15 +517,6 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--disposable-emulator", action="store_true", required=True,
                         help="The test replaces Birthday Reminder fixture data on the emulator.")
-    parser.add_argument("--suite", choices=("background", "doze-colored", "doze-standard", "reboot-colored", "reboot-standard"),
-                        default="background", help="Run each Doze or reboot suite on a fresh emulator.")
-    parser.add_argument("output", type=Path)
-    args = parser.parse_args()
-    if "1" not in (shell("getprop", "ro.boot.qemu"), shell("getprop", "ro.kernel.qemu")):
-        parser.error("This check requires a disposable Android emulator.")
-    args.output.mkdir(parents=True, exist_ok=True)
-    sdk = shell("getprop", "ro.build.version.sdk")
-    shell("svc", "power", "stayon", "false")
     modes = (("colored", SINGLE), ("standard", GROUP))
     scenarios = {
         "background": [
@@ -495,16 +524,24 @@ def main():
             for environment in ("screen-on", "screen-off") for mode, names in modes
         ] + [("force-stop", verify_force_stop, (), {})],
         **{
-            f"doze-{mode}": [
-                (f"deep-doze-{mode}", verify_mode, (mode, names), {"environment": "deep-doze"}),
-            ]
+            f"doze-{mode}": [(f"deep-doze-{mode}", verify_mode, (mode, names), {"environment": "deep-doze"})]
             for mode, names in modes
         },
         **{
-            f"reboot-{mode}": [(f"reboot-{mode}", verify_reboot, (mode, names), {})]
+            f"{suite}-{mode}": [(f"{suite}-{mode}", verify_reboot, (mode, names), {"late_unlock": late_unlock})]
+            for suite, late_unlock in (("reboot", False), ("reboot-late", True))
             for mode, names in modes
         },
     }
+    parser.add_argument("--suite", choices=scenarios, default="background",
+                        help="Run each Doze or reboot suite on a fresh emulator.")
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    if "1" not in (shell("getprop", "ro.boot.qemu"), shell("getprop", "ro.kernel.qemu")):
+        parser.error("This check requires a disposable Android emulator.")
+    args.output.mkdir(parents=True, exist_ok=True)
+    sdk = shell("getprop", "ro.build.version.sdk")
+    shell("svc", "power", "stayon", "false")
     lines = [f"Android SDK {sdk}; verifying the release APK"]
     failed = False
     for name, check, arguments, options in scenarios[args.suite]:
