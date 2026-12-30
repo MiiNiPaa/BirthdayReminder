@@ -15,6 +15,7 @@ ALARM = f"{PACKAGE}.DAILY_ALARM"
 SINGLE = ("Aster Example",)
 GROUP = SINGLE + ("Birch Example", "Cedar Example", "Dahlia Example")
 CHARACTER_DESCRIPTION = "Notification check character profile."
+REBOOT_PIN = "2468"
 
 
 def adb(*args, data=None, timeout=30, check=True):
@@ -90,14 +91,14 @@ def save_dump(output, name, *args):
     (output / f"{name}.txt").write_bytes(adb("shell", "dumpsys", *args))
 
 
-def wait_for_user_boot(output):
+def wait_for_user_boot(output, filename="emulator-boot.txt"):
     # The emulator action's boot property can be set before user 0's boot broadcast completes.
     def finished():
         log = adb("logcat", "-b", "system", "-d", "-s", "ActivityManager:I").decode(errors="replace")
         return next((line for line in log.splitlines() if "Finished processing BOOT_COMPLETED for u0" in line), None)
 
     line = poll("Android finishes delivering user 0's BOOT_COMPLETED broadcast", finished, 150)
-    (output / "emulator-boot.txt").write_text(line + "\n", encoding="utf-8")
+    (output / filename).write_text(line + "\n", encoding="utf-8")
 
 
 def deep_doze_power():
@@ -148,13 +149,12 @@ def write_app_file(path, contents):
     adb("shell", "-T", f"run-as {PACKAGE} sh -c 'cat > {path}'", data=contents)
 
 
-def prepare_catalog(names, mode):
+def prepare_catalog(names, mode, minimum_lead):
     shell("pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
     shell("run-as", PACKAGE, "mkdir", "-p", "files/catalog-imports", "shared_prefs")
     now = device_time()
-    due = now.replace(second=0) + timedelta(minutes=1)
-    if (due - now).total_seconds() < 45:
-        due += timedelta(minutes=1)
+    earliest = now + timedelta(seconds=minimum_lead)
+    due = earliest.replace(second=0) + timedelta(minutes=1)
 
     catalog = {
         "universeId": "fixture",
@@ -190,7 +190,7 @@ def save_screen(destination):
 
 
 def read_screen(output_file):
-    path = "/sdcard/birthday-notification-ui.xml"
+    path = "/data/local/tmp/birthday-notification-ui.xml"
     try:
         dump = shell("uiautomator", "dump", path, timeout=18, check=False)
         if "dumped to" not in dump.lower():
@@ -236,16 +236,18 @@ def wait_for_alarm(due):
     return poll("the app's daily Android alarm for the configured time", match, 18)
 
 
-def start_scenario(mode, names, output, fresh_install=False):
+def start_scenario(mode, names, output, environment="screen-on"):
+    fresh_install = environment in ("deep-doze", "reboot")
     wake_display()
     shell("cmd", "statusbar", "collapse")
     if fresh_install:
         wait_for_user_boot(output)
-        shell("dumpsys", "battery", "unplug")
+        if environment == "deep-doze":
+            shell("dumpsys", "battery", "unplug")
         shell("am", "wait-for-broadcast-barrier", "--flush-broadcast-loopers", timeout=60)
     else:
         shell("am", "force-stop", PACKAGE)
-    due = prepare_catalog(names, mode)
+    due = prepare_catalog(names, mode, minimum_lead=210 if environment == "reboot" else 45)
     print(f"{output.name}: local alarm due at {due:%H:%M}, {len(names)} birthday(s)", flush=True)
     shell("am", "start", "-W", "-n", MAIN)
     if fresh_install:
@@ -259,7 +261,7 @@ def start_scenario(mode, names, output, fresh_install=False):
 def verify_mode(mode, names, output, environment):
     screen_off = environment != "screen-on"
     deep_doze = environment == "deep-doze"
-    due = start_scenario(mode, names, output, fresh_install=deep_doze)
+    due = start_scenario(mode, names, output, environment)
     original_pids = app_pids()
     if not original_pids:
         raise AssertionError("the launched app process was not found")
@@ -310,13 +312,7 @@ def verify_mode(mode, names, output, environment):
         return is_posted
 
     poll("notification posted by the scheduled alarm", posted, 300 if deep_doze else 230)
-    delivered_at = device_time()
-    if delivered_at < due:
-        raise AssertionError("system posted the daily notification before the configured time")
-    delay = int((delivered_at - due).total_seconds())
-    print(f"{output.name}: notification observed at {delivered_at:%H:%M:%S} (due + {delay}s)", flush=True)
-    save_dump(output, "notification", "notification", "--noredact")
-    save_dump(output, "alarm-after", "alarm")
+    delay = record_delivery(output, due)
     if screen_off:
         verify_receiver_start(output, original_pids)
     if app_is_resumed():
@@ -326,6 +322,22 @@ def verify_mode(mode, names, output, environment):
         shell("cmd", "deviceidle", "unforce")
     if screen_off:
         wake_display()
+    target_name = verify_notification_tap(names, output)
+    return f"notification observed {delay}s after the configured time; tap opened {target_name}"
+
+
+def record_delivery(output, due):
+    delivered_at = device_time()
+    if delivered_at < due:
+        raise AssertionError("system posted the daily notification before the configured time")
+    delay = int((delivered_at - due).total_seconds())
+    print(f"{output.name}: notification observed at {delivered_at:%H:%M:%S} (due + {delay}s)", flush=True)
+    save_dump(output, "notification", "notification", "--noredact")
+    save_dump(output, "alarm-after", "alarm")
+    return delay
+
+
+def verify_notification_tap(names, output):
     shell("cmd", "statusbar", "expand-notifications")
     titles = (names[0],) if len(names) == 1 else (f"{len(names)} birthdays", names[0])
     shade_xml = output / "shade.xml"
@@ -347,8 +359,86 @@ def verify_mode(mode, names, output, environment):
 
     poll("notification opens the expected app screen", destination, 35)
     save_screen(output / "destination.png")
-    target_name = "the character profile" if len(names) == 1 else "the Today list"
-    return f"notification observed {delay}s after the configured time; tap opened {target_name}"
+    return "the character profile" if len(names) == 1 else "the Today list"
+
+
+def reboot_device(output):
+    before = int(shell("settings", "get", "global", "boot_count"))
+    adb("reboot")
+    adb("wait-for-device", timeout=120)
+
+    def new_boot():
+        if shell("getprop", "sys.boot_completed", check=False) == "1":
+            after = shell("settings", "get", "global", "boot_count", check=False)
+            if after.isdecimal() and int(after) > before:
+                return int(after)
+        return None
+
+    after = poll("Android boots again and increments its boot counter", new_boot, 120)
+    (output / "reboot.txt").write_text(f"boot_count before={before}, after={after}\n", encoding="utf-8")
+    print(f"{output.name}: Android rebooted (boot_count {before} -> {after})", flush=True)
+
+
+def user_state():
+    return shell("am", "get-started-user-state", "0", check=False)
+
+
+def unlock_after_reboot(output):
+    shell("input", "keyevent", "KEYCODE_WAKEUP")
+    wait_for_display("ON")
+    sizes = re.findall(r"(\d+)x(\d+)", shell("wm", "size"))
+    if not sizes:
+        raise AssertionError("could not determine the emulator's screen size")
+    width, height = map(int, sizes[-1])
+    shell("input", "swipe", width // 2, height * 4 // 5, width // 2, height // 4, 400)
+
+    def pin_entry_visible():
+        tree = read_screen(output / "pin-screen.xml")
+        return tree is not None and any(
+            node.get("resource-id") == "com.android.systemui:id/pinEntry" for node in tree.iter("node")
+        )
+
+    poll("the Android PIN prompt is visible", pin_entry_visible, 22)
+    shell("input", "keyevent", *(f"KEYCODE_{digit}" for digit in REBOOT_PIN), "KEYCODE_ENTER")
+    poll("Android unlocks credential-protected storage", lambda: user_state() == "RUNNING_UNLOCKED", 30)
+    shell("svc", "power", "stayon", "true")
+
+
+def verify_reboot(mode, names, output):
+    shell("locksettings", "set-pin", REBOOT_PIN)
+    due = start_scenario(mode, names, output, environment="reboot")
+    shell("input", "keyevent", "KEYCODE_HOME")
+    poll("app is in the background before reboot", lambda: not app_is_resumed(), 15)
+    reboot_device(output)
+
+    poll("user 0 stays locked before entering the PIN", lambda: user_state() == "RUNNING_LOCKED", 20)
+    save_dump(output, "user-before-unlock", "user")
+    alarm = shell("dumpsys", "alarm")
+    (output / "alarm-before-unlock.txt").write_text(alarm, encoding="utf-8")
+    if pending_alarm(alarm, due) or notification_posted():
+        raise AssertionError("the app's alarm or notification was present before the first unlock")
+    unlock_after_reboot(output)
+    save_dump(output, "user-after-unlock", "user")
+    wait_for_user_boot(output, "after-reboot-boot-completed.txt")
+    (output / "alarm-restored.txt").write_text(wait_for_alarm(due), encoding="utf-8")
+    remaining = (due - device_time()).total_seconds()
+    if remaining <= 0 or notification_posted():
+        raise AssertionError("first unlock and alarm restoration did not finish before scheduled delivery")
+    print(f"{output.name}: Android restored the alarm after unlocking", flush=True)
+
+    poll("notification posted at the restored schedule", notification_posted, remaining + 300)
+    delay = record_delivery(output, due)
+    processes = save_process_events(output)
+    if not any(",broadcast," in event and "ReminderReceiver}" in event for event in processes):
+        raise AssertionError("the broadcast receiver did not start after reboot")
+    raw = adb("logcat", "-d", "-b", "events", "-v", "time", "-s",
+              "wm_create_activity", "wm_resume_activity", "wm_new_intent")
+    launches = [line for line in raw.decode(errors="replace").splitlines() if PACKAGE in line]
+    (output / "app-activities-before-tap.txt").write_text("\n".join(launches), encoding="utf-8")
+    if launches or app_is_resumed():
+        raise AssertionError("Birthday Reminder opened before the notification was tapped")
+    target_name = verify_notification_tap(names, output)
+    return f"alarm restored after unlock; notification observed {delay}s after the configured time; tap opened {target_name}"
 
 
 def verify_force_stop(output):
@@ -374,8 +464,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--disposable-emulator", action="store_true", required=True,
                         help="The test replaces Birthday Reminder fixture data on the emulator.")
-    parser.add_argument("--suite", choices=("background", "doze-colored", "doze-standard"),
-                        default="background", help="Run each Doze suite on a fresh emulator.")
+    parser.add_argument("--suite", choices=("background", "doze-colored", "doze-standard", "reboot-colored", "reboot-standard"),
+                        default="background", help="Run each Doze or reboot suite on a fresh emulator.")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     if "1" not in (shell("getprop", "ro.boot.qemu"), shell("getprop", "ro.kernel.qemu")):
@@ -395,6 +485,10 @@ def main():
             ]
             for mode, names in modes
         },
+        **{
+            f"reboot-{mode}": [(f"reboot-{mode}", verify_reboot, (mode, names), {})]
+            for mode, names in modes
+        },
     }
     lines = [f"Android SDK {sdk}; verifying the release APK"]
     failed = False
@@ -406,12 +500,15 @@ def main():
         except (AssertionError, RuntimeError, subprocess.TimeoutExpired) as error:
             failed = True
             result = f"FAIL {name}: {error}"
-            for service in ("alarm", "power", "display", "activity", "deviceidle", "battery"):
-                save_dump(output, f"failure-{service}", service)
-            save_process_events(output)
-            (output / "failure-logcat.txt").write_bytes(adb("logcat", "-d", "-b", "all", "-t", "1500"))
+            try:
+                for service in ("alarm", "power", "display", "activity", "deviceidle", "battery", "user"):
+                    save_dump(output, f"failure-{service}", service)
+                save_process_events(output)
+                (output / "failure-logcat.txt").write_bytes(adb("logcat", "-d", "-b", "all", "-t", "1500"))
+            except (RuntimeError, subprocess.TimeoutExpired) as diagnostic_error:
+                print(f"{name}: could not collect diagnostics: {diagnostic_error}", flush=True)
         finally:
-            if args.suite != "background":
+            if args.suite.startswith("doze-"):
                 shell("cmd", "deviceidle", "unforce")
                 shell("dumpsys", "battery", "reset")
         print(result, flush=True)

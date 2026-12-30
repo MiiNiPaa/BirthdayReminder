@@ -20,8 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each Doze scenario starts with an unused per-app idle alarm quota.
-        suite: [background, doze-colored, doze-standard]
+        # Isolate Doze quotas and the PIN-protected reboot environments.
+        suite: [background, doze-colored, doze-standard, reboot-colored, reboot-standard]
     steps:
       - uses: actions/checkout@v7.0.1
         with:
