@@ -14,6 +14,7 @@ MAIN = f"{PACKAGE}/.MainActivity"
 ALARM = f"{PACKAGE}.DAILY_ALARM"
 SINGLE = ("Aster Example",)
 GROUP = SINGLE + ("Birch Example", "Cedar Example", "Dahlia Example")
+YESTERDAY_NAME = "Nettle Example"
 CHARACTER_DESCRIPTION = "Notification check character profile."
 REBOOT_PIN = "2468"
 
@@ -45,6 +46,17 @@ def poll(description, predicate, timeout, interval=2):
 
 def device_time():
     return datetime.fromisoformat(shell("date", "+%Y-%m-%dT%H:%M:%S"))
+
+
+def set_emulator_time(target):
+    # Only used by the calendar-rollover cases on disposable userdebug emulators.
+    shell("su", "0", "date", target.strftime("%m%d%H%M%Y.%S"))
+
+    def clock_matches():
+        now = device_time()
+        return now if timedelta(0) <= now - target < timedelta(seconds=15) else None
+
+    return poll("the emulator clock reaches the requested date and time", clock_matches, 10)
 
 
 def activity():
@@ -149,7 +161,7 @@ def write_app_file(path, contents):
     adb("shell", "-T", f"run-as {PACKAGE} sh -c 'cat > {path}'", data=contents)
 
 
-def prepare_catalog(names, mode, minimum_lead, late_unlock=False):
+def prepare_catalog(names, mode, minimum_lead, late_unlock=False, next_day=False):
     shell("pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
     shell("run-as", PACKAGE, "mkdir", "-p", "files/catalog-imports", "shared_prefs")
     now = device_time()
@@ -158,6 +170,10 @@ def prepare_catalog(names, mode, minimum_lead, late_unlock=False):
     if late_unlock and due.hour == 23 and due.minute >= 58:
         # Leave time to unlock on the same calendar day as the missed birthday.
         due = (due + timedelta(days=1)).replace(hour=0, minute=0)
+
+    birthdays = [(name, due) for name in names]
+    if next_day:
+        birthdays = [(YESTERDAY_NAME, due)] + [(name, due + timedelta(days=1)) for name in names]
 
     catalog = {
         "universeId": "fixture",
@@ -171,10 +187,10 @@ def prepare_catalog(names, mode, minimum_lead, late_unlock=False):
                 "id": f"character-{index}",
                 "name": name,
                 "description": CHARACTER_DESCRIPTION,
-                "birthday": {"month": due.month, "day": due.day},
+                "birthday": {"month": birthday.month, "day": birthday.day},
                 "seriesIds": ["test"],
             }
-            for index, name in enumerate(names)
+            for index, (name, birthday) in enumerate(birthdays)
         ],
     }
     prefs = ET.Element("map")
@@ -244,7 +260,8 @@ def wait_for_alarm(due):
 
 
 def start_scenario(mode, names, output, environment="screen-on"):
-    reboot = environment in ("reboot", "reboot-late")
+    reboot = environment.startswith("reboot")
+    next_day = environment == "reboot-next-day"
     fresh_install = environment == "deep-doze" or reboot
     wake_display()
     shell("cmd", "statusbar", "collapse")
@@ -252,11 +269,15 @@ def start_scenario(mode, names, output, environment="screen-on"):
         wait_for_user_boot(output)
         if environment == "deep-doze":
             shell("dumpsys", "battery", "unplug")
+        if next_day:
+            shell("settings", "put", "global", "auto_time", "0")
+            shell("settings", "put", "global", "auto_time_zone", "0")
+            set_emulator_time(device_time().replace(hour=18, minute=0, second=0))
         shell("am", "wait-for-broadcast-barrier", "--flush-broadcast-loopers", timeout=60)
     else:
         shell("am", "force-stop", PACKAGE)
     due = prepare_catalog(names, mode, minimum_lead=210 if reboot else 45,
-                          late_unlock=environment == "reboot-late")
+                          late_unlock=environment == "reboot-late", next_day=next_day)
     print(f"{output.name}: local alarm due at {due:%H:%M}, {len(names)} birthday(s)", flush=True)
     shell("am", "start", "-W", "-n", MAIN)
     if fresh_install:
@@ -346,21 +367,29 @@ def record_delivery(output, due):
     return delay
 
 
-def verify_notification_tap(names, output):
+def verify_notification_tap(names, output, excluded_name=None):
     shell("cmd", "statusbar", "expand-notifications")
     titles = (names[0],) if len(names) == 1 else (f"{len(names)} birthdays", names[0])
     shade_xml = output / "shade.xml"
 
     def shade_target():
         tree = read_screen(shade_xml)
-        return None if tree is None else node_by_text(tree, titles)
+        if tree is None:
+            return None
+        if excluded_name is not None:
+            shade_text = "\n".join(node.get("text", "") for node in tree.iter("node"))
+            if excluded_name in shade_text:
+                raise AssertionError("yesterday's birthday appeared in the notification shade")
+            if names[0] not in shade_text:
+                return None
+        return node_by_text(tree, titles)
 
     target = poll("real notification visible in Android shade", shade_target, 35)
     save_screen(output / "notification.png")
     tap(target)
 
     destination_xml = output / "destination.xml"
-    expected = (CHARACTER_DESCRIPTION,) if len(names) == 1 else ("Today", *names)
+    expected = (names[0], CHARACTER_DESCRIPTION) if len(names) == 1 else ("Today", *names)
 
     def destination():
         tree = read_screen(destination_xml)
@@ -448,9 +477,26 @@ def wait_locked_past_due(due, output):
     print(f"{output.name}: the scheduled time passed with user 0 still locked", flush=True)
 
 
-def verify_reboot(mode, names, output, late_unlock=False):
+def advance_to_next_day_while_locked(due, output):
+    next_due = due + timedelta(days=1)
+    before = device_time()
+    after = set_emulator_time(next_due - timedelta(seconds=150))
+    shell("am", "wait-for-broadcast-barrier", "--flush-broadcast-loopers", timeout=60)
+    if user_state() != "RUNNING_LOCKED" or notification_posted():
+        raise AssertionError("the user unlocked or a notification appeared during the date change")
+    (output / "date-rollover.txt").write_text(
+        f"before={before.isoformat()}\nafter={after.isoformat()}\n"
+        f"yesterday_due={due.isoformat()}\ntoday_due={next_due.isoformat()}\n", encoding="utf-8"
+    )
+    print(f"{output.name}: emulator clock advanced to {after:%Y-%m-%d %H:%M:%S} while locked", flush=True)
+    return next_due
+
+
+def verify_reboot(mode, names, output, environment):
+    late_unlock = environment == "reboot-late"
+    next_day = environment == "reboot-next-day"
     shell("locksettings", "set-pin", REBOOT_PIN)
-    due = start_scenario(mode, names, output, environment="reboot-late" if late_unlock else "reboot")
+    due = start_scenario(mode, names, output, environment=environment)
     shell("input", "keyevent", "KEYCODE_HOME")
     poll("app is in the background before reboot", lambda: not app_is_resumed(), 15)
     save_dump(output, "package-before-reboot", "package", PACKAGE)
@@ -463,10 +509,11 @@ def verify_reboot(mode, names, output, late_unlock=False):
         raise AssertionError("the app did not retain its launched package state across reboot")
     if late_unlock:
         wait_locked_past_due(due, output)
+    delivery_due = advance_to_next_day_while_locked(due, output) if next_day else due
     save_dump(output, "user-before-unlock", "user")
     alarm = shell("dumpsys", "alarm")
     (output / "alarm-before-unlock.txt").write_text(alarm, encoding="utf-8")
-    if pending_alarm(alarm, due) or notification_posted():
+    if pending_alarm(alarm, due) or pending_alarm(alarm, delivery_due) or notification_posted():
         raise AssertionError("the app's alarm or notification was present before the first unlock")
     pin_submitted = unlock_after_reboot(output)
     if late_unlock:
@@ -482,14 +529,24 @@ def verify_reboot(mode, names, output, late_unlock=False):
     else:
         save_dump(output, "user-after-unlock", "user")
         wait_for_user_boot(output, "after-reboot-boot-completed.txt")
-        (output / "alarm-restored.txt").write_text(wait_for_alarm(due), encoding="utf-8")
-        remaining = (due - device_time()).total_seconds()
-        if remaining <= 0 or notification_posted():
+        (output / "alarm-restored.txt").write_text(wait_for_alarm(delivery_due), encoding="utf-8")
+        remaining = (delivery_due - device_time()).total_seconds()
+        if remaining <= 0:
             raise AssertionError("first unlock and alarm restoration did not finish before scheduled delivery")
         print(f"{output.name}: Android restored the alarm after unlocking", flush=True)
-        poll("notification posted at the restored schedule", notification_posted, remaining + 300)
-        delay = record_delivery(output, due)
+
+        def posted_on_schedule():
+            if not notification_posted():
+                return False
+            if device_time() < delivery_due:
+                raise AssertionError("a notification appeared after unlocking before today's scheduled time")
+            return True
+
+        poll("notification posted at the restored schedule", posted_on_schedule, remaining + 300)
+        delay = record_delivery(output, delivery_due)
         result = f"alarm restored after unlock; notification observed {delay}s after the configured time"
+        if next_day:
+            result = f"no yesterday reminder; today's notification observed {delay}s after the configured time"
 
     processes = save_process_events(output)
     if not any(",broadcast," in event and "ReminderReceiver}" in event for event in processes):
@@ -500,7 +557,7 @@ def verify_reboot(mode, names, output, late_unlock=False):
     (output / "app-activities-before-tap.txt").write_text("\n".join(launches), encoding="utf-8")
     if launches or app_is_resumed():
         raise AssertionError("Birthday Reminder opened before the notification was tapped")
-    target_name = verify_notification_tap(names, output)
+    target_name = verify_notification_tap(names, output, excluded_name=YESTERDAY_NAME if next_day else None)
     return f"{result}; tap opened {target_name}"
 
 
@@ -538,8 +595,8 @@ def main():
             for mode, names in modes
         },
         **{
-            f"{suite}-{mode}": [(f"{suite}-{mode}", verify_reboot, (mode, names), {"late_unlock": late_unlock})]
-            for suite, late_unlock in (("reboot", False), ("reboot-late", True))
+            f"{suite}-{mode}": [(f"{suite}-{mode}", verify_reboot, (mode, names), {"environment": suite})]
+            for suite in ("reboot", "reboot-late", "reboot-next-day")
             for mode, names in modes
         },
     }
