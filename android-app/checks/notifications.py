@@ -373,7 +373,8 @@ def verify_notification_tap(names, output):
 
 def reboot_device(output):
     before = int(shell("settings", "get", "global", "boot_count"))
-    adb("reboot")
+    # Let the framework save package state during shutdown, as it does for a user restart.
+    shell("svc", "power", "reboot", timeout=60, check=False)
     adb("wait-for-device", timeout=120)
 
     def new_boot():
@@ -452,9 +453,14 @@ def verify_reboot(mode, names, output, late_unlock=False):
     due = start_scenario(mode, names, output, environment="reboot-late" if late_unlock else "reboot")
     shell("input", "keyevent", "KEYCODE_HOME")
     poll("app is in the background before reboot", lambda: not app_is_resumed(), 15)
+    save_dump(output, "package-before-reboot", "package", PACKAGE)
     reboot_device(output)
 
     poll("user 0 stays locked before entering the PIN", lambda: user_state() == "RUNNING_LOCKED", 20)
+    package = shell("dumpsys", "package", PACKAGE)
+    (output / "package-after-reboot.txt").write_text(package, encoding="utf-8")
+    if not re.search(r"^\s*User 0: .*\bstopped=false\b", package, re.MULTILINE):
+        raise AssertionError("the app did not retain its launched package state across reboot")
     if late_unlock:
         wait_locked_past_due(due, output)
     save_dump(output, "user-before-unlock", "user")
