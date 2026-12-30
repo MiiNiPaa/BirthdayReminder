@@ -211,12 +211,16 @@ def node_by_text(tree, candidates):
     return None
 
 
-def tap(node):
+def node_center(node):
     bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
     if bounds is None:
         raise AssertionError("The on-screen target has no bounds")
     x1, y1, x2, y2 = map(int, bounds.groups())
-    shell("input", "tap", (x1 + x2) // 2, (y1 + y2) // 2)
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+
+def tap(node):
+    shell("input", "tap", *node_center(node))
 
 
 def pending_alarm(dump, due):
@@ -387,18 +391,28 @@ def unlock_after_reboot(output):
     shell("svc", "power", "stayon", "true")
     shell("input", "keyevent", "KEYCODE_WAKEUP")
     wait_for_display("ON")
-    # On a secure lock screen this requests the PIN prompt from SystemUI.
-    shell("wm", "dismiss-keyguard")
+    pressed_lock_icon = False
 
     def pin_entry_visible():
+        nonlocal pressed_lock_icon
         tree = read_screen(output / "pin-screen.xml")
         if tree is None:
             return False
-        return any(node.get("resource-id") in ("com.android.systemui:id/pinEntry",
-                                               "com.android.systemui:id/key_enter")
-                   for node in tree.iter("node"))
+        nodes = {node.get("resource-id"): node for node in tree.iter("node")}
+        if "com.android.systemui:id/pinEntry" in nodes or "com.android.systemui:id/key_enter" in nodes:
+            return True
+        icon = nodes.get("com.android.systemui:id/device_entry_icon_view")
+        if icon is not None:
+            x, y = node_center(icon)
+            if not pressed_lock_icon:
+                shell("input", "swipe", x, y, x, y, 800)
+                pressed_lock_icon = True
+            else:
+                # The lock icon sits just above the bottom indication area.
+                shell("input", "swipe", x, y * 11 // 10, x, y // 4, 300)
+        return False
 
-    poll("the Android PIN prompt is visible", pin_entry_visible, 22)
+    poll("the Android PIN prompt is visible", pin_entry_visible, 35)
     if user_state() != "RUNNING_LOCKED":
         raise AssertionError("the user unlocked before PIN entry")
     shell("input", "keyevent", *(f"KEYCODE_{digit}" for digit in REBOOT_PIN), "KEYCODE_ENTER")
