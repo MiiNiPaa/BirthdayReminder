@@ -397,15 +397,17 @@ def unlock_after_reboot(output):
     shell("input", "keyevent", "KEYCODE_WAKEUP")
     wait_for_display("ON")
     pressed_lock_icon = False
+    pin_buttons = [f"com.android.systemui:id/key{digit}" for digit in REBOOT_PIN]
+    enter_button = "com.android.systemui:id/key_enter"
 
-    def pin_entry_visible():
+    def find_pin_buttons():
         nonlocal pressed_lock_icon
         tree = read_screen(output / "pin-screen.xml")
         if tree is None:
-            return False
+            return None
         nodes = {node.get("resource-id"): node for node in tree.iter("node")}
-        if "com.android.systemui:id/pinEntry" in nodes or "com.android.systemui:id/key_enter" in nodes:
-            return True
+        if all(button in nodes for button in [*pin_buttons, enter_button]):
+            return nodes
         icon = nodes.get("com.android.systemui:id/device_entry_icon_view")
         if icon is not None:
             x, y = node_center(icon)
@@ -415,13 +417,15 @@ def unlock_after_reboot(output):
             else:
                 # The lock icon sits just above the bottom indication area.
                 shell("input", "swipe", x, y * 11 // 10, x, y // 4, 300)
-        return False
+        return None
 
-    poll("the Android PIN prompt is visible", pin_entry_visible, 35)
+    buttons = poll("the Android PIN keypad is visible", find_pin_buttons, 35)
     if user_state() != "RUNNING_LOCKED" or notification_posted():
         raise AssertionError("the user unlocked or the notification appeared before PIN entry")
+    for button in pin_buttons:
+        tap(buttons[button])
     pin_submitted = time.monotonic()
-    shell("input", "keyevent", *(f"KEYCODE_{digit}" for digit in REBOOT_PIN), "KEYCODE_ENTER")
+    tap(buttons[enter_button])
     poll("Android unlocks credential-protected storage", lambda: user_state() == "RUNNING_UNLOCKED", 30, interval=0.5)
     return pin_submitted
 
