@@ -18,11 +18,14 @@ namespace BirthdayReminder
             openedCharacter = birthday;
             if (birthdayCharacterSheet == null)
             {
-                birthdayCharacterSheet = new CharacterSheet(this) { Padding = new Padding(16) };
+                birthdayCharacterSheet = new CharacterSheet(this);
                 birthdayCharacterSheet.OverrideChanged += mode =>
                     ChangeCharacterOverride(openedCharacter.Universe, openedCharacter.Character, mode);
-                birthdayCharacterTab.BackColor = Color.White;
-                birthdayCharacterTab.Controls.Add(birthdayCharacterSheet);
+                birthdayCharacterTab.BackColor = MaterialStyle.Canvas;
+                birthdayCharacterTab.Padding = new Padding(16, 14, 16, 14);
+                var card = CreateCharacterSurface();
+                card.Controls.Add(birthdayCharacterSheet);
+                birthdayCharacterTab.Controls.Add(card);
                 tabs.SelectedIndexChanged += (sender, args) =>
                 {
                     if (tabs.SelectedTab != birthdayCharacterTab && tabs.TabPages.Contains(birthdayCharacterTab))
@@ -37,6 +40,14 @@ namespace BirthdayReminder
                 tabs.TabPages.Add(birthdayCharacterTab);
             tabs.SelectedTab = birthdayCharacterTab;
             RestoreMainWindow();
+        }
+
+        private static MaterialSurface CreateCharacterSurface()
+        {
+            return new MaterialSurface
+            {
+                Dock = DockStyle.Fill, Fill = MaterialStyle.Surface, Padding = new Padding(19, 17, 18, 13)
+            };
         }
 
         private void UpdateOpenedCharacter()
@@ -96,19 +107,28 @@ namespace BirthdayReminder
             {
                 this.owner = owner;
                 Dock = DockStyle.Fill;
+                BackColor = MaterialStyle.Surface;
                 ColumnCount = 1;
                 RowCount = 2;
                 ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
                 RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-                var header = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Padding = new Padding(0, 0, 0, 10) };
+                var header = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Padding = new Padding(0, 0, 0, 16) };
                 header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-                header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 146));
-                heading.AutoSize = true;
-                heading.Font = new Font(owner.Font.FontFamily, 16, FontStyle.Bold);
+                header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
+                heading.AutoEllipsis = true;
+                heading.UseMnemonic = false;
+                heading.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                heading.Font = new Font(owner.Font.FontFamily, 18);
                 heading.ForeColor = Ink;
                 StyleCombo(overrideBox);
+                overrideBox.Dock = DockStyle.None;
+                overrideBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                MaterialStyle.StyleComboBox(overrideBox);
+                overrideBox.Margin = new Padding(3, 6, 3, 0);
+                birthdayValue.ForeColor = MaterialStyle.Primary;
+                birthdayValue.Font = new Font(owner.Font.FontFamily, 11, FontStyle.Bold);
                 overrideBox.SelectedIndexChanged += (sender, args) =>
                 {
                     if (!binding && overrideBox.Enabled && overrideBox.SelectedIndex >= 0 && OverrideChanged != null)
@@ -116,12 +136,10 @@ namespace BirthdayReminder
                 };
                 header.Controls.Add(heading, 0, 0);
                 header.Controls.Add(overrideBox, 1, 0);
-                header.SizeChanged += (sender, args) =>
-                {
-                    int[] widths = header.GetColumnWidths();
-                    if (widths.Length > 1)
-                        heading.MaximumSize = new Size(Math.Max(80, widths[0] - 8), 0);
-                };
+                heading.SizeChanged += (sender, args) => FitHeading();
+                heading.TextChanged += (sender, args) => FitHeading();
+                heading.FontChanged += (sender, args) => FitHeading();
+                FitHeading();
                 Controls.Add(header, 0, 0);
 
                 var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
@@ -189,6 +207,14 @@ namespace BirthdayReminder
                     : character.Birthday.IsAnnual ? "include" : null;
                 overrideBox.SelectedIndex = mode == "include" ? 1 : mode == "exclude" ? 2 : 0;
                 binding = false;
+            }
+
+            private void FitHeading()
+            {
+                var available = new Size(Math.Max(1, heading.Width), 0);
+                int naturalHeight = TextRenderer.MeasureText(heading.Text, heading.Font, available,
+                    TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height;
+                heading.Height = Math.Min(heading.Font.Height * 2 + 2, Math.Max(heading.Font.Height + 2, naturalHeight));
             }
 
             private static void AddFact(TableLayoutPanel facts, Label caption, Label value, int row)

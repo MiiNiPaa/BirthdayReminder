@@ -72,6 +72,21 @@ final class Settings {
         values.edit().putStringSet(key("series", universe), updated).apply();
     }
 
+    void initializeSeries(Catalog catalog, Set<String> newUniverses) {
+        if (newUniverses.isEmpty()) return;
+
+        SharedPreferences.Editor update = values.edit();
+        for (String id : newUniverses) {
+            Catalog.Universe universe = catalog.universes.get(id);
+            String seriesKey = key("series", id);
+            if (universe == null || universe.series().isEmpty() || values.contains(seriesKey)) continue;
+            Set<String> ids = new HashSet<>();
+            for (Catalog.Series series : universe.series()) ids.add(series.id());
+            update.putStringSet(seriesKey, ids);
+        }
+        update.apply();
+    }
+
     String override(String universe, String character) {
         return values.getString(key("override", universe, character), BY_SERIES);
     }

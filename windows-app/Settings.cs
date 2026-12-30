@@ -175,10 +175,17 @@ namespace BirthdayReminder
             if (enabled)
                 ids.Add(seriesId);
 
-            if (ids.Count == 0)
-                all.Remove(universeId);
-            else
-                all[universeId] = ids;
+            all[universeId] = ids;
+        }
+
+        public bool InitializeSeries(Universe universe)
+        {
+            var all = Section(Section(fields, "selection"), "enabledSeries");
+            if (all.ContainsKey(universe.Id) || universe.Series.Count == 0)
+                return false;
+
+            all[universe.Id] = universe.Series.Select(series => (object)series.Id).ToList();
+            return true;
         }
 
         public string CharacterOverride(string universeId, string characterId)

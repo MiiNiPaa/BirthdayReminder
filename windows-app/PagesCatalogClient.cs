@@ -20,6 +20,7 @@ namespace BirthdayReminder
         public string UniverseId;
         public Dictionary<string, string> Names;
         public int CharacterCount;
+        public int? BirthdayCount;
         public List<PagesCatalogFile> Files;
 
         public string Name(string language)
@@ -70,6 +71,7 @@ namespace BirthdayReminder
                 var record = value as Dictionary<string, object>;
                 string id = JsonFiles.Text(record, "universeId");
                 int? count = JsonFiles.Integer(record, "characterCount");
+                int? birthdayCount = JsonFiles.Integer(record, "birthdayCount");
                 var names = JsonFiles.Object(record, "names");
                 var files = JsonFiles.Array(record, "files");
                 if (id == null || !UniverseId.IsMatch(id) || !ids.Add(id) || !count.HasValue || count.Value < 0
@@ -79,6 +81,7 @@ namespace BirthdayReminder
                 var entry = new PagesCatalogEntry
                 {
                     UniverseId = id, CharacterCount = count.Value,
+                    BirthdayCount = birthdayCount >= 0 && birthdayCount <= count ? birthdayCount : null,
                     Names = names.Where(pair => Language.IsMatch(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value as string))
                         .ToDictionary(pair => pair.Key, pair => (string)pair.Value, StringComparer.Ordinal),
                     Files = new List<PagesCatalogFile>()

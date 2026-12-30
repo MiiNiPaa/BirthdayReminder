@@ -28,11 +28,11 @@
     <string name="conflicting_timestamp">Catalog objects share a timestamp — %1$s</string>
     <string name="loading_catalog">Reading catalog…</string>
     <string name="loading_repository">Loading catalog repository…</string>
-    <string name="downloading">Downloading %1$s…</string>
-    <string name="not_installed">Download</string>
-    <string name="installed">Update</string>
+    <string name="downloading_catalogs">Downloading catalogs…</string>
+    <string name="download_selected_catalogs">Download selected</string>
     <string name="repository_failed">Could not load the catalog repository.</string>
-    <string name="download_failed">Could not download or verify this catalog.</string>
+    <string name="download_failed">Could not download or verify the selected catalogs.</string>
+    <string name="download_batch_result">Downloaded or updated %1$d. Failed to download %2$d.</string>
     <string name="import_failed">Could not import this file as a catalog.</string>
     <string name="importing">Importing catalog…</string>
     <string name="repository_empty">There are no catalogs in the repository.</string>
@@ -80,7 +80,9 @@
     <string name="collapse">Collapse %1$s</string>
     <string name="notification_day">Birthdays on %1$s</string>
     <string name="source_unavailable">No app can open this source.</string>
-    <string name="repo_entry">%1$s · %2$s</string>
+    <string name="repo_entry">%1$s\n%2$s · %3$s</string>
+    <string name="repo_birthday_count_unavailable">Birthday count unavailable</string>
+    <string name="repo_installed_entry">%1$s · Installed</string>
     <plurals name="birthday_count">
         <item quantity="one">%1$d birthday</item>
         <item quantity="other">%1$d birthdays</item>

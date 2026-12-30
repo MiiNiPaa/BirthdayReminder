@@ -9,8 +9,8 @@ namespace BirthdayReminder
 {
     internal sealed partial class MainWindow
     {
-        private readonly Button importButton = new Button();
-        private readonly Button reloadButton = new Button();
+        private readonly Button importButton = new MaterialButton(true);
+        private readonly Button reloadButton = new MaterialButton(false);
         private readonly Label searchLabel = new Label();
         private readonly TextBox catalogSearch = new TextBox();
         private readonly CatalogTree catalogTree = new CatalogTree();
@@ -24,16 +24,18 @@ namespace BirthdayReminder
 
         private void BuildCatalogLayout()
         {
+            catalogTab.BackColor = MaterialStyle.Canvas;
             var content = PageGrid(catalogTab, 2);
-            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+            content.Padding = new Padding(16, 14, 16, 14);
+            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             var toolbar = CatalogColumns();
             var actions = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false
             };
-            StyleButton(importButton, true);
-            StyleButton(reloadButton, false);
+            importButton.Margin = new Padding(6, 0, 0, 0);
+            reloadButton.Margin = new Padding(6, 0, 0, 0);
             importButton.Click += (sender, args) => Import();
             reloadButton.Click += (sender, args) => ReloadCatalog();
             actions.Controls.Add(importButton);
@@ -41,15 +43,29 @@ namespace BirthdayReminder
             toolbar.Controls.Add(actions, 1, 0);
             content.Controls.Add(toolbar, 0, 0);
 
-            var search = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, 0, 8, 0) };
+            var searchField = new MaterialSurface
+            {
+                Dock = DockStyle.Fill, Fill = MaterialStyle.Field, HighlightFocus = true, Padding = new Padding(13, 4, 13, 4),
+                Margin = new Padding(0, 0, 7, 12)
+            };
+            var search = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = MaterialStyle.Field
+            };
             search.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             search.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             search.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             searchLabel.AutoSize = true;
             searchLabel.Anchor = AnchorStyles.Left;
             searchLabel.ForeColor = Muted;
+            searchLabel.Margin = new Padding(0, 0, 10, 0);
+            searchLabel.Click += (sender, args) => catalogSearch.Focus();
+            search.Click += (sender, args) => catalogSearch.Focus();
             catalogSearch.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            catalogSearch.BorderStyle = BorderStyle.FixedSingle;
+            catalogSearch.BorderStyle = BorderStyle.None;
+            catalogSearch.BackColor = MaterialStyle.Field;
+            catalogSearch.ForeColor = Ink;
+            catalogSearch.Margin = Padding.Empty;
             catalogSearch.TextChanged += (sender, args) => RebuildCatalogTree();
             catalogSearch.KeyDown += (sender, args) =>
             {
@@ -61,15 +77,22 @@ namespace BirthdayReminder
             };
             search.Controls.Add(searchLabel, 0, 0);
             search.Controls.Add(catalogSearch, 1, 0);
-            toolbar.Controls.Add(search, 0, 0);
+            searchField.Controls.Add(search);
+            toolbar.Controls.Add(searchField, 0, 0);
 
             var panes = CatalogColumns();
             content.Controls.Add(panes, 0, 1);
 
-            var treePanel = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 3, 8, 3) };
+            var treePanel = new MaterialSurface
+            {
+                Dock = DockStyle.Fill, Fill = MaterialStyle.Surface, Padding = new Padding(5, 9, 5, 9),
+                Margin = new Padding(0, 0, 7, 0)
+            };
             TextLabel(treePlaceholder);
             treePlaceholder.TextAlign = ContentAlignment.MiddleCenter;
             treePlaceholder.ForeColor = Muted;
+            treePlaceholder.BackColor = MaterialStyle.Surface;
+            treePlaceholder.Padding = new Padding(14, 0, 14, 0);
             catalogTree.AfterSelect += (sender, args) =>
             {
                 if (!refreshing)
@@ -80,14 +103,12 @@ namespace BirthdayReminder
             treePanel.Controls.Add(treePlaceholder);
             panes.Controls.Add(treePanel, 0, 0);
 
-            var cardPanel = new Panel
-            {
-                Dock = DockStyle.Fill, Padding = new Padding(13, 10, 11, 10),
-                Margin = new Padding(4, 3, 3, 3), BorderStyle = BorderStyle.FixedSingle
-            };
+            var cardPanel = CreateCharacterSurface();
+            cardPanel.Margin = new Padding(7, 0, 0, 0);
             TextLabel(characterPlaceholder);
             characterPlaceholder.TextAlign = ContentAlignment.MiddleCenter;
             characterPlaceholder.ForeColor = Muted;
+            characterPlaceholder.BackColor = MaterialStyle.Surface;
             characterSheet = new CharacterSheet(this);
             characterSheet.OverrideChanged += mode =>
             {

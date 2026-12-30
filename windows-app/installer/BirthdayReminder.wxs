@@ -29,6 +29,12 @@
     <CustomAction Id="InstallFramework" BinaryKey="InstallFrameworkExe" ExeCommand=""
                   Execute="immediate" Return="check" />
     <CustomAction Id="MarkFrameworkInstalled" Property="NETFRAMEWORKRELEASE" Value="#528040" />
+    <Binary Id="TaskbarUpgradeDll" SourceFile="$(var.TaskbarUpgradeHelper)" />
+    <CustomAction Id="HideUpgradeTaskbarBand" BinaryKey="TaskbarUpgradeDll" DllEntry="HideUpgradeTaskbarBand" Return="ignore" />
+    <CustomAction Id="RestoreTaskbarOnSuccess" BinaryKey="TaskbarUpgradeDll" DllEntry="RestoreUpgradeTaskbarBand" Return="ignore" />
+    <CustomAction Id="RestoreTaskbarOnCancel" BinaryKey="TaskbarUpgradeDll" DllEntry="RestoreUpgradeTaskbarBand" Return="ignore" />
+    <CustomAction Id="RestoreTaskbarOnError" BinaryKey="TaskbarUpgradeDll" DllEntry="RestoreUpgradeTaskbarBand" Return="ignore" />
+    <CustomAction Id="RestoreTaskbarOnSuspend" BinaryKey="TaskbarUpgradeDll" DllEntry="RestoreUpgradeTaskbarBand" Return="ignore" />
     <InstallUISequence>
       <!-- Install the prerequisite before the Windows Installer execute sequence acquires its lock.
            AppSearch runs only once. The helper verifies the new registry value before returning success. -->
@@ -41,6 +47,14 @@
       <Show Dialog="ProgressDlg" Before="ExecuteAction">1</Show>
       <Show Dialog="ExitDialog" OnExit="success">1</Show>
     </InstallUISequence>
+    <InstallExecuteSequence>
+      <!-- InstallValidate can ask about in-use files before the install transaction begins. -->
+      <Custom Action="HideUpgradeTaskbarBand" Before="InstallValidate">WIX_UPGRADE_DETECTED AND NOT Installed</Custom>
+      <Custom Action="RestoreTaskbarOnSuccess" OnExit="success">BirthdayRestoreTaskbarBand</Custom>
+      <Custom Action="RestoreTaskbarOnCancel" OnExit="cancel">BirthdayRestoreTaskbarBand</Custom>
+      <Custom Action="RestoreTaskbarOnError" OnExit="error">BirthdayRestoreTaskbarBand</Custom>
+      <Custom Action="RestoreTaskbarOnSuspend" OnExit="suspend">BirthdayRestoreTaskbarBand</Custom>
+    </InstallExecuteSequence>
     <UIRef Id="WixUI_Common" />
     <UI>
       <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />

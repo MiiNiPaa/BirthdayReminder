@@ -7,9 +7,11 @@
 #include <winternl.h>
 #include <cstring>
 #include <new>
+#include "DeskBandIdentity.h"
 
 namespace {
-const CLSID BandId = {0xe7303928, 0x7b08, 0x4d70, {0x88, 0x6e, 0x9c, 0x07, 0x76, 0xa7, 0xb1, 0xec}};
+using BirthdayReminderTaskbar::BandId;
+using BirthdayReminderTaskbar::IsWindows10;
 const wchar_t StateName[] = L"Local\\BirthdayReminder.TaskbarState.v1";
 const wchar_t OpenName[] = L"Local\\BirthdayReminder.TaskbarOpen.v1";
 const DWORD StateVersion = 1;
@@ -26,15 +28,6 @@ struct BandState {
     wchar_t text[160];
 };
 static_assert(sizeof(BandState) == 344, "DeskBand state layout must match TaskbarReminder.cs");
-
-bool IsWindows10() {
-    using VersionFunction = LONG (WINAPI*)(OSVERSIONINFOEXW*);
-    auto versionFunction = reinterpret_cast<VersionFunction>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetVersion"));
-    OSVERSIONINFOEXW version{};
-    version.dwOSVersionInfoSize = sizeof(version);
-    return versionFunction && versionFunction(&version) == 0 && version.wProductType == VER_NT_WORKSTATION
-        && version.dwMajorVersion == 10 && version.dwBuildNumber >= 10240 && version.dwBuildNumber < 22000;
-}
 
 DWORD Today() {
     SYSTEMTIME now{};

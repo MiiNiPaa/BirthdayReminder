@@ -46,7 +46,8 @@ namespace BirthdayReminder
             ShowLines = false;
             ShowNodeToolTips = true;
             HideSelection = false;
-            BorderStyle = BorderStyle.FixedSingle;
+            BackColor = MaterialStyle.Surface;
+            BorderStyle = BorderStyle.None;
             SetRowMetrics();
         }
 
@@ -76,8 +77,8 @@ namespace BirthdayReminder
             if (boldFont != null)
                 boldFont.Dispose();
             boldFont = new Font(Font, FontStyle.Bold);
-            ItemHeight = Font.Height + 11;
-            Indent = Math.Max(20, ItemHeight - 4);
+            ItemHeight = Font.Height * 7 / 4;
+            Indent = Math.Max(20, Font.Height * 3 / 2);
         }
 
         protected override void Dispose(bool disposing)
@@ -94,15 +95,20 @@ namespace BirthdayReminder
             Color background = UniverseColors.Background(node.Universe);
             Color ink = UniverseColors.TextOn(background);
             using (var fill = new SolidBrush(background))
-            using (var pen = new Pen(ink))
+            using (var pen = new Pen(ink, 1.25f))
             {
                 e.Graphics.FillRectangle(fill, row);
+                if (node == SelectedNode)
+                {
+                    Color selection = MaterialStyle.Mix(background, ink, 13);
+                    MaterialStyle.PaintShape(e.Graphics, Rectangle.Inflate(row, -4, -1), 8, selection, ink);
+                    ink = UniverseColors.TextOn(selection);
+                    pen.Color = ink;
+                }
                 if (node.Nodes.Count != 0)
                     DrawExpander(e.Graphics, pen, ExpanderBounds(node, row), node.IsExpanded);
                 if (node.HasCheckbox)
                     DrawCheckbox(e.Graphics, pen, CheckboxBounds(node, row), node.IsChecked);
-                if (node == SelectedNode && row.Width > 2 && row.Height > 2)
-                    e.Graphics.DrawRectangle(pen, 1, row.Top + 1, row.Width - 3, row.Height - 3);
             }
 
             int left = LeftOf(node);
@@ -213,20 +219,22 @@ namespace BirthdayReminder
             int x = bounds.Left + bounds.Width / 2;
             int y = bounds.Top + bounds.Height / 2;
             int radius = Math.Max(3, bounds.Width / 5);
+            int depth = Math.Max(2, radius / 2);
             Point[] points = expanded
-                ? new[] { new Point(x - radius, y - 2), new Point(x, y + 2), new Point(x + radius, y - 2) }
-                : new[] { new Point(x - 2, y - radius), new Point(x + 2, y), new Point(x - 2, y + radius) };
+                ? new[] { new Point(x - radius, y - depth), new Point(x, y + depth), new Point(x + radius, y - depth) }
+                : new[] { new Point(x - depth, y - radius), new Point(x + depth, y), new Point(x - depth, y + radius) };
             graphics.DrawLines(pen, points);
         }
 
         private void DrawCheckbox(Graphics graphics, Pen pen, Rectangle bounds, bool isChecked)
         {
-            int size = Math.Max(11, bounds.Width * 2 / 3);
+            int size = Math.Max(14, bounds.Width * 2 / 3);
             int left = bounds.Left + (bounds.Width - size) / 2;
             int top = bounds.Top + (bounds.Height - size) / 2;
-            graphics.DrawRectangle(pen, left, top, size, size);
+            MaterialStyle.PaintShape(graphics, new Rectangle(left, top, size, size), 3,
+                isChecked ? pen.Color : Color.Transparent, pen.Color, pen.Width);
             if (isChecked)
-                DrawMark(graphics, Checkmark, bounds, pen.Color);
+                DrawMark(graphics, Checkmark, bounds, UniverseColors.TextOn(pen.Color));
         }
 
         private void DrawMark(Graphics graphics, string mark, Rectangle bounds, Color ink)

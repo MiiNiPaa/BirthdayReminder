@@ -617,24 +617,50 @@ public final class MainActivity extends Activity {
             String language = settings.catalogLanguage(this);
             entries.sort(Comparator.comparing(entry -> entry.name(language), collator));
             String[] labels = new String[entries.size()];
+            boolean[] selected = new boolean[entries.size()];
             for (int i = 0; i < entries.size(); i++) {
                 CatalogFiles.Entry entry = entries.get(i);
+                Integer count = entry.birthdayCount();
+                String birthdays = count == null ? getString(R.string.repo_birthday_count_unavailable)
+                        : getResources().getQuantityString(R.plurals.birthday_count, count, count);
                 labels[i] = getString(R.string.repo_entry, entry.name(language),
-                        getResources().getQuantityString(R.plurals.character_count, entry.count(), entry.count()));
+                        getResources().getQuantityString(R.plurals.character_count, entry.count(), entry.count()), birthdays);
+                if (catalog.universes.containsKey(entry.id())) {
+                    labels[i] = getString(R.string.repo_installed_entry, labels[i]);
+                }
             }
-            new AlertDialog.Builder(this).setTitle(R.string.download_catalogs).setItems(labels, (dialog, position) -> {
-                CatalogFiles.Entry entry = entries.get(position);
-                int action = catalog.universes.containsKey(entry.id()) ? R.string.installed : R.string.not_installed;
-                new AlertDialog.Builder(this).setTitle(entry.name(language))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(action, (confirmed, button) -> work(
-                                getString(R.string.downloading, entry.name(language)), () -> {
-                                    files.download(entry);
-                                    return files.load(settings.catalogLanguage(this));
-                                }, updated -> installCatalog(updated, true), R.string.download_failed))
-                        .show();
-            }).setNegativeButton(R.string.close, null).show();
+            AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.download_catalogs)
+                    .setMultiChoiceItems(labels, selected, (picker, position, checked) -> {
+                        selected[position] = checked;
+                        boolean anySelected = false;
+                        for (boolean selection : selected) anySelected |= selection;
+                        ((AlertDialog) picker).getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(anySelected);
+                    })
+                    .setNegativeButton(R.string.close, null)
+                    .setPositiveButton(R.string.download_selected_catalogs, (picker, button) -> {
+                        List<CatalogFiles.Entry> downloads = new ArrayList<>();
+                        for (int i = 0; i < selected.length; i++) {
+                            if (selected[i]) downloads.add(entries.get(i));
+                        }
+                        downloadCatalogs(downloads, language);
+                    }).show();
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
         }, R.string.repository_failed);
+    }
+
+    private void downloadCatalogs(List<CatalogFiles.Entry> downloads, String language) {
+        work(getString(R.string.downloading_catalogs), () -> {
+            CatalogFiles.DownloadBatch result = files.downloadAll(downloads, language);
+            settings.initializeSeries(result.catalog(), result.newUniverses());
+            return result;
+        }, result -> {
+            installCatalog(result.catalog(), result.downloaded() > 0);
+            int failed = downloads.size() - result.downloaded();
+            if (failed == 0) toast(R.string.ready_catalog);
+            else if (result.downloaded() == 0) toast(R.string.download_failed);
+            else Toast.makeText(this, getString(R.string.download_batch_result, result.downloaded(), failed),
+                    Toast.LENGTH_LONG).show();
+        }, R.string.download_failed);
     }
 
     private void chooseDocuments() {
@@ -671,7 +697,9 @@ public final class MainActivity extends Activity {
             }
             return new ImportResult(files.load(settings.catalogLanguage(this)), failed);
         }, resultFiles -> {
-            installCatalog(resultFiles.catalog(), resultFiles.failed() < selected.size());
+            boolean imported = resultFiles.failed() < selected.size();
+            installCatalog(resultFiles.catalog(), imported);
+            if (imported) toast(R.string.ready_catalog);
             if (resultFiles.failed() > 0) toast(R.string.import_failed);
         }, R.string.import_failed);
     }
@@ -689,7 +717,6 @@ public final class MainActivity extends Activity {
         if (changed) {
             tab = CATALOG;
             shownDate = null;
-            toast(R.string.ready_catalog);
         }
         render();
         openPendingTarget();

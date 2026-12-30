@@ -3,12 +3,16 @@ package io.github.miinipaa.birthdayreminder;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public final class PrototypeChecks extends Instrumentation {
     @Override public void onCreate(Bundle arguments) {
@@ -27,7 +31,7 @@ public final class PrototypeChecks extends Instrumentation {
         try {
             catalogRules(getTargetContext());
             sendStatus(0, status);
-            result.putString("stream", "\nPASS: catalog patches, translations, conflicts, selection, and leap-day policies\n");
+            result.putString("stream", "\nPASS: catalog patches, translations, conflicts, downloaded series selection, and leap-day policies\n");
             finish(Activity.RESULT_OK, result);
         } catch (Exception | AssertionError error) {
             status.putString("stack", android.util.Log.getStackTraceString(error));
@@ -79,7 +83,21 @@ public final class PrototypeChecks extends Instrumentation {
         Settings settings = new Settings(context);
         String originalPolicy = settings.leapPolicy();
         String id = universe.id();
+        SharedPreferences prefs = context.getSharedPreferences("birthday-reminder", Context.MODE_PRIVATE);
+        String seriesKey = "series:" + id.length() + ":" + id;
+        boolean hadSeries = prefs.contains(seriesKey);
+        Set<String> originalSeries = new HashSet<>(settings.selectedSeries(id));
+        prefs.edit().remove(seriesKey).apply();
         try {
+            settings.initializeSeries(catalog, Collections.singleton(id));
+            Set<String> initial = new Settings(context).selectedSeries(id);
+            verify(initial.size() == 2 && initial.contains("first") && initial.contains("second"),
+                    "A newly downloaded universe did not enable all series");
+            settings.seriesEnabled(id, "first", false);
+            settings.seriesEnabled(id, "second", false);
+            settings.initializeSeries(catalog, Collections.singleton(id));
+            verify(settings.selectedSeries(id).isEmpty(), "Initializing a download reset an explicit empty selection");
+
             settings.leapPolicy("feb28");
             settings.seriesEnabled(id, "first", true);
             settings.seriesEnabled(id, "second", true);
@@ -100,8 +118,8 @@ public final class PrototypeChecks extends Instrumentation {
         } finally {
             settings.override(id, "leap", Settings.BY_SERIES);
             settings.override(id, "partial", Settings.BY_SERIES);
-            settings.seriesEnabled(id, "first", false);
-            settings.seriesEnabled(id, "second", false);
+            if (hadSeries) prefs.edit().putStringSet(seriesKey, originalSeries).apply();
+            else prefs.edit().remove(seriesKey).apply();
             settings.universeEnabled(id, true);
             settings.leapPolicy(originalPolicy);
         }

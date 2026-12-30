@@ -438,13 +438,17 @@ namespace BirthdayReminder
         {
             var paths = TestPaths(root);
             string english = @"{""universeId"":""pages-test"",""language"":""EN-US"",""timestamp"":""2026-07-01T00:00:00Z"",
-                ""name"":""Pages Test"",""backgroundColor"":""#336699"",""characters"":[{""id"":""one"",""name"":""One"",
-                ""birthday"":{""month"":7,""day"":5}}]}";
+                ""name"":""Pages Test"",""backgroundColor"":""#336699"",
+                ""series"":[{""id"":""first"",""name"":""First""},{""id"":""second"",""name"":""Second""}],
+                ""characters"":[{""id"":""one"",""name"":""One"",""birthday"":{""month"":7,""day"":5},""seriesIds"":[""first""]}]}";
+            string fresh = english.Replace("pages-test", "fresh-universe").Replace("Pages Test", "Fresh Universe")
+                .Replace(",\"birthday\":{\"month\":7,\"day\":5}", "");
             string russian = @"{""universeId"":""pages-test"",""language"":""RU-RU"",""timestamp"":""2026-07-01T00:00:00Z"",
                 ""name"":""Проверка Pages"",""characters"":[{""id"":""one"",""name"":""Персонаж""}]}";
             JsonFiles.Write(Path.Combine(root, "app", "data", "bundled.json"), english, false);
             var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
-            PublishTestCatalog(root, files, english, russian);
+            PublishTestCatalog(root, files, english, russian, fresh);
+            string freshFile = PagesCatalogClient.Digest(System.Text.Encoding.UTF8.GetBytes(fresh)) + ".json";
             var client = new PagesCatalogClient(paths.Catalogs, uri => System.Threading.Tasks.Task.FromResult(files[Path.GetFileName(uri.AbsolutePath)]));
             using (var window = new MainWindow(paths, () => new DateTime(2026, 7, 1), pagesCatalog: client))
             {
@@ -457,41 +461,56 @@ namespace BirthdayReminder
                 var buttons = Descendants(tabs.SelectedTab).OfType<Button>().ToList();
                 Button check = buttons.Single(button => button.Text == "Check for updates");
                 Button download = buttons.Single(button => button != check);
-                Require(list.Items.Count == 1 && list.Items[0].Text == "Pages Test" && list.Items[0].SubItems[2].Text == "Available",
-                    "The Downloads tab fetches and shows the published index");
+                Require(list.Items.Count == 2 && list.Items[1].Text == "Pages Test" && list.Items[1].SubItems[3].Text == "Available"
+                    && list.Items[0].SubItems[2].Text == "0" && list.Items[1].SubItems[2].Text == "1",
+                    "The Downloads tab shows birthday totals, including zero");
                 list.Items[0].Selected = true;
+                list.Items[1].Selected = true;
+                Require(download.Text == "Download selected (2)", "The Downloads tab accepts multiple universes");
+                byte[] freshBytes = files[freshFile];
+                files[freshFile] = new byte[] { 0 };
                 download.PerformClick();
-                Require(list.Items[0].SubItems[2].Text == "Installed" && !download.Enabled, "The downloaded package is shown as installed");
+                Require(list.Items[0].SubItems[3].Text == "Available" && list.Items[1].SubItems[3].Text == "Installed"
+                    && download.Enabled, "A failed catalog does not prevent the rest of the batch from installing");
+                files[freshFile] = freshBytes;
+                download.PerformClick();
+                Require(list.Items[0].SubItems[3].Text == "Installed" && !download.Enabled, "Retrying downloads the remaining universe");
                 string firstRevision = paths.Catalogs.DownloadedRevision("pages-test");
                 Catalog catalog = paths.Catalogs.Load("RU-RU");
-                Require(catalog.Issues.Count == 0 && catalog.Universes.Single().Characters.Single().Name == "Персонаж",
+                Require(catalog.Issues.Count == 0 && catalog.Universes.Single(item => item.Id == "pages-test").Characters.Single().Name == "Персонаж",
                     "A download includes its translation and deduplicates the identical bundled object");
+                var downloadedSettings = new AppSettings(paths.SettingsFile);
+                Require(downloadedSettings.EnabledSeries("fresh-universe").SequenceEqual(new[] { "first", "second" })
+                    && !downloadedSettings.EnabledSeries("pages-test").Any(),
+                    "All series are selected for a new universe and the existing universe preserves its selection");
 
                 english = english.Replace("2026-07-01", "2026-07-02").Replace("\"day\":5", "\"day\":6");
                 russian = russian.Replace("2026-07-01", "2026-07-02").Replace("Персонаж", "Новое имя");
                 string translationFile = PublishTestCatalog(root, files, english, russian);
                 check.PerformClick();
-                Require(list.Items[0].SubItems[2].Text == "Update available" && download.Enabled, "A new published revision is offered as an update");
+                Require(list.Items[0].SubItems[3].Text == "Update available" && list.Items[0].SubItems[2].Text == "Unavailable"
+                    && download.Enabled, "A catalog without birthday totals still offers updates");
                 files[translationFile] = new byte[] { 0 };
                 download.PerformClick();
                 Require(Descendants(tabs.SelectedTab).OfType<Label>().Any(label => label.Text.Contains("checksum"))
                     && paths.Catalogs.DownloadedRevision("pages-test") == firstRevision
-                    && paths.Catalogs.Load("RU-RU").Universes.Single().Characters.Single().Name == "Персонаж",
+                    && paths.Catalogs.Load("RU-RU").Universes.Single(item => item.Id == "pages-test").Characters.Single().Name == "Персонаж",
                     "A failed translation download preserves the previous complete package");
 
                 PublishTestCatalog(root, files, english, russian);
                 download.PerformClick();
                 catalog = paths.Catalogs.Load("RU-RU");
-                Character character = catalog.Universes.Single().Characters.Single();
+                Character character = catalog.Universes.Single(item => item.Id == "pages-test").Characters.Single();
                 Require(catalog.Issues.Count == 0 && character.Name == "Новое имя" && character.Birthday.Day == 6
-                    && paths.Catalogs.DownloadedRevision("pages-test") != firstRevision,
+                    && paths.Catalogs.DownloadedRevision("pages-test") != firstRevision
+                    && !new AppSettings(paths.SettingsFile).EnabledSeries("pages-test").Any(),
                     "Retrying installs the updated base and translation as a single package");
                 window.ExitApplication();
             }
-            Console.WriteLine("PASS: Pages catalog index, localized download, identical local copy, failed update and successful retry.");
+            Console.WriteLine("PASS: Pages multi-download, partial failure and retry, initial series selection and localized updates.");
         }
 
-        private static string PublishTestCatalog(string root, Dictionary<string, byte[]> files, string english, string russian)
+        private static string PublishTestCatalog(string root, Dictionary<string, byte[]> files, string english, string russian, string fresh = null)
         {
             byte[] en = System.Text.Encoding.UTF8.GetBytes(english);
             byte[] ru = System.Text.Encoding.UTF8.GetBytes(russian);
@@ -501,14 +520,26 @@ namespace BirthdayReminder
             files.Clear();
             files[enDigest + ".json"] = en;
             files[translationFile] = ru;
-            string index = Path.Combine(root, "catalog.json");
-            JsonFiles.Save(index, new
+            var original = new Dictionary<string, object>
             {
-                schemaVersion = 1,
-                universes = new[] { new { universeId = "pages-test", characterCount = 1,
-                    names = new Dictionary<string, string> { { "EN-US", "Pages Test" }, { "RU-RU", "Проверка Pages" } },
-                    files = new[] { new { language = "EN-US", sha256 = enDigest }, new { language = "RU-RU", sha256 = ruDigest } } } }
-            });
+                { "universeId", "pages-test" },
+                { "characterCount", 1 },
+                { "names", new Dictionary<string, string> { { "EN-US", "Pages Test" }, { "RU-RU", "Проверка Pages" } } },
+                { "files", new[] { new { language = "EN-US", sha256 = enDigest }, new { language = "RU-RU", sha256 = ruDigest } } }
+            };
+            var universes = new List<object> { original };
+            if (fresh != null)
+            {
+                original["birthdayCount"] = 1;
+                byte[] document = System.Text.Encoding.UTF8.GetBytes(fresh);
+                string hash = PagesCatalogClient.Digest(document);
+                files[hash + ".json"] = document;
+                universes.Add(new { universeId = "fresh-universe", characterCount = 1, birthdayCount = 0,
+                    names = new Dictionary<string, string> { { "EN-US", "Fresh Universe" } },
+                    files = new[] { new { language = "EN-US", sha256 = hash } } });
+            }
+            string index = Path.Combine(root, "catalog.json");
+            JsonFiles.Save(index, new { schemaVersion = 1, universes });
             files["catalog.json"] = File.ReadAllBytes(index);
             return translationFile;
         }
@@ -661,14 +692,20 @@ namespace BirthdayReminder
                 Require(today.Items.Count == 1 && today.Items[0].Text == "New Year"
                     && upcoming.Items.Count == 1 && upcoming.Items[0].Text == "Upcoming",
                     "Today, upcoming and recent birthdays are distinct lists");
-                Require(recent.Visible && upcoming.Visible && upcoming.Right <= recent.Left
-                    && recent.Top == upcoming.Top && recent.Height == upcoming.Height && recent.Height > 40,
+                Rectangle upcomingBounds = upcoming.RectangleToScreen(upcoming.ClientRectangle);
+                Rectangle recentBounds = recent.RectangleToScreen(recent.ClientRectangle);
+                Require(recent.Visible && upcoming.Visible && upcomingBounds.Right <= recentBounds.Left
+                    && recentBounds.Top == upcomingBounds.Top && recentBounds.Height == upcomingBounds.Height && recentBounds.Height > 40,
                     "Recent and upcoming lists fit side by side at the minimum window size");
                 Require(sent.Count == 1 && sent[0].Title == "New Year", "Only today's birthday sends a notification");
 
                 ActivateBirthdayRow(recent, 0);
                 Require(tabs.SelectedTab.Text == "Character" && HasLabel(tabs.SelectedTab, "Amy"),
                     "Activating a recent birthday opens its character card");
+                Require(tabs.SelectedTab.BackColor == MaterialStyle.Canvas
+                    && Descendants(tabs.SelectedTab).OfType<MaterialSurface>().Single().Fill == MaterialStyle.Surface
+                    && Descendants(tabs.SelectedTab).OfType<ComboBox>().Single().BackColor == MaterialStyle.Field,
+                    "The standalone character card uses the Material surface and reminder field");
                 clock = clock.AddDays(1);
                 window.RefreshSchedule();
                 Require(today.Items.Count == 0 && recent.Items.Cast<ListViewItem>().Select(item => item.Text)

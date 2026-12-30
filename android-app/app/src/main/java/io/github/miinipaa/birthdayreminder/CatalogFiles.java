@@ -20,8 +20,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 final class CatalogFiles {
     static final String PAGES = "https://miinipaa.github.io/BirthdayReminder-Catalog/";
@@ -29,7 +31,7 @@ final class CatalogFiles {
     private static final Object STORAGE_LOCK = new Object();
 
     record Asset(String language, String hash) {}
-    record Entry(String id, JSONObject names, int count, List<Asset> assets) {
+    record Entry(String id, JSONObject names, int count, Integer birthdayCount, List<Asset> assets) {
         String name(String language) {
             String localized = Catalog.text(names, language);
             if (!localized.isEmpty()) return localized;
@@ -37,6 +39,7 @@ final class CatalogFiles {
             return base.isEmpty() ? id : base;
         }
     }
+    record DownloadBatch(Catalog catalog, Set<String> newUniverses, int downloaded) {}
 
     private final File imports;
     private final File downloads;
@@ -92,7 +95,11 @@ final class CatalogFiles {
     }
 
     List<Entry> index() throws IOException, JSONException {
-        Object root = Catalog.parse(decode(fetch("catalog.json")));
+        return parseIndex(fetch("catalog.json"));
+    }
+
+    static List<Entry> parseIndex(byte[] contents) throws IOException, JSONException {
+        Object root = Catalog.parse(decode(contents));
         if (!(root instanceof JSONObject) || ((JSONObject) root).optInt("schemaVersion") != 1) {
             throw new JSONException("Unsupported catalog index");
         }
@@ -117,7 +124,13 @@ final class CatalogFiles {
                     || entries.stream().anyMatch(entry -> entry.id().equals(id))) {
                 throw new JSONException("Invalid catalog entry");
             }
-            entries.add(new Entry(id, item.getJSONObject("names"), Math.max(0, item.optInt("characterCount")), assets));
+            int count = Math.max(0, item.optInt("characterCount"));
+            Integer birthdayCount = null;
+            if (item.opt("birthdayCount") instanceof Number value) {
+                double parsed = value.doubleValue();
+                if (parsed >= 0 && parsed <= count && parsed == Math.floor(parsed)) birthdayCount = (int) parsed;
+            }
+            entries.add(new Entry(id, item.getJSONObject("names"), count, birthdayCount, assets));
         }
         return entries;
     }
@@ -138,7 +151,35 @@ final class CatalogFiles {
         }
         byte[] packageBytes = new JSONObject().put("catalogs", documents).toString().getBytes(StandardCharsets.UTF_8);
         if (packageBytes.length > MAX_BYTES) throw new IOException("Catalog package is too large");
-        write(downloads, digest(entry.id().getBytes(StandardCharsets.UTF_8)), packageBytes);
+        write(downloads, downloadKey(entry.id()), packageBytes);
+    }
+
+    DownloadBatch downloadAll(List<Entry> entries, String language) {
+        Catalog previous = load(language);
+        Set<String> newUniverses = new HashSet<>();
+        int downloaded = 0;
+        for (Entry entry : entries) {
+            boolean firstDownload = !previous.universes.containsKey(entry.id()) && !hasDownload(entry.id());
+            try {
+                download(entry);
+                downloaded++;
+                if (firstDownload) newUniverses.add(entry.id());
+            } catch (IOException | JSONException | SecurityException error) {
+                android.util.Log.w("BirthdayReminder", "Catalog download failed for " + entry.id(), error);
+            }
+        }
+        return new DownloadBatch(load(language), newUniverses, downloaded);
+    }
+
+    private boolean hasDownload(String universe) {
+        synchronized (STORAGE_LOCK) {
+            String name = downloadKey(universe) + ".json";
+            return new File(downloads, name).isFile() || new File(downloads, name + ".bak").isFile();
+        }
+    }
+
+    private static String downloadKey(String universe) {
+        return digest(universe.getBytes(StandardCharsets.UTF_8));
     }
 
     private static void write(File directory, String key, byte[] bytes) throws IOException {

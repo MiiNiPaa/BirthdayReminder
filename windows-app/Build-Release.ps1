@@ -51,9 +51,26 @@ try {
         throw "Runtime helper compilation failed with exit code $LASTEXITCODE."
     }
 
+    $zig = Get-Command $ZigPath -CommandType Application -ErrorAction Stop
+    $taskbarSource = Join-Path $PSScriptRoot 'installer\TaskbarUpgrade.cpp'
+    $taskbarHelper = Join-Path $work 'TaskbarUpgrade.dll'
+    $previousZigCache = $env:ZIG_GLOBAL_CACHE_DIR
+    try {
+        $env:ZIG_GLOBAL_CACHE_DIR = Join-Path $binDirectory 'zig-cache'
+        & $zig.Source c++ -target x86_64-windows-gnu -std=c++17 -O2 -shared -s -fno-exceptions -fno-rtti `
+            -o $taskbarHelper $taskbarSource -lmsi -lole32 -luser32 -ladvapi32
+        if ($LASTEXITCODE -ne 0) {
+            throw "Taskbar upgrade helper compilation failed with exit code $LASTEXITCODE."
+        }
+    }
+    finally {
+        $env:ZIG_GLOBAL_CACHE_DIR = $previousZigCache
+    }
+
     $source = Join-Path $PSScriptRoot 'installer\BirthdayReminder.wxs'
     $wixObject = Join-Path $work 'BirthdayReminder.wixobj'
-    & $candle -nologo -arch x64 "-dProductVersion=$Version" "-dPayload=$payload" "-dFrameworkHelper=$helper" -out $wixObject $source
+    & $candle -nologo -arch x64 "-dProductVersion=$Version" "-dPayload=$payload" "-dFrameworkHelper=$helper" `
+        "-dTaskbarUpgradeHelper=$taskbarHelper" -out $wixObject $source
     if ($LASTEXITCODE -ne 0) {
         throw "WiX compilation failed with exit code $LASTEXITCODE."
     }

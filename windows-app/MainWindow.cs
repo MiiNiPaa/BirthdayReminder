@@ -186,9 +186,27 @@ namespace BirthdayReminder
 
         private void ReloadCatalog()
         {
+            ReloadCatalogWithDownloads(null);
+        }
+
+        private void ReloadCatalogWithDownloads(ISet<string> newDownloads)
+        {
             ui = new UiLocale(paths.LocalesFolder, settings.Language);
             culture = ui.Culture;
+            Catalog previous = catalog;
             catalog = paths.Catalogs.Load(settings.Language, ui);
+            if (newDownloads != null && newDownloads.Count > 0)
+            {
+                var previousIds = new HashSet<string>(previous.Universes.Select(universe => universe.Id), StringComparer.Ordinal);
+                bool selectionChanged = false;
+                foreach (Universe universe in catalog.Universes)
+                {
+                    if (newDownloads.Contains(universe.Id) && !previousIds.Contains(universe.Id))
+                        selectionChanged |= settings.InitializeSeries(universe);
+                }
+                if (selectionChanged)
+                    SaveSettings();
+            }
             testBirthday.Localize(ui);
 
             refreshing = true;
@@ -286,8 +304,8 @@ namespace BirthdayReminder
                 today.Insert(0, test);
             todayDate.Text = renderedDate.ToString("D", culture);
             FillEvents(todayList, today);
-            FillEvents(upcomingList, events.Where(item => item.Date > renderedDate));
-            FillEvents(recentList, events.Where(item => item.Date < renderedDate).OrderByDescending(item => item.Date));
+            FillEvents(upcomingList, events.Where(item => item.Date > renderedDate), upcomingEmpty);
+            FillEvents(recentList, events.Where(item => item.Date < renderedDate).OrderByDescending(item => item.Date), recentEmpty);
             UpdateOpenedCharacter();
 
             List<Universe> enabledUniverses = catalog.Universes.Where(item => settings.IsUniverseEnabled(item.Id)).ToList();
@@ -310,7 +328,7 @@ namespace BirthdayReminder
                 ? T("Catalog.Import") : T("Today.OpenCatalog");
         }
 
-        private void FillEvents(ListView list, IEnumerable<BirthdayEvent> events)
+        private void FillEvents(ListView list, IEnumerable<BirthdayEvent> events, Label empty = null)
         {
             list.BeginUpdate();
             list.Items.Clear();
@@ -323,6 +341,12 @@ namespace BirthdayReminder
                 list.Items.Add(new ListViewItem(columns) { Tag = item, ToolTipText = string.Join(Environment.NewLine, columns) });
             }
             list.EndUpdate();
+            bool hasEvents = list.Items.Count != 0;
+            list.Visible = hasEvents;
+            if (hasEvents)
+                ResizeColumns(list, BirthdayColumnPercentages);
+            if (empty != null)
+                empty.Visible = !hasEvents;
         }
 
         private IOrderedEnumerable<BirthdayEvent> Sorted(IEnumerable<BirthdayEvent> events)
