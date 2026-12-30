@@ -161,15 +161,15 @@ def write_app_file(path, contents):
     adb("shell", "-T", f"run-as {PACKAGE} sh -c 'cat > {path}'", data=contents)
 
 
-def prepare_catalog(names, mode, minimum_lead, late_unlock=False, next_day=False):
+def prepare_catalog(names, mode, minimum_lead, next_day=False, minutes_before_midnight=0):
     shell("pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
     shell("run-as", PACKAGE, "mkdir", "-p", "files/catalog-imports", "shared_prefs")
     now = device_time()
     earliest = now + timedelta(seconds=minimum_lead)
     due = earliest.replace(second=0) + timedelta(minutes=1)
-    if late_unlock and due.hour == 23 and due.minute >= 58:
-        # Leave time to unlock on the same calendar day as the missed birthday.
-        due = (due + timedelta(days=1)).replace(hour=0, minute=0)
+    midnight = (due + timedelta(days=1)).replace(hour=0, minute=0)
+    if midnight - due <= timedelta(minutes=minutes_before_midnight):
+        due = midnight
 
     birthdays = [(name, due) for name in names]
     if next_day:
@@ -262,6 +262,7 @@ def wait_for_alarm(due):
 def start_scenario(mode, names, output, environment="screen-on"):
     reboot = environment.startswith("reboot")
     next_day = environment.startswith("reboot-next-day")
+    reboot_after_delivery = environment == "reboot-delivered"
     fresh_install = environment == "deep-doze" or reboot
     wake_display()
     shell("cmd", "statusbar", "collapse")
@@ -276,8 +277,9 @@ def start_scenario(mode, names, output, environment="screen-on"):
         shell("am", "wait-for-broadcast-barrier", "--flush-broadcast-loopers", timeout=60)
     else:
         shell("am", "force-stop", PACKAGE)
-    due = prepare_catalog(names, mode, minimum_lead=210 if reboot else 45,
-                          late_unlock=environment == "reboot-late", next_day=next_day)
+    minutes_before_midnight = {"reboot-late": 2, "reboot-delivered": 6}.get(environment, 0)
+    due = prepare_catalog(names, mode, minimum_lead=210 if reboot and not reboot_after_delivery else 45,
+                          next_day=next_day, minutes_before_midnight=minutes_before_midnight)
     print(f"{output.name}: local alarm due at {due:%H:%M}, {len(names)} birthday(s)", flush=True)
     shell("am", "start", "-W", "-n", MAIN)
     if fresh_install:
@@ -367,7 +369,7 @@ def record_delivery(output, due):
     return delay
 
 
-def verify_notification_tap(names, output, excluded_name=None):
+def show_notification_in_shade(names, output, excluded_name=None):
     if excluded_name is not None:
         keys = [line for line in shell("cmd", "notification", "list").splitlines() if f"|{PACKAGE}|" in line]
         (output / "birthday-notification-keys.txt").write_text("\n".join(keys) + "\n", encoding="utf-8")
@@ -392,8 +394,11 @@ def verify_notification_tap(names, output, excluded_name=None):
 
     target = poll("real notification visible in Android shade", shade_target, 35)
     save_screen(output / "notification.png")
-    tap(target)
+    return target
 
+
+def verify_notification_tap(names, output, excluded_name=None):
+    tap(show_notification_in_shade(names, output, excluded_name))
     destination_xml = output / "destination.xml"
     expected = (names[0], CHARACTER_DESCRIPTION) if len(names) == 1 else ("Today", *names)
 
@@ -498,9 +503,70 @@ def advance_to_next_day_while_locked(due, output):
     return next_due
 
 
+def verify_delivery_marker(due, output, stage):
+    key = f"delivered:{due.date().isoformat()}"
+
+    def marker_present():
+        contents = shell("run-as", PACKAGE, "cat", "shared_prefs/birthday-reminder.xml", check=False)
+        try:
+            prefs = ET.fromstring(contents)
+        except ET.ParseError:
+            return False
+        return prefs.find(f"./boolean[@name='{key}'][@value='true']") is not None
+
+    poll(f"the app persists its delivery marker {stage}", marker_present, 10)
+    (output / f"delivery-marker-{stage}.txt").write_text(f"{key}=true\n", encoding="utf-8")
+
+
+def verify_no_redelivery(due, output):
+    def check_no_duplicate():
+        now = device_time()
+        if now.date() != due.date() or now < due:
+            raise AssertionError("the test left the original calendar day or went back before the alarm time")
+        if notification_posted():
+            save_dump(output, "duplicate-notification", "notification", "--noredact")
+            raise AssertionError("the already delivered notification was posted again after unlock")
+
+    next_due = due + timedelta(days=1)
+
+    def next_alarm_without_notification():
+        check_no_duplicate()
+        dump = shell("dumpsys", "alarm")
+        return dump if pending_alarm(dump, next_due) else None
+
+    alarm = poll("tomorrow's alarm is restored without a duplicate", next_alarm_without_notification, 90)
+    (output / "alarm-next-day.txt").write_text(alarm, encoding="utf-8")
+    verify_delivery_marker(due, output, "after-reboot")
+    observe_until = time.monotonic() + 60
+
+    def no_duplicate_for_full_window():
+        check_no_duplicate()
+        return time.monotonic() >= observe_until
+
+    poll("the notification stays absent for 60 seconds after alarm restoration",
+         no_duplicate_for_full_window, 65, interval=0.5)
+    wait_for_user_boot(output, "after-reboot-boot-completed.txt")
+    check_no_duplicate()
+    save_dump(output, "notification-after-reboot", "notification", "--noredact")
+    return "no duplicate for 60s after restoring tomorrow's alarm"
+
+
+def verify_receiver_without_opening_app(output, activity_log):
+    processes = save_process_events(output)
+    if not any(",broadcast," in event and "ReminderReceiver}" in event for event in processes):
+        raise AssertionError("the broadcast receiver did not start after reboot")
+    raw = adb("logcat", "-d", "-b", "events", "-v", "time", "-s",
+              "wm_create_activity", "wm_resume_activity", "wm_new_intent")
+    launches = [line for line in raw.decode(errors="replace").splitlines() if PACKAGE in line]
+    (output / activity_log).write_text("\n".join(launches), encoding="utf-8")
+    if launches or app_is_resumed():
+        raise AssertionError("Birthday Reminder opened without user interaction")
+
+
 def verify_reboot(mode, names, output, environment):
     late_unlock = environment.endswith("-late")
     next_day = environment.startswith("reboot-next-day")
+    reboot_after_delivery = environment == "reboot-delivered"
     shell("svc", "power", "stayon", "true")
     due = start_scenario(mode, names, output, environment=environment)
 
@@ -511,8 +577,17 @@ def verify_reboot(mode, names, output, environment):
         return False
 
     poll("app is in the background before reboot", go_home, 15)
+    if reboot_after_delivery:
+        remaining = max(0, (due - device_time()).total_seconds())
+        poll("notification is posted before reboot", notification_posted, remaining + 180)
+        record_delivery(output, due)
+        verify_delivery_marker(due, output, "before-reboot")
+        show_notification_in_shade(names, output)
+        shell("cmd", "statusbar", "collapse")
     shell("locksettings", "set-pin", REBOOT_PIN)
     save_dump(output, "package-before-reboot", "package", PACKAGE)
+    if reboot_after_delivery and not notification_posted():
+        raise AssertionError("the original notification was no longer active before reboot")
     reboot_device(output)
 
     poll("user 0 stays locked before entering the PIN", lambda: user_state() == "RUNNING_LOCKED", 20)
@@ -529,6 +604,11 @@ def verify_reboot(mode, names, output, environment):
     if pending_alarm(alarm, due) or pending_alarm(alarm, delivery_due) or notification_posted():
         raise AssertionError("the app's alarm or notification was present before the first unlock")
     pin_submitted = unlock_after_reboot(output)
+    if reboot_after_delivery:
+        save_dump(output, "user-after-unlock", "user")
+        result = verify_no_redelivery(due, output)
+        verify_receiver_without_opening_app(output, "app-activities-after-reboot.txt")
+        return result
     if late_unlock:
         poll("missed notification appears after the late unlock", notification_posted, 60, interval=0.5)
         catchup_delay = time.monotonic() - pin_submitted
@@ -564,15 +644,7 @@ def verify_reboot(mode, names, output, environment):
         if next_day:
             result = f"no yesterday reminder; today's notification observed {delay}s after the configured time"
 
-    processes = save_process_events(output)
-    if not any(",broadcast," in event and "ReminderReceiver}" in event for event in processes):
-        raise AssertionError("the broadcast receiver did not start after reboot")
-    raw = adb("logcat", "-d", "-b", "events", "-v", "time", "-s",
-              "wm_create_activity", "wm_resume_activity", "wm_new_intent")
-    launches = [line for line in raw.decode(errors="replace").splitlines() if PACKAGE in line]
-    (output / "app-activities-before-tap.txt").write_text("\n".join(launches), encoding="utf-8")
-    if launches or app_is_resumed():
-        raise AssertionError("Birthday Reminder opened before the notification was tapped")
+    verify_receiver_without_opening_app(output, "app-activities-before-tap.txt")
     target_name = verify_notification_tap(names, output, excluded_name=YESTERDAY_NAME if next_day else None)
     return f"{result}; tap opened {target_name}"
 
@@ -612,7 +684,7 @@ def main():
         },
         **{
             f"{suite}-{mode}": [(f"{suite}-{mode}", verify_reboot, (mode, names), {"environment": suite})]
-            for suite in ("reboot", "reboot-late", "reboot-next-day", "reboot-next-day-late")
+            for suite in ("reboot", "reboot-late", "reboot-next-day", "reboot-next-day-late", "reboot-delivered")
             for mode, names in modes
         },
     }

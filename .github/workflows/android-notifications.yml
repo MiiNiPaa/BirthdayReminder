@@ -33,6 +33,8 @@ jobs:
           - reboot-next-day-standard
           - reboot-next-day-late-colored
           - reboot-next-day-late-standard
+          - reboot-delivered-colored
+          - reboot-delivered-standard
     steps:
       - uses: actions/checkout@v7.0.1
         with:
