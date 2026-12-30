@@ -38,6 +38,7 @@ namespace BirthdayReminder
                 CheckWindow(Path.Combine(root, "window"), args[0]);
                 CheckInterfaceTranslations(Path.Combine(root, "interface-translations"));
                 CheckPagesCatalog(Path.Combine(root, "pages-catalog"));
+                CheckUpdates.Run(TestPaths(Path.Combine(root, "application-updates")));
                 CheckCardColors();
                 CheckRecentBirthdays(Path.Combine(root, "recent-birthdays"));
                 CheckStartup(Path.Combine(root, "startup"));

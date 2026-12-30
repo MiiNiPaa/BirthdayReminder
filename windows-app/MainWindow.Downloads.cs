@@ -221,7 +221,7 @@ namespace BirthdayReminder
                     }
                     catch (Exception error)
                     {
-                        if (!CatalogRequestError(error))
+                        if (!NetworkRequestError(error))
                             throw;
                         failures.Add(error);
                     }
@@ -241,7 +241,7 @@ namespace BirthdayReminder
             });
         }
 
-        private static bool CatalogRequestError(Exception error)
+        private static bool NetworkRequestError(Exception error)
         {
             return StorageError(error) || error is HttpRequestException || error is OperationCanceledException;
         }
@@ -259,7 +259,7 @@ namespace BirthdayReminder
             }
             catch (Exception error)
             {
-                if (!CatalogRequestError(error))
+                if (!NetworkRequestError(error))
                     throw;
                 if (!IsDisposed)
                     downloadsStatus.Text = T("Downloads.Failed", ui.Message(error));

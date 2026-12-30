@@ -23,6 +23,7 @@ namespace BirthdayReminder
             using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
                 user = identity.User.Value;
             bool firstInstance;
+            MainWindow window = null;
             using (var instance = new Mutex(true, @"Local\BirthdayReminder-" + user, out firstInstance))
             {
                 if (!firstInstance)
@@ -41,7 +42,6 @@ namespace BirthdayReminder
                 Application.SetCompatibleTextRenderingDefault(false);
 
                 var startup = paths.IsPortable ? null : new StartupRegistration(Application.ExecutablePath, user);
-                MainWindow window = null;
                 NotificationTarget pendingActivation = null;
                 using (var taskbar = new TaskbarReminder(AppDomain.CurrentDomain.BaseDirectory))
                 using (var notifications = new WindowsNotifications(target =>
@@ -77,6 +77,7 @@ namespace BirthdayReminder
                     }
                 }
             }
+            window.LaunchPendingInstaller();
         }
 
         private static void ShowAlreadyRunning(AppPaths paths)

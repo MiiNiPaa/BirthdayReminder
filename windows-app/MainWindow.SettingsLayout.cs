@@ -47,9 +47,11 @@ namespace BirthdayReminder
             preferencesColumn.Controls.Add(BuildSettingsFiles());
             content.Controls.Add(preferencesColumn, 0, 0);
 
-            MaterialSurface notifications = BuildNotificationOptions();
-            notifications.Margin = new Padding(6, 0, 0, 12);
-            content.Controls.Add(notifications, 1, 0);
+            var notificationsColumn = SettingsGrid();
+            notificationsColumn.Margin = new Padding(6, 0, 0, 0);
+            notificationsColumn.Controls.Add(BuildNotificationOptions());
+            notificationsColumn.Controls.Add(BuildApplicationUpdates());
+            content.Controls.Add(notificationsColumn, 1, 0);
 
             TableLayoutPanel body;
             var diagnosticsCard = SettingsCard(diagnosticsHeading, MaterialStyle.Surface, out body);
@@ -271,6 +273,7 @@ namespace BirthdayReminder
             folderButton.Text = T("Settings.OpenCatalogFolder");
             translationsFolderButton.Text = T("Settings.OpenTranslations");
             diagnosticsHeading.Text = diagnostics.AccessibleName = T("Diagnostics.Heading");
+            LocalizeApplicationUpdates();
         }
     }
 }

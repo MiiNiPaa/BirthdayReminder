@@ -50,7 +50,7 @@ namespace BirthdayReminder
 
         public MainWindow(AppPaths paths, Func<DateTime> now, Action<WindowsToast> sendToast = null,
             ITaskbarReminder taskbar = null, Func<long> testTimestamp = null, IStartupRegistration startup = null,
-            PagesCatalogClient pagesCatalog = null)
+            PagesCatalogClient pagesCatalog = null, ApplicationUpdates applicationUpdates = null)
         {
             this.paths = paths;
             this.now = now;
@@ -58,6 +58,7 @@ namespace BirthdayReminder
             this.taskbar = taskbar;
             this.startup = paths.IsPortable ? null : startup;
             this.pagesCatalog = pagesCatalog ?? new PagesCatalogClient(paths.Catalogs);
+            this.applicationUpdates = applicationUpdates ?? new ApplicationUpdates();
             testBirthday = new TestBirthday(testTimestamp);
             try
             {
