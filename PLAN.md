@@ -1,6 +1,6 @@
 # Напоминания о днях рождения персонажей
 
-**Последний выпуск Windows — [1.0.3](https://github.com/MiiNiPaa/BirthdayReminder/releases/tag/v1.0.3).** Результаты локальных проверок и оставшаяся приёмка описаны в разделе [Windows 1.0.3](#windows-103). Для Android опубликованы тестовые и неподписанные пакеты [1.0.0](https://github.com/MiiNiPaa/BirthdayReminder/releases/tag/android-v1.0.0). Базы для обеих платформ распространяются через отдельный репозиторий и добавляются после первого запуска.
+**Текущие выпуски — Windows [1.0.4](https://github.com/MiiNiPaa/BirthdayReminder/releases/tag/v1.0.4) и Android [1.0.1](https://github.com/MiiNiPaa/BirthdayReminder/releases/tag/android-v1.0.1).** В обеих версиях можно удалить скачанные базы из списка загрузки. Базы для обеих платформ распространяются через отдельный репозиторий и добавляются после первого запуска.
 
 ## Цель и требования к оповещению
 

@@ -1,6 +1,6 @@
 # История изменений
 
-## В разработке
+## Windows 1.0.4 и Android 1.0.1
 
 ### Windows и Android
 
