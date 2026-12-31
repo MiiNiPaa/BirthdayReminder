@@ -12,12 +12,18 @@ on:
       - 'android-app/**'
       - '.github/workflows/android-build.yml'
   workflow_dispatch:
+    inputs:
+      check_release_upgrade:
+        description: Test updating the published Android 1.0.0 Test APK to 1.0.1
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: ${{ !inputs.check_release_upgrade }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
@@ -71,5 +77,55 @@ jobs:
           path: |
             android-catalog-results
             ${{ runner.temp }}/android-catalog-instrumentation.txt
+          if-no-files-found: warn
+          retention-days: 14
+  release-upgrade:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.check_release_upgrade }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the published test APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/birthday-apks" android-upgrade-results
+          for version in 1.0.0 1.0.1; do
+            tag="android-v$version"
+            name="BirthdayReminder-Android-$version-test.apk"
+            apk="$RUNNER_TEMP/birthday-apks/$name"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "$RUNNER_TEMP/birthday-apks"
+            digest="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets |
+              jq -er --arg name "$name" '.assets[] | select(.name == $name) | .digest')"
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            printf '%s  %s\n' "${digest#sha256:}" "$apk" | sha256sum --check
+            printf '%s  %s\n' "$digest" "$name" >> android-upgrade-results/release-assets.txt
+          done
+      - name: Allow access to KVM
+        shell: bash
+        run: |
+          test -c /dev/kvm
+          sudo chown "$(id -u):$(id -g)" /dev/kvm
+          sudo chmod u+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Upgrade the installed APK on Android 15
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            python3 -B android-app/checks/release_upgrade.py --disposable-emulator "$RUNNER_TEMP/birthday-apks" android-upgrade-results
+      - name: Upload upgrade evidence
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-upgrade-results
+          path: android-upgrade-results
           if-no-files-found: warn
           retention-days: 14
