@@ -520,6 +520,8 @@ namespace BirthdayReminder
             string russian = @"{""universeId"":""pages-test"",""language"":""RU-RU"",""timestamp"":""2026-07-01T00:00:00Z"",
                 ""name"":""Проверка Pages"",""characters"":[{""id"":""one"",""name"":""Персонаж""}]}";
             JsonFiles.Write(Path.Combine(root, "app", "data", "bundled.json"), english, false);
+            string imported = Path.Combine(paths.CatalogFolder, "manual.json");
+            JsonFiles.Write(imported, english.Replace("pages-test", "manual-universe"), false);
             var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
             PublishTestCatalog(root, files, english, russian, fresh);
             string freshFile = PagesCatalogClient.Digest(System.Text.Encoding.UTF8.GetBytes(fresh)) + ".json";
@@ -534,13 +536,15 @@ namespace BirthdayReminder
                 var list = Descendants(tabs.SelectedTab).OfType<ListView>().Single();
                 var buttons = Descendants(tabs.SelectedTab).OfType<Button>().ToList();
                 Button check = buttons.Single(button => button.Text == "Check for updates");
-                Button download = buttons.Single(button => button != check);
+                Button download = buttons.Single(button => button.Text == "Download");
+                Button remove = buttons.Single(button => button.Text == "Remove selected");
                 Require(list.Items.Count == 2 && list.Items[1].Text == "Pages Test" && list.Items[1].SubItems[3].Text == "Available"
                     && list.Items[0].SubItems[2].Text == "0" && list.Items[1].SubItems[2].Text == "1",
                     "The Downloads tab shows birthday totals, including zero");
                 list.Items[0].Selected = true;
                 list.Items[1].Selected = true;
-                Require(download.Text == "Download selected (2)", "The Downloads tab accepts multiple universes");
+                Require(download.Text == "Download selected (2)" && !remove.Enabled,
+                    "The Downloads tab accepts multiple universes and cannot remove a catalog before downloading it");
                 byte[] freshBytes = files[freshFile];
                 files[freshFile] = new byte[] { 0 };
                 download.PerformClick();
@@ -548,7 +552,8 @@ namespace BirthdayReminder
                     && download.Enabled, "A failed catalog does not prevent the rest of the batch from installing");
                 files[freshFile] = freshBytes;
                 download.PerformClick();
-                Require(list.Items[0].SubItems[3].Text == "Installed" && !download.Enabled, "Retrying downloads the remaining universe");
+                Require(list.Items[0].SubItems[3].Text == "Installed" && !download.Enabled && remove.Enabled,
+                    "Retrying downloads the remaining universe and makes it removable");
                 Require(paths.CatalogDownloadsFolder == Path.Combine(Path.GetDirectoryName(paths.SettingsFile), "catalog-downloads")
                     && File.Exists(Path.Combine(paths.CatalogDownloadsFolder, "catalog-pages-test.json"))
                     && File.Exists(Path.Combine(paths.CatalogDownloadsFolder, "catalog-fresh-universe.json")),
@@ -566,8 +571,10 @@ namespace BirthdayReminder
                 russian = russian.Replace("2026-07-01", "2026-07-02").Replace("Персонаж", "Новое имя");
                 string translationFile = PublishTestCatalog(root, files, english, russian);
                 check.PerformClick();
-                Require(list.Items[0].SubItems[3].Text == "Update available" && list.Items[0].SubItems[2].Text == "Unavailable"
-                    && download.Enabled, "A catalog without birthday totals still offers updates");
+                var pagesRow = list.Items.Cast<ListViewItem>().Single(row => row.Text == "Pages Test");
+                Require(pagesRow.SubItems[3].Text == "Update available" && pagesRow.SubItems[2].Text == "Unavailable"
+                    && download.Enabled && list.Items.Cast<ListViewItem>().Any(row => row.Text == "Fresh Universe"),
+                    "Missing birthday totals still allow updates and delisted downloads remain visible");
                 files[translationFile] = new byte[] { 0 };
                 download.PerformClick();
                 Require(Descendants(tabs.SelectedTab).OfType<Label>().Any(label => label.Text.Contains("checksum"))
@@ -583,9 +590,21 @@ namespace BirthdayReminder
                     && paths.Catalogs.DownloadedRevision("pages-test") != firstRevision
                     && !new AppSettings(paths.SettingsFile).EnabledSeries("pages-test").Any(),
                     "Retrying installs the updated base and translation as a single package");
+
+                typeof(MainWindow).GetMethod("RemoveDownloads", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(window, new object[] { new List<string> { "pages-test", "fresh-universe" } });
+                catalog = paths.Catalogs.Load("RU-RU");
+                character = catalog.Universes.Single(item => item.Id == "pages-test").Characters.Single();
+                Require(paths.Catalogs.DownloadedRevision("pages-test") == null && paths.Catalogs.DownloadedRevision("fresh-universe") == null
+                    && character.Name == "One" && character.Birthday.Day == 5 && !catalog.Universes.Any(item => item.Id == "fresh-universe")
+                    && File.Exists(imported) && catalog.Universes.Any(item => item.Id == "manual-universe"),
+                    "Removing downloaded packages reloads the remaining local sources and removes their downloaded translations");
+                Require(list.Items.Count == 1 && list.Items[0].SubItems[3].Text == "Available" && !remove.Enabled
+                    && new AppSettings(paths.SettingsFile).EnabledSeries("fresh-universe").Count() == 2,
+                    "The Downloads tab refreshes immediately and removal preserves series choices");
                 window.ExitApplication();
             }
-            Console.WriteLine("PASS: Pages multi-download, partial failure and retry, initial series selection and localized updates.");
+            Console.WriteLine("PASS: Pages multi-download and removal, partial failure and retry, initial series selection and localized updates.");
         }
 
         private static string PublishTestCatalog(string root, Dictionary<string, byte[]> files, string english, string russian, string fresh = null)

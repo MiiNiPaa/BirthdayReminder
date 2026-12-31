@@ -47,6 +47,8 @@ namespace BirthdayReminder
 
     internal sealed class CatalogStore
     {
+        private const string DownloadPrefix = "catalog-";
+        private static readonly Regex DownloadId = new Regex(@"\A[a-z0-9][a-z0-9-]*\z", RegexOptions.CultureInvariant);
         private static readonly Regex TimestampPattern = new Regex(
             @"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,7})?(Z|[+-]\d{2}:\d{2})$", RegexOptions.CultureInvariant);
         private static readonly Regex LanguagePattern = new Regex(
@@ -150,6 +152,25 @@ namespace BirthdayReminder
             }
         }
 
+        internal static bool IsDownloadId(string id)
+        {
+            return id != null && DownloadId.IsMatch(id);
+        }
+
+        public IEnumerable<string> DownloadedIds(UiLocale ui)
+        {
+            return CatalogFiles(downloadDirectory, new List<string>(), ui)
+                .Select(Path.GetFileNameWithoutExtension)
+                .Where(name => name.StartsWith(DownloadPrefix, StringComparison.Ordinal))
+                .Select(name => name.Substring(DownloadPrefix.Length)).Where(IsDownloadId);
+        }
+
+        public void RemoveDownload(string universeId)
+        {
+            try { File.Delete(DownloadPath(universeId)); }
+            catch (DirectoryNotFoundException) { }
+        }
+
         public void StoreDownload(PagesCatalogEntry entry, IList<string> contents, UiLocale ui = null)
         {
             ui = ui ?? UiLocale.BuiltIn;
@@ -193,7 +214,9 @@ namespace BirthdayReminder
 
         private string DownloadPath(string universeId)
         {
-            return Path.Combine(downloadDirectory, "catalog-" + universeId + ".json");
+            if (!IsDownloadId(universeId))
+                throw new ArgumentException("Invalid downloaded universe ID", "universeId");
+            return Path.Combine(downloadDirectory, DownloadPrefix + universeId + ".json");
         }
 
         private List<CatalogVersion> ReadLocalVersions(List<string> issues, UiLocale ui)

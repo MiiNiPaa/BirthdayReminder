@@ -39,7 +39,6 @@ namespace BirthdayReminder
     internal sealed class PagesCatalogClient
     {
         internal static readonly Uri IndexUrl = new Uri("https://miinipaa.github.io/BirthdayReminder-Catalog/catalog.json");
-        private static readonly Regex UniverseId = new Regex(@"\A[a-z0-9][a-z0-9-]*\z", RegexOptions.CultureInvariant);
         private static readonly Regex Language = new Regex(@"\A[A-Z]{2,8}(-[A-Z0-9]{1,8})*\z", RegexOptions.CultureInvariant);
         private static readonly Regex Sha256 = new Regex(@"\A[0-9a-f]{64}\z", RegexOptions.CultureInvariant);
         private static readonly HttpClient Http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
@@ -74,7 +73,7 @@ namespace BirthdayReminder
                 int? birthdayCount = JsonFiles.Integer(record, "birthdayCount");
                 var names = JsonFiles.Object(record, "names");
                 var files = JsonFiles.Array(record, "files");
-                if (id == null || !UniverseId.IsMatch(id) || !ids.Add(id) || !count.HasValue || count.Value < 0
+                if (!CatalogStore.IsDownloadId(id) || !ids.Add(id) || !count.HasValue || count.Value < 0
                     || string.IsNullOrWhiteSpace(JsonFiles.Text(names, "EN-US")) || files == null)
                     throw new UiFormatException("Errors.BadPagesUniverse", id);
 

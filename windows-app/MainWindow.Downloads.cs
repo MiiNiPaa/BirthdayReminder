@@ -16,10 +16,21 @@ namespace BirthdayReminder
         private readonly ListView downloadsList = new BufferedListView();
         private readonly Button checkCatalogButton = new MaterialButton(false);
         private readonly Button downloadCatalogButton = new MaterialButton(true);
+        private readonly Button removeCatalogButton = new MaterialButton(false);
         private readonly Label downloadsStatus = new Label();
         private List<PagesCatalogEntry> onlineCatalog;
-        private HashSet<string> localCatalogDigests = new HashSet<string>(StringComparer.Ordinal);
         private bool downloadsBusy;
+
+        private sealed class DownloadRow
+        {
+            public string Id;
+            public string Name;
+            public PagesCatalogEntry Entry;
+            public Universe Local;
+            public bool Downloaded;
+            public bool Installed;
+            public bool CanDownload { get { return Entry != null && !Installed; } }
+        }
 
         private void BuildDownloadsLayout()
         {
@@ -36,22 +47,26 @@ namespace BirthdayReminder
             };
             var actions = new TableLayoutPanel
             {
-                Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, BackColor = toolbar.Fill
+                Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, BackColor = toolbar.Fill
             };
-            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             actions.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             actions.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             checkCatalogButton.Anchor = AnchorStyles.Left;
             downloadCatalogButton.Anchor = AnchorStyles.Right;
+            removeCatalogButton.Anchor = AnchorStyles.Right;
             checkCatalogButton.Margin = downloadCatalogButton.Margin = Padding.Empty;
+            removeCatalogButton.Margin = new Padding(8, 0, 8, 0);
             actions.Controls.Add(checkCatalogButton, 0, 0);
-            actions.Controls.Add(downloadCatalogButton, 1, 0);
+            actions.Controls.Add(removeCatalogButton, 1, 0);
+            actions.Controls.Add(downloadCatalogButton, 2, 0);
             TextLabel(downloadsStatus);
             downloadsStatus.ForeColor = Muted;
             downloadsStatus.Margin = new Padding(4, 0, 4, 0);
             actions.Controls.Add(downloadsStatus, 0, 1);
-            actions.SetColumnSpan(downloadsStatus, 2);
+            actions.SetColumnSpan(downloadsStatus, 3);
             toolbar.Controls.Add(actions);
             content.Controls.Add(toolbar, 0, 0);
 
@@ -69,6 +84,7 @@ namespace BirthdayReminder
             downloadsList.SelectedIndexChanged += (sender, args) => UpdateDownloadActions();
             checkCatalogButton.Click += async (sender, args) => await CheckForCatalogUpdates();
             downloadCatalogButton.Click += async (sender, args) => await DownloadSelectedCatalogs();
+            removeCatalogButton.Click += (sender, args) => ConfirmRemoveSelectedCatalogs();
             tabs.Selected += async (sender, args) =>
             {
                 if (args.TabPage == downloadsTab && onlineCatalog == null && !downloadsBusy)
@@ -80,6 +96,7 @@ namespace BirthdayReminder
         {
             downloadsTab.Text = downloadsList.AccessibleName = T("Downloads.Tab");
             checkCatalogButton.Text = T("Downloads.CheckUpdates");
+            removeCatalogButton.Text = T("Downloads.RemoveSelected");
             SetColumns(downloadsList, T("Common.Universe"), T("Downloads.CharacterCount"),
                 T("Downloads.BirthdayCount"), T("Downloads.Status"));
             ResizeDownloadColumns();
@@ -124,68 +141,72 @@ namespace BirthdayReminder
 
         private void RefreshDownloadRows()
         {
-            if (onlineCatalog == null)
-                return;
-
-            var selected = new HashSet<string>(SelectedDownloads().Select(entry => entry.UniverseId), StringComparer.Ordinal);
-            localCatalogDigests = paths.Catalogs.LocalDigests();
+            var selected = new HashSet<string>(SelectedDownloads().Select(row => row.Id), StringComparer.Ordinal);
+            var entries = (onlineCatalog ?? Enumerable.Empty<PagesCatalogEntry>()).ToDictionary(entry => entry.UniverseId, StringComparer.Ordinal);
+            var downloaded = new HashSet<string>(paths.Catalogs.DownloadedIds(ui), StringComparer.Ordinal);
+            var localDigests = entries.Count == 0 ? new HashSet<string>(StringComparer.Ordinal) : paths.Catalogs.LocalDigests();
+            var local = catalog.Universes.ToDictionary(universe => universe.Id, StringComparer.Ordinal);
+            var rows = new List<DownloadRow>();
+            foreach (string id in entries.Keys.Union(downloaded, StringComparer.Ordinal))
+            {
+                PagesCatalogEntry entry;
+                Universe universe;
+                entries.TryGetValue(id, out entry);
+                local.TryGetValue(id, out universe);
+                bool hasDownload = downloaded.Contains(id);
+                rows.Add(new DownloadRow
+                {
+                    Id = id, Name = entry != null ? entry.Name(settings.Language) : universe == null ? id : universe.Name,
+                    Entry = entry, Local = universe, Downloaded = hasDownload,
+                    Installed = entry == null || (hasDownload && paths.Catalogs.DownloadedRevision(id) == entry.Revision)
+                        || entry.Files.All(file => localDigests.Contains(file.Sha256))
+                });
+            }
             downloadsList.BeginUpdate();
             downloadsList.Items.Clear();
-            foreach (PagesCatalogEntry entry in onlineCatalog.OrderBy(item => item.Name(settings.Language), NameComparer()))
+            foreach (DownloadRow item in rows.OrderBy(row => row.Name, NameComparer()))
             {
-                string revision = paths.Catalogs.DownloadedRevision(entry.UniverseId);
-                bool installed = IsCatalogInstalled(entry, revision);
-                bool update = !installed && revision != null;
+                bool installed = item.Installed;
+                bool update = !installed && item.Downloaded;
                 string status = T(installed ? "Downloads.Installed" : update ? "Downloads.UpdateAvailable" : "Downloads.Available");
-                string birthdayCount = entry.BirthdayCount.HasValue ? entry.BirthdayCount.Value.ToString(culture)
-                    : T("Downloads.BirthdayCountUnavailable");
-                string[] cells = { entry.Name(settings.Language), entry.CharacterCount.ToString(culture), birthdayCount, status };
+                int? characterCount = item.Entry != null ? item.Entry.CharacterCount
+                    : item.Local == null ? (int?)null : item.Local.Characters.Count;
+                int? birthdayCount = item.Entry != null ? item.Entry.BirthdayCount
+                    : item.Local == null ? (int?)null : item.Local.Characters.Count(character => character.Birthday.IsAnnual);
+                string unavailable = T("Downloads.BirthdayCountUnavailable");
+                string[] cells = { item.Name, characterCount.HasValue ? characterCount.Value.ToString(culture) : unavailable,
+                    birthdayCount.HasValue ? birthdayCount.Value.ToString(culture) : unavailable, status };
                 var row = new ListViewItem(cells)
                 {
-                    Tag = entry, UseItemStyleForSubItems = false, ToolTipText = string.Join(Environment.NewLine, cells)
+                    Tag = item, UseItemStyleForSubItems = false, ToolTipText = string.Join(Environment.NewLine, cells)
                 };
                 row.SubItems[3].BackColor = installed ? Color.FromArgb(225, 241, 232)
                     : update ? Color.FromArgb(235, 220, 255) : Color.FromArgb(240, 235, 243);
                 row.SubItems[3].ForeColor = installed ? Color.FromArgb(35, 83, 60) : update ? Accent : Muted;
                 downloadsList.Items.Add(row);
-                row.Selected = selected.Contains(entry.UniverseId);
+                row.Selected = selected.Contains(item.Id);
             }
             downloadsList.EndUpdate();
             ResizeDownloadColumns();
             UpdateDownloadActions();
         }
 
-        private IEnumerable<PagesCatalogEntry> SelectedDownloads()
+        private IEnumerable<DownloadRow> SelectedDownloads()
         {
-            return downloadsList.SelectedItems.Cast<ListViewItem>().Select(row => (PagesCatalogEntry)row.Tag);
-        }
-
-        private bool IsCatalogInstalled(PagesCatalogEntry entry, string revision)
-        {
-            return revision == entry.Revision || entry.Files.All(file => localCatalogDigests.Contains(file.Sha256));
+            return downloadsList.SelectedItems.Cast<ListViewItem>().Select(row => (DownloadRow)row.Tag);
         }
 
         private void UpdateDownloadActions()
         {
             checkCatalogButton.Enabled = !downloadsBusy;
             downloadsList.Enabled = !downloadsBusy;
-            if (downloadsBusy)
-            {
-                downloadCatalogButton.Enabled = false;
-                return;
-            }
-
             var selected = SelectedDownloads().ToList();
-            int count = selected.Count(CanDownload);
-            downloadCatalogButton.Enabled = count > 0;
+            int count = selected.Count(row => row.CanDownload);
+            removeCatalogButton.Enabled = !downloadsBusy && selected.Any(row => row.Downloaded);
+            downloadCatalogButton.Enabled = !downloadsBusy && count > 0;
             downloadCatalogButton.Text = selected.Count > 1 && count > 0 ? T("Downloads.DownloadSelected", count)
-                : selected.Count == 1 && paths.Catalogs.DownloadedRevision(selected[0].UniverseId) != null
+                : selected.Count == 1 && selected[0].Downloaded && selected[0].Entry != null
                     ? T("Downloads.Update") : T("Downloads.Download");
-        }
-
-        private bool CanDownload(PagesCatalogEntry entry)
-        {
-            return !IsCatalogInstalled(entry, paths.Catalogs.DownloadedRevision(entry.UniverseId));
         }
 
         private Task CheckForCatalogUpdates()
@@ -196,13 +217,13 @@ namespace BirthdayReminder
                 if (IsDisposed)
                     return;
                 RefreshDownloadRows();
-                downloadsStatus.Text = T(onlineCatalog.Count == 0 ? "Downloads.Empty" : "Downloads.SelectHint");
+                downloadsStatus.Text = T(downloadsList.Items.Count == 0 ? "Downloads.Empty" : "Downloads.SelectHint");
             });
         }
 
         private Task DownloadSelectedCatalogs()
         {
-            List<PagesCatalogEntry> selected = SelectedDownloads().Where(CanDownload).ToList();
+            List<PagesCatalogEntry> selected = SelectedDownloads().Where(row => row.CanDownload).Select(row => row.Entry).ToList();
             if (selected.Count == 0)
                 return Task.FromResult(false);
             return RunCatalogRequest(T("Downloads.CheckingFiles"), async () =>
@@ -239,6 +260,45 @@ namespace BirthdayReminder
                 else
                     downloadsStatus.Text = T("Downloads.Failed", ui.Message(failures[0]));
             });
+        }
+
+        private void ConfirmRemoveSelectedCatalogs()
+        {
+            var selected = SelectedDownloads().Where(row => row.Downloaded).ToList();
+            if (downloadsBusy || selected.Count == 0)
+                return;
+
+            if (MessageBox.Show(this, T("Downloads.RemoveConfirm", selected.Count), T("Downloads.RemoveSelected"),
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
+                RemoveDownloads(selected.Select(row => row.Id).ToList());
+        }
+
+        private void RemoveDownloads(IList<string> ids)
+        {
+            int removed = 0;
+            Exception failure = null;
+            foreach (string id in ids)
+            {
+                try
+                {
+                    paths.Catalogs.RemoveDownload(id);
+                    removed++;
+                }
+                catch (Exception error)
+                {
+                    if (!StorageError(error))
+                        throw;
+                    failure = error;
+                }
+            }
+
+            if (removed > 0)
+            {
+                ReloadCatalog();
+                RefreshVisibleCard();
+            }
+            downloadsStatus.Text = failure == null ? T("Downloads.Removed", removed)
+                : T("Downloads.RemoveFailed", removed, ids.Count - removed, ui.Message(failure));
         }
 
         private static bool NetworkRequestError(Exception error)
