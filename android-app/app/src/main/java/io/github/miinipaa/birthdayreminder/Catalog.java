@@ -25,7 +25,8 @@ import java.util.TreeMap;
 final class Catalog {
     static final String BASE_LANGUAGE = "EN-US";
     static final int DEFAULT_COLOR = 0xffeaddf8;
-    static final Catalog EMPTY = new Catalog(Collections.emptyMap(), Collections.singleton(BASE_LANGUAGE), Collections.emptyList());
+    static final Catalog EMPTY = new Catalog(Collections.emptyMap(), Collections.singleton(BASE_LANGUAGE),
+            Collections.emptySet(), Collections.emptyList());
 
     record Birthday(int month, int day, int year) {
         boolean annual() {
@@ -63,11 +64,13 @@ final class Catalog {
 
     final Map<String, Universe> universes;
     final Set<String> languages;
+    final Set<String> downloadedIds;
     final List<Issue> issues;
 
-    private Catalog(Map<String, Universe> universes, Set<String> languages, List<Issue> issues) {
+    private Catalog(Map<String, Universe> universes, Set<String> languages, Set<String> downloadedIds, List<Issue> issues) {
         this.universes = universes;
         this.languages = languages;
+        this.downloadedIds = downloadedIds;
         this.issues = issues;
     }
 
@@ -118,7 +121,9 @@ final class Catalog {
 
     static Catalog merge(List<Version> versions, String selectedLanguage, List<Issue> issues) {
         Map<String, Map<String, TreeMap<Instant, List<Version>>>> grouped = new LinkedHashMap<>();
+        Set<String> downloadedIds = new LinkedHashSet<>();
         for (Version version : versions) {
+            if (version.downloaded()) downloadedIds.add(version.id());
             grouped.computeIfAbsent(version.id(), key -> new LinkedHashMap<>())
                     .computeIfAbsent(version.language(), key -> new TreeMap<>())
                     .computeIfAbsent(version.timestamp(), key -> new ArrayList<>()).add(version);
@@ -147,7 +152,7 @@ final class Catalog {
             languages.addAll(translations.keySet());
             universes.put(id, buildUniverse(id, source, translations, translations.get(selectedLanguage)));
         });
-        return new Catalog(universes, languages, new ArrayList<>(issues));
+        return new Catalog(universes, languages, downloadedIds, new ArrayList<>(issues));
     }
 
     private static Universe buildUniverse(String id, MergedVersion source, Map<String, MergedVersion> translations, MergedVersion selected) {

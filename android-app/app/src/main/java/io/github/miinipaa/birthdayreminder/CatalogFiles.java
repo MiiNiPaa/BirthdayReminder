@@ -17,6 +17,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -40,6 +43,7 @@ final class CatalogFiles {
         }
     }
     record DownloadBatch(Catalog catalog, Set<String> newUniverses, int downloaded) {}
+    record RemovalBatch(Catalog catalog, int removed) {}
 
     private final File imports;
     private final File downloads;
@@ -171,11 +175,41 @@ final class CatalogFiles {
         return new DownloadBatch(load(language), newUniverses, downloaded);
     }
 
-    private boolean hasDownload(String universe) {
-        synchronized (STORAGE_LOCK) {
-            String name = downloadKey(universe) + ".json";
-            return new File(downloads, name).isFile() || new File(downloads, name + ".bak").isFile();
+    RemovalBatch removeAll(List<String> universes, String language) {
+        int removed = 0;
+        for (String id : universes) {
+            try {
+                removeDownload(id);
+                removed++;
+            } catch (IOException | SecurityException error) {
+                android.util.Log.w("BirthdayReminder", "Catalog removal failed for " + id, error);
+            }
         }
+        return new RemovalBatch(load(language), removed);
+    }
+
+    boolean hasDownload(String universe) {
+        synchronized (STORAGE_LOCK) {
+            File base = downloadFile(universe);
+            return base.isFile() || new File(base + ".bak").isFile();
+        }
+    }
+
+    private void removeDownload(String universe) throws IOException {
+        synchronized (STORAGE_LOCK) {
+            File base = downloadFile(universe);
+            Path backup = new File(base + ".bak").toPath();
+            Files.deleteIfExists(new File(base + ".new").toPath());
+            if (Files.exists(backup)) {
+                // Keep the last committed copy recoverable if deletion fails.
+                Files.move(backup, base.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            }
+            Files.deleteIfExists(base.toPath());
+        }
+    }
+
+    private File downloadFile(String universe) {
+        return new File(downloads, downloadKey(universe) + ".json");
     }
 
     private static String downloadKey(String universe) {

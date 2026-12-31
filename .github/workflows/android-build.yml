@@ -43,3 +43,33 @@ jobs:
           name: birthday-reminder-android-debug
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Allow access to KVM
+        run: |
+          test -c /dev/kvm
+          sudo chown "$(id -u):$(id -g)" /dev/kvm
+          sudo chmod u+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Check catalog removal on Android 15
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install "$GITHUB_WORKSPACE/android-app/app/build/outputs/apk/debug/app-debug.apk"
+            adb install "$GITHUB_WORKSPACE/android-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+            adb shell am instrument -w io.github.miinipaa.birthdayreminder.test/io.github.miinipaa.birthdayreminder.PrototypeChecks | tee "$RUNNER_TEMP/android-catalog-instrumentation.txt"
+            grep -F 'PASS: catalog patches' "$RUNNER_TEMP/android-catalog-instrumentation.txt"
+            python3 -B "$GITHUB_WORKSPACE/android-app/checks/catalog_removal.py" --disposable-emulator "$GITHUB_WORKSPACE/android-catalog-results"
+      - name: Upload catalog removal screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-catalog-results
+          path: |
+            android-catalog-results
+            ${{ runner.temp }}/android-catalog-instrumentation.txt
+          if-no-files-found: warn
+          retention-days: 14

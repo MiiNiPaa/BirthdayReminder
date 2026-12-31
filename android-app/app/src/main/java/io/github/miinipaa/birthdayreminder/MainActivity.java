@@ -610,42 +610,100 @@ public final class MainActivity extends Activity {
         add(container, shortcuts, 10);
     }
 
+    private record RepositoryRow(String id, String name, CatalogFiles.Entry online, boolean downloaded) {}
+    private record RepositoryIndex(List<CatalogFiles.Entry> entries, boolean offline) {}
+
     private void openRepository() {
-        work(getString(R.string.loading_repository), files::index, entries -> {
-            if (entries.isEmpty()) { toast(R.string.repository_empty); return; }
-            Collator collator = Collator.getInstance(Settings.locale(this));
-            String language = settings.catalogLanguage(this);
-            entries.sort(Comparator.comparing(entry -> entry.name(language), collator));
-            String[] labels = new String[entries.size()];
-            boolean[] selected = new boolean[entries.size()];
-            for (int i = 0; i < entries.size(); i++) {
-                CatalogFiles.Entry entry = entries.get(i);
-                Integer count = entry.birthdayCount();
-                String birthdays = count == null ? getString(R.string.repo_birthday_count_unavailable)
-                        : getResources().getQuantityString(R.plurals.birthday_count, count, count);
-                labels[i] = getString(R.string.repo_entry, entry.name(language),
-                        getResources().getQuantityString(R.plurals.character_count, entry.count(), entry.count()), birthdays);
-                if (catalog.universes.containsKey(entry.id())) {
-                    labels[i] = getString(R.string.repo_installed_entry, labels[i]);
-                }
+        work(getString(R.string.loading_repository), () -> {
+            try {
+                return new RepositoryIndex(files.index(), false);
+            } catch (java.io.IOException | org.json.JSONException | SecurityException error) {
+                android.util.Log.w("BirthdayReminder", "Catalog repository unavailable", error);
+                return new RepositoryIndex(Collections.emptyList(), true);
             }
-            AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.download_catalogs)
-                    .setMultiChoiceItems(labels, selected, (picker, position, checked) -> {
-                        selected[position] = checked;
-                        boolean anySelected = false;
-                        for (boolean selection : selected) anySelected |= selection;
-                        ((AlertDialog) picker).getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(anySelected);
-                    })
-                    .setNegativeButton(R.string.close, null)
-                    .setPositiveButton(R.string.download_selected_catalogs, (picker, button) -> {
-                        List<CatalogFiles.Entry> downloads = new ArrayList<>();
-                        for (int i = 0; i < selected.length; i++) {
-                            if (selected[i]) downloads.add(entries.get(i));
-                        }
-                        downloadCatalogs(downloads, language);
+        }, this::showRepository, R.string.repository_failed);
+    }
+
+    private void showRepository(RepositoryIndex index) {
+        String language = settings.catalogLanguage(this);
+        Set<String> localOnly = new HashSet<>(catalog.downloadedIds);
+        List<RepositoryRow> rows = new ArrayList<>();
+        for (CatalogFiles.Entry entry : index.entries()) {
+            localOnly.remove(entry.id());
+            rows.add(new RepositoryRow(entry.id(), entry.name(language), entry, files.hasDownload(entry.id())));
+        }
+        for (String id : localOnly) {
+            Catalog.Universe universe = catalog.universes.get(id);
+            rows.add(new RepositoryRow(id, universe == null ? id : universe.name(), null, true));
+        }
+        if (index.offline()) toast(R.string.repository_failed);
+        if (rows.isEmpty()) {
+            if (!index.offline()) toast(R.string.repository_empty);
+            return;
+        }
+
+        rows.sort(Comparator.comparing(RepositoryRow::name, Collator.getInstance(Settings.locale(this))));
+        String[] labels = rows.stream().map(this::repositoryLabel).toArray(String[]::new);
+        boolean[] checkedRows = new boolean[rows.size()];
+        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle(R.string.download_catalogs)
+                .setMultiChoiceItems(labels, checkedRows, (picker, position, checked) -> {
+                    checkedRows[position] = checked;
+                    updateRepositoryActions((AlertDialog) picker, selectedRepositoryRows(rows, checkedRows));
+                })
+                .setNegativeButton(R.string.close, null)
+                .setPositiveButton(R.string.download_selected_catalogs, (picker, button) -> {
+                    List<CatalogFiles.Entry> downloads = new ArrayList<>();
+                    for (RepositoryRow row : selectedRepositoryRows(rows, checkedRows)) {
+                        if (row.online() != null) downloads.add(row.online());
+                    }
+                    downloadCatalogs(downloads, language);
+                });
+        if (rows.stream().anyMatch(RepositoryRow::downloaded)) builder.setNeutralButton(R.string.remove_catalogs_action, null);
+        AlertDialog dialog = builder.show();
+        Button remove = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        if (remove != null) remove.setOnClickListener(view -> {
+            List<String> ids = new ArrayList<>();
+            for (RepositoryRow row : selectedRepositoryRows(rows, checkedRows)) {
+                if (row.downloaded()) ids.add(row.id());
+            }
+            new AlertDialog.Builder(this).setTitle(R.string.remove_catalogs_action)
+                    .setMessage(getString(R.string.remove_catalogs_confirm, ids.size()))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.remove_catalogs_action, (confirmation, button) -> {
+                        dialog.dismiss();
+                        removeCatalogs(ids, language);
                     }).show();
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-        }, R.string.repository_failed);
+        });
+        updateRepositoryActions(dialog, Collections.emptyList());
+    }
+
+    private String repositoryLabel(RepositoryRow row) {
+        String label = row.name();
+        CatalogFiles.Entry entry = row.online();
+        if (entry != null) {
+            Integer count = entry.birthdayCount();
+            String birthdays = count == null ? getString(R.string.repo_birthday_count_unavailable)
+                    : getResources().getQuantityString(R.plurals.birthday_count, count, count);
+            label = getString(R.string.repo_entry, label,
+                    getResources().getQuantityString(R.plurals.character_count, entry.count(), entry.count()), birthdays);
+        }
+        if (row.downloaded()) return getString(R.string.repo_downloaded_entry, label);
+        if (catalog.universes.containsKey(row.id())) return getString(R.string.repo_installed_entry, label);
+        return label;
+    }
+
+    private static List<RepositoryRow> selectedRepositoryRows(List<RepositoryRow> rows, boolean[] checked) {
+        List<RepositoryRow> selected = new ArrayList<>();
+        for (int i = 0; i < checked.length; i++) {
+            if (checked[i]) selected.add(rows.get(i));
+        }
+        return selected;
+    }
+
+    private static void updateRepositoryActions(AlertDialog picker, List<RepositoryRow> selected) {
+        picker.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(selected.stream().anyMatch(row -> row.online() != null));
+        Button remove = picker.getButton(AlertDialog.BUTTON_NEUTRAL);
+        if (remove != null) remove.setEnabled(selected.stream().anyMatch(RepositoryRow::downloaded));
     }
 
     private void downloadCatalogs(List<CatalogFiles.Entry> downloads, String language) {
@@ -661,6 +719,16 @@ public final class MainActivity extends Activity {
             else Toast.makeText(this, getString(R.string.download_batch_result, result.downloaded(), failed),
                     Toast.LENGTH_LONG).show();
         }, R.string.download_failed);
+    }
+
+    private void removeCatalogs(List<String> ids, String language) {
+        work(getString(R.string.removing_catalogs), () -> files.removeAll(ids, language), result -> {
+            installCatalog(result.catalog(), false);
+            int failed = ids.size() - result.removed();
+            String message = failed == 0 ? getResources().getQuantityString(R.plurals.catalogs_removed, result.removed(), result.removed())
+                    : getString(R.string.catalog_removal_batch_result, result.removed(), failed);
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        }, R.string.catalog_removal_failed);
     }
 
     private void chooseDocuments() {

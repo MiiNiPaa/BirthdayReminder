@@ -83,6 +83,16 @@
     <string name="repo_entry">%1$s\n%2$s · %3$s</string>
     <string name="repo_birthday_count_unavailable">Birthday count unavailable</string>
     <string name="repo_installed_entry">%1$s · Installed</string>
+    <string name="repo_downloaded_entry">%1$s · Downloaded</string>
+    <string name="remove_catalogs_action">Remove</string>
+    <string name="remove_catalogs_confirm">Remove downloaded copies of the selected catalogs (%1$d)?</string>
+    <string name="removing_catalogs">Removing downloaded catalogs…</string>
+    <plurals name="catalogs_removed">
+        <item quantity="one">Removed %1$d downloaded catalog.</item>
+        <item quantity="other">Removed %1$d downloaded catalogs.</item>
+    </plurals>
+    <string name="catalog_removal_failed">Could not remove the downloaded catalogs.</string>
+    <string name="catalog_removal_batch_result">Removed %1$d. Could not remove %2$d.</string>
     <plurals name="birthday_count">
         <item quantity="one">%1$d birthday</item>
         <item quantity="other">%1$d birthdays</item>

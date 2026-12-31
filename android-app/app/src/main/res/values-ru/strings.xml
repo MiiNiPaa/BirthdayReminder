@@ -83,6 +83,18 @@
     <string name="repo_entry">%1$s\n%2$s · %3$s</string>
     <string name="repo_birthday_count_unavailable">Число дней рождения неизвестно</string>
     <string name="repo_installed_entry">%1$s · Установлена</string>
+    <string name="repo_downloaded_entry">%1$s · Скачана</string>
+    <string name="remove_catalogs_action">Удалить</string>
+    <string name="remove_catalogs_confirm">Удалить скачанные копии выбранных баз (%1$d)?</string>
+    <string name="removing_catalogs">Удаление скачанных баз…</string>
+    <plurals name="catalogs_removed">
+        <item quantity="one">Удалена %1$d скачанная база.</item>
+        <item quantity="few">Удалены %1$d скачанные базы.</item>
+        <item quantity="many">Удалено %1$d скачанных баз.</item>
+        <item quantity="other">Удалено %1$d скачанных баз.</item>
+    </plurals>
+    <string name="catalog_removal_failed">Не удалось удалить скачанные базы.</string>
+    <string name="catalog_removal_batch_result">Удалено %1$d. Не удалось удалить %2$d.</string>
     <plurals name="birthday_count">
         <item quantity="one">%1$d день рождения</item>
         <item quantity="few">%1$d дня рождения</item>
