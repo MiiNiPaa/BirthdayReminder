@@ -1,56 +1,81 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace BirthdayReminder
 {
     internal sealed partial class MainWindow
     {
-        private void RefreshStartupOnSettingsTab()
+        private bool updatingStartup;
+
+        private async Task RefreshStartupOnSettingsTab()
         {
-            if (tabs.SelectedTab != settingsTab || startup == null)
+            if (tabs.SelectedTab == settingsTab)
+                await UpdateStartup();
+        }
+
+        private async Task ChangeStartupOption()
+        {
+            if (!refreshing)
+                await UpdateStartup(startupBox.Checked);
+        }
+
+        private async Task UpdateStartup(bool? enabled = null)
+        {
+            if (startup == null || updatingStartup || exiting)
                 return;
 
-            bool wasRefreshing = refreshing;
-            refreshing = true;
+            updatingStartup = true;
+            startupBox.Enabled = false;
             try
             {
-                startupBox.Checked = startup.IsEnabled();
-                startupBox.Enabled = true;
-                startupIssue = null;
-            }
-            catch (Exception error)
-            {
-                if (!(error is COMException || StorageError(error)))
-                    throw;
-                startupBox.Checked = false;
-                startupBox.Enabled = false;
-                startupIssue = error;
+                Exception changeError = null;
+                if (enabled.HasValue)
+                {
+                    try
+                    {
+                        await Task.Run(() => startup.SetEnabled(enabled.Value));
+                    }
+                    catch (Exception error)
+                    {
+                        if (!(error is COMException || StorageError(error)))
+                            throw;
+                        changeError = error;
+                    }
+                }
+
+                bool registered = false;
+                Exception readError = null;
+                try
+                {
+                    registered = await Task.Run(() => startup.IsEnabled());
+                }
+                catch (Exception error)
+                {
+                    if (!(error is COMException || StorageError(error)))
+                        throw;
+                    readError = error;
+                }
+                if (exiting || IsDisposed || Disposing)
+                    return;
+
+                // CheckedChanged also fires when the value comes from Windows.
+                startupBox.Checked = registered;
+                startupBox.Enabled = readError == null;
+                if (startupIssue != readError)
+                {
+                    startupIssue = readError;
+                    RefreshDiagnostics();
+                }
+                if (changeError != null)
+                    MessageBox.Show(this, T("Settings.StartupError")
+                        + Environment.NewLine + ui.Message(changeError), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally
             {
-                refreshing = wasRefreshing;
+                updatingStartup = false;
             }
-            RefreshDiagnostics();
-        }
-
-        private void ChangeStartupOption()
-        {
-            if (refreshing || startup == null)
-                return;
-
-            try
-            {
-                startup.SetEnabled(startupBox.Checked);
-            }
-            catch (Exception error)
-            {
-                if (!(error is COMException || StorageError(error)))
-                    throw;
-                MessageBox.Show(this, T("Settings.StartupError")
-                    + Environment.NewLine + ui.Message(error), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            RefreshStartupOnSettingsTab();
         }
     }
 }

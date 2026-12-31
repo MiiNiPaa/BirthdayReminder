@@ -13,7 +13,7 @@ namespace BirthdayReminder
         private static readonly int[] DownloadColumnPercentages = { 32, 16, 21 };
         private readonly PagesCatalogClient pagesCatalog;
         private readonly TabPage downloadsTab = new TabPage();
-        private readonly ListView downloadsList = new ListView();
+        private readonly ListView downloadsList = new BufferedListView();
         private readonly Button checkCatalogButton = new MaterialButton(false);
         private readonly Button downloadCatalogButton = new MaterialButton(true);
         private readonly Label downloadsStatus = new Label();

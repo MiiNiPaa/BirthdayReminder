@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization xmlns="http://schemas.microsoft.com/wix/2006/localization" Culture="ru-ru" Codepage="1251">
+  <String Id="ProductLanguage">1049</String>
+  <String Id="SetupTitle">Установка [ProductName]</String>
+  <String Id="ChooseFolder">Выберите папку установки</String>
+  <String Id="FolderLabel">Установить [ProductName] в папку:</String>
+  <String Id="BrowseFolder">&amp;Обзор...</String>
+  <String Id="InstallApplication">&amp;Установить</String>
+  <String Id="LaunchApplication">Запустить приложение</String>
+  <String Id="DowngradeError">Уже установлена более новая версия Birthday Reminder.</String>
+  <String Id="WindowsRequired">Для Birthday Reminder требуется Windows 10 или 11 x64.</String>
+  <String Id="FrameworkRequired">Для Birthday Reminder требуется .NET Framework 4.8 или новее. Запустите MSI в интерактивном режиме или сначала установите .NET Framework.</String>
+</WixLocalization>

@@ -15,9 +15,9 @@ namespace BirthdayReminder
         private readonly Label recentEmpty = new Label();
         private readonly Button todayAction = new MaterialButton(true);
         private readonly Button dismissFromMain = new MaterialButton(false);
-        private readonly ListView todayList = new ListView();
-        private readonly ListView upcomingList = new ListView();
-        private readonly ListView recentList = new ListView();
+        private readonly ListView todayList = new BufferedListView();
+        private readonly ListView upcomingList = new BufferedListView();
+        private readonly ListView recentList = new BufferedListView();
 
         private void BuildTodayLayout()
         {

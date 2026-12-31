@@ -172,4 +172,12 @@ namespace BirthdayReminder
         }
 
     }
+
+    internal sealed class BufferedListView : ListView
+    {
+        public BufferedListView()
+        {
+            DoubleBuffered = true;
+        }
+    }
 }

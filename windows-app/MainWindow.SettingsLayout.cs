@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -34,24 +35,12 @@ namespace BirthdayReminder
         {
             settingsTab.BackColor = MaterialStyle.Canvas;
             settingsTab.AutoScroll = true;
-            var content = SettingsGrid();
-            content.Padding = new Padding(16, 14, 16, 14);
-            content.ColumnCount = 2;
-            content.ColumnStyles[0].Width = 50;
-            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            settingsTab.Controls.Add(content);
+            var content = new Panel { Dock = DockStyle.Top, Padding = new Padding(16, 14, 16, 14) };
 
-            var preferencesColumn = SettingsGrid();
-            preferencesColumn.Margin = new Padding(0, 0, 6, 0);
-            preferencesColumn.Controls.Add(BuildPreferences());
-            preferencesColumn.Controls.Add(BuildSettingsFiles());
-            content.Controls.Add(preferencesColumn, 0, 0);
-
-            var notificationsColumn = SettingsGrid();
-            notificationsColumn.Margin = new Padding(6, 0, 0, 0);
-            notificationsColumn.Controls.Add(BuildNotificationOptions());
-            notificationsColumn.Controls.Add(BuildApplicationUpdates());
-            content.Controls.Add(notificationsColumn, 1, 0);
+            MaterialSurface preferencesCard = BuildPreferences();
+            MaterialSurface filesCard = BuildSettingsFiles();
+            MaterialSurface notificationsCard = BuildNotificationOptions();
+            MaterialSurface updatesCard = BuildApplicationUpdates();
 
             TableLayoutPanel body;
             var diagnosticsCard = SettingsCard(diagnosticsHeading, MaterialStyle.Surface, out body);
@@ -66,8 +55,86 @@ namespace BirthdayReminder
             diagnostics.Height = 94;
             body.Controls.Add(diagnostics);
             diagnosticsCard.Margin = Padding.Empty;
-            content.Controls.Add(diagnosticsCard, 0, 1);
-            content.SetColumnSpan(diagnosticsCard, 2);
+
+            var cards = new[] { preferencesCard, filesCard, notificationsCard, updatesCard, diagnosticsCard };
+            content.Controls.AddRange(cards);
+            bool arranging = false;
+            bool layoutDirty = true;
+            int measuredWidth = -1;
+            Action arrange = () =>
+            {
+                if (arranging || !content.Visible || (!layoutDirty && measuredWidth == content.ClientSize.Width))
+                    return;
+
+                arranging = true;
+                try
+                {
+                    // A change in height can add or remove the page's vertical scrollbar.
+                    do
+                    {
+                        measuredWidth = content.ClientSize.Width;
+                        int available = Math.Max(2, measuredWidth - content.Padding.Horizontal);
+                        int gap = Math.Min(preferencesCard.Margin.Bottom, available - 2);
+                        int leftWidth = (available - gap) / 2;
+                        int left = content.Padding.Left;
+                        int right = left + leftWidth + gap;
+                        int top = content.Padding.Top;
+                        int rightWidth = available - leftWidth - gap;
+                        int leftBottom = PlaceSettingsCard(preferencesCard, left, top, leftWidth);
+                        leftBottom = PlaceSettingsCard(filesCard, left, leftBottom, leftWidth);
+                        int rightBottom = PlaceSettingsCard(notificationsCard, right, top, rightWidth);
+                        rightBottom = PlaceSettingsCard(updatesCard, right, rightBottom, rightWidth);
+                        int bottom = PlaceSettingsCard(diagnosticsCard, left, Math.Max(leftBottom, rightBottom), available);
+                        content.Height = bottom + content.Padding.Bottom;
+                    }
+                    while (measuredWidth != content.ClientSize.Width);
+                    layoutDirty = false;
+                }
+                finally
+                {
+                    arranging = false;
+                }
+            };
+            foreach (MaterialSurface card in cards)
+            {
+                card.Controls[0].Layout += (sender, args) =>
+                {
+                    if (!arranging && args.AffectedControl != null && args.AffectedControl != sender)
+                    {
+                        layoutDirty = true;
+                        arrange();
+                    }
+                };
+            }
+            content.VisibleChanged += (sender, args) => arrange();
+            content.ClientSizeChanged += (sender, args) => arrange();
+            settingsTab.Controls.Add(content);
+        }
+
+        private static int PlaceSettingsCard(MaterialSurface card, int x, int y, int width)
+        {
+            Control body = card.Controls[0];
+            int bodyWidth = Math.Max(1, width - card.Padding.Horizontal);
+            body.SuspendLayout();
+            try
+            {
+                foreach (Control child in body.Controls)
+                {
+                    if (child is Label)
+                    {
+                        var limit = new Size(Math.Max(1, bodyWidth - child.Margin.Horizontal), 0);
+                        if (child.MaximumSize != limit)
+                            child.MaximumSize = limit;
+                    }
+                }
+                int height = body.GetPreferredSize(new Size(bodyWidth, 0)).Height + card.Padding.Vertical;
+                card.SetBounds(x, y, width, height);
+            }
+            finally
+            {
+                body.ResumeLayout(true);
+            }
+            return card.Bottom + card.Margin.Bottom;
         }
 
         private MaterialSurface BuildPreferences()
@@ -126,7 +193,7 @@ namespace BirthdayReminder
             {
                 AddSettingsCheck(body, startupBox);
                 startupBox.Enabled = false;
-                startupBox.CheckedChanged += (sender, args) => ChangeStartupOption();
+                startupBox.CheckedChanged += async (sender, args) => await ChangeStartupOption();
             }
             return card;
         }
@@ -173,35 +240,18 @@ namespace BirthdayReminder
             return card;
         }
 
-        private static TableLayoutPanel SettingsGrid()
-        {
-            var grid = new TableLayoutPanel
-            {
-                Dock = DockStyle.Top, ColumnCount = 1, AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = Padding.Empty
-            };
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            return grid;
-        }
-
         private static MaterialSurface SettingsCard(Label heading, Color tone, out TableLayoutPanel body)
         {
             var card = new MaterialSurface
             {
-                Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Fill = tone,
+                Fill = tone,
                 Margin = new Padding(0, 0, 0, 12), Padding = new Padding(16, 12, 16, 13)
             };
-            body = SettingsGrid();
-            body.BackColor = tone;
-            body.SizeChanged += (sender, args) =>
+            body = new TableLayoutPanel
             {
-                var grid = (TableLayoutPanel)sender;
-                foreach (Control child in grid.Controls)
-                {
-                    if (child is Label)
-                        child.MaximumSize = new Size(System.Math.Max(1, grid.ClientSize.Width - child.Margin.Horizontal), 0);
-                }
+                Dock = DockStyle.Fill, ColumnCount = 1, Margin = Padding.Empty, BackColor = tone
             };
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             Heading(heading);
             heading.AutoSize = true;
             heading.Dock = DockStyle.Top;

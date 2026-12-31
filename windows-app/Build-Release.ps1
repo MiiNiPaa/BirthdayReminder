@@ -15,8 +15,6 @@ if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64
     throw 'Build the x64 release on Windows x64 so the DeskBand matches Explorer.'
 }
 
-$candle = (Get-Item -LiteralPath (Join-Path $WixBin 'candle.exe')).FullName
-$light = (Get-Item -LiteralPath (Join-Path $WixBin 'light.exe')).FullName
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
 $binDirectory = Join-Path $PSScriptRoot 'bin'
 $releaseDirectory = Join-Path $binDirectory 'releases'
@@ -46,7 +44,7 @@ try {
 
     $helperSource = Join-Path $PSScriptRoot 'installer\InstallFramework.cs'
     $helper = Join-Path $work 'InstallFramework.exe'
-    & $compiler /nologo /target:winexe /platform:x64 /reference:System.Windows.Forms.dll "/out:$helper" $helperSource
+    & $compiler /nologo /codepage:65001 /target:winexe /platform:x64 /reference:System.Windows.Forms.dll "/out:$helper" $helperSource
     if ($LASTEXITCODE -ne 0) {
         throw "Runtime helper compilation failed with exit code $LASTEXITCODE."
     }
@@ -67,18 +65,8 @@ try {
         $env:ZIG_GLOBAL_CACHE_DIR = $previousZigCache
     }
 
-    $source = Join-Path $PSScriptRoot 'installer\BirthdayReminder.wxs'
-    $wixObject = Join-Path $work 'BirthdayReminder.wixobj'
-    & $candle -nologo -arch x64 "-dProductVersion=$Version" "-dPayload=$payload" "-dFrameworkHelper=$helper" `
-        "-dTaskbarUpgradeHelper=$taskbarHelper" -out $wixObject $source
-    if ($LASTEXITCODE -ne 0) {
-        throw "WiX compilation failed with exit code $LASTEXITCODE."
-    }
-    # ICE91 warns about using LocalAppData on a per-machine install. This package is per-user only.
-    & $light -nologo -sice:ICE91 -ext WixUIExtension -out (Join-Path $work $msiName) $wixObject
-    if ($LASTEXITCODE -ne 0) {
-        throw "MSI build or validation failed with exit code $LASTEXITCODE."
-    }
+    & (Join-Path $PSScriptRoot 'installer\Build-Installer.ps1') -WixBin $WixBin -Version $Version `
+        -Payload $payload -FrameworkHelper $helper -TaskbarUpgradeHelper $taskbarHelper -OutputMsi (Join-Path $work $msiName)
 
     foreach ($name in @($zipName, $msiName)) {
         Copy-Item -LiteralPath (Join-Path $work $name) -Destination $releaseDirectory -Force

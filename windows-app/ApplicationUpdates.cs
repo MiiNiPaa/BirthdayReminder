@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -37,8 +36,7 @@ namespace BirthdayReminder
         private static readonly Regex Sha256Digest = new Regex(@"\Asha256:[a-fA-F0-9]{64}\z", RegexOptions.CultureInvariant);
         private static readonly HttpClient DefaultHttp = new HttpClient(new HttpClientHandler
         {
-            AllowAutoRedirect = false,
-            SslProtocols = SslProtocols.Tls12
+            AllowAutoRedirect = false
         })
         {
             Timeout = TimeSpan.FromSeconds(30)

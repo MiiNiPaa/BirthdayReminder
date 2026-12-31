@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization xmlns="http://schemas.microsoft.com/wix/2006/localization" Culture="en-us" Codepage="1251">
+  <String Id="ProductLanguage">1033</String>
+  <String Id="SetupTitle">[ProductName] Setup</String>
+  <String Id="ChooseFolder">Choose an installation folder</String>
+  <String Id="FolderLabel">Install [ProductName] in:</String>
+  <String Id="BrowseFolder">&amp;Browse...</String>
+  <String Id="InstallApplication">&amp;Install</String>
+  <String Id="LaunchApplication">Launch Birthday Reminder</String>
+  <String Id="DowngradeError">A newer version of Birthday Reminder is already installed.</String>
+  <String Id="WindowsRequired">Birthday Reminder requires Windows 10 or 11 on x64.</String>
+  <String Id="FrameworkRequired">Birthday Reminder requires .NET Framework 4.8 or later. Run the MSI with its user interface or install .NET Framework first.</String>
+</WixLocalization>

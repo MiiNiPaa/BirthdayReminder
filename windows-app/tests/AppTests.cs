@@ -5,6 +5,8 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace BirthdayReminder
@@ -18,6 +20,9 @@ namespace BirthdayReminder
             try
             {
                 Directory.CreateDirectory(root);
+                Program.ConfigureTls();
+                Require(System.Net.ServicePointManager.SecurityProtocol == System.Net.SecurityProtocolType.SystemDefault,
+                    "Windows selects the TLS version without an application configuration file");
                 if (args.Contains("--notification"))
                 {
                     CheckNativeNotifications.Run();
@@ -310,30 +315,57 @@ namespace BirthdayReminder
             JsonFiles.Write(paths.SettingsFile, @"{""language"":""RU-RU""}", false);
             string initialSettings = JsonFiles.ReadText(paths.SettingsFile);
             using (var window = new MainWindow(paths, () => clock, startup: startup))
+            using (var context = new ApplicationContext())
             {
                 bool closed = false;
-                window.FormClosed += (sender, args) => closed = true;
+                Exception failure = null;
+                window.FormClosed += (sender, args) =>
+                {
+                    closed = true;
+                    context.ExitThread();
+                };
                 window.StartInTray();
-                Application.DoEvents();
-                Require(!paths.IsPortable && !window.Visible, "Automatic startup leaves the window hidden");
-                window.RestoreMainWindow();
-                Require(window.Visible, "Window can be opened after automatic startup");
-                var tabs = Descendants(window).OfType<TabControl>().Single();
-                var options = tabs.TabPages.Cast<TabPage>().Single(page => page.Text == "Настройки");
-                tabs.SelectedTab = options;
-                var box = Descendants(options).OfType<CheckBox>().Single(item => item.Text == "Автоматический запуск");
-                Require(box.Enabled && !box.Checked, "Checkbox reflects absent startup registration");
-                box.Checked = true;
-                Require(startup.Enabled && startup.Changes == 1, "Checkbox enables Windows startup");
-                startup.Enabled = false;
-                tabs.SelectedIndex = 0;
-                tabs.SelectedTab = options;
-                Require(!box.Checked && startup.Changes == 1, "Returning to Settings reflects changes made outside the app");
-                box.Checked = true;
-                box.Checked = false;
-                Require(!startup.Enabled && startup.Changes == 3, "Checkbox disables Windows startup");
-                Require(JsonFiles.ReadText(paths.SettingsFile) == initialSettings, "Startup changes do not write settings.json");
-                window.ExitApplication();
+                window.BeginInvoke(new Action(async () =>
+                {
+                    try
+                    {
+                        Require(!paths.IsPortable && !window.Visible, "Automatic startup leaves the window hidden");
+                        window.RestoreMainWindow();
+                        Require(window.Visible, "Window can be opened after automatic startup");
+                        var tabs = Descendants(window).OfType<TabControl>().Single();
+                        var options = tabs.TabPages.Cast<TabPage>().Single(page => page.Text == "Настройки");
+                        tabs.SelectedTab = options;
+                        var box = Descendants(options).OfType<CheckBox>().Single(item => item.Text == "Автоматический запуск");
+                        await WaitForStartup(box);
+                        Require(!box.Checked, "Checkbox reflects absent startup registration");
+                        Require(startup.ReadThreadId != Thread.CurrentThread.ManagedThreadId, "Reading startup registration leaves the UI thread free");
+                        box.Checked = true;
+                        await WaitForStartup(box);
+                        Require(startup.Enabled && startup.Changes == 1, "Checkbox enables Windows startup");
+                        startup.Enabled = false;
+                        tabs.SelectedIndex = 0;
+                        tabs.SelectedTab = options;
+                        await WaitForStartup(box);
+                        Require(!box.Checked && startup.Changes == 1, "Returning to Settings reflects changes made outside the app");
+                        box.Checked = true;
+                        await WaitForStartup(box);
+                        box.Checked = false;
+                        await WaitForStartup(box);
+                        Require(!startup.Enabled && startup.Changes == 3, "Checkbox disables Windows startup");
+                        Require(JsonFiles.ReadText(paths.SettingsFile) == initialSettings, "Startup changes do not write settings.json");
+                    }
+                    catch (Exception error)
+                    {
+                        failure = error;
+                    }
+                    finally
+                    {
+                        window.ExitApplication();
+                    }
+                }));
+                Application.Run(context);
+                if (failure != null)
+                    throw new InvalidOperationException("Startup interaction failed.", failure);
                 Require(closed, "An app started in the notification area can exit");
             }
 
@@ -356,13 +388,22 @@ namespace BirthdayReminder
             Console.WriteLine("PASS: automatic startup, direct state refresh, tray startup and portable mode.");
         }
 
+        private static async Task WaitForStartup(CheckBox box)
+        {
+            Stopwatch wait = Stopwatch.StartNew();
+            while (!box.Enabled && wait.Elapsed < TimeSpan.FromSeconds(5))
+                await Task.Delay(10);
+            Require(box.Enabled, "Startup registration refreshed");
+        }
+
         private sealed class TestStartup : IStartupRegistration
         {
             public bool Enabled;
-            public int Reads, Changes;
+            public int Reads, Changes, ReadThreadId;
 
             public bool IsEnabled()
             {
+                ReadThreadId = Thread.CurrentThread.ManagedThreadId;
                 Reads++;
                 return Enabled;
             }

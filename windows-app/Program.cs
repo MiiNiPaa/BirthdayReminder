@@ -15,6 +15,7 @@ namespace BirthdayReminder
         [STAThread]
         public static void Main(string[] args)
         {
+            ConfigureTls();
             bool fromStartup = Array.IndexOf(args, StartupRegistration.Argument) >= 0;
             string roaming = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BirthdayReminder");
             string local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BirthdayReminder");
@@ -78,6 +79,13 @@ namespace BirthdayReminder
                 }
             }
             window.LaunchPendingInstaller();
+        }
+
+        internal static void ConfigureTls()
+        {
+            // Set these switches before .NET Framework initializes its HTTP stack.
+            AppContext.SetSwitch("Switch.System.Net.DontEnableSchUseStrongCrypto", false);
+            AppContext.SetSwitch("Switch.System.Net.DontEnableSystemDefaultTlsVersions", false);
         }
 
         private static void ShowAlreadyRunning(AppPaths paths)

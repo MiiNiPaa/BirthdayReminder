@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" Name="Birthday Reminder" Language="1033" Version="$(var.ProductVersion)"
+  <Product Id="$(var.ProductCode)" Name="Birthday Reminder" Language="!(loc.ProductLanguage)"
+           Codepage="1251" Version="$(var.ProductVersion)"
            Manufacturer="MiiNiPaa" UpgradeCode="70ACCD43-6C1D-4864-A631-E7C91EFEB09E">
-    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" />
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
+             SummaryCodepage="1251" />
     <MajorUpgrade Schedule="afterInstallInitialize"
-                  DowngradeErrorMessage="A newer version of Birthday Reminder is already installed." />
+                  DowngradeErrorMessage="!(loc.DowngradeError)" />
     <MediaTemplate EmbedCab="yes" />
     <Property Id="ARPNOMODIFY" Value="1" />
     <Property Id="ARPNOREPAIR" Value="1" />
     <Property Id="INSTALLFOLDER" Secure="yes" />
     <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Birthday Reminder" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="!(loc.LaunchApplication)" />
     <Property Id="PREVIOUSINSTALLFOLDER" Secure="yes">
       <RegistrySearch Id="FindPreviousInstallFolder" Root="HKCU"
                       Key="Software\MiiNiPaa\BirthdayReminder\Installer"
@@ -30,14 +32,14 @@
                       Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
                       Name="CurrentMajorVersionNumber" Type="raw" Win64="yes" />
     </Property>
-    <Condition Message="Birthday Reminder requires Windows 10 or 11 on x64.">
+    <Condition Message="!(loc.WindowsRequired)">
       Installed OR (VersionNT64 AND WINDOWSMAJOR = "#10")
     </Condition>
-    <Condition Message="Birthday Reminder requires .NET Framework 4.8 or later. Run the MSI with its user interface or install .NET Framework first.">
+    <Condition Message="!(loc.FrameworkRequired)">
       Installed OR NETFRAMEWORKRELEASE &gt;= "#528040"
     </Condition>
     <Binary Id="InstallFrameworkExe" SourceFile="$(var.FrameworkHelper)" />
-    <CustomAction Id="InstallFramework" BinaryKey="InstallFrameworkExe" ExeCommand=""
+    <CustomAction Id="InstallFramework" BinaryKey="InstallFrameworkExe" ExeCommand="[ProductLanguage]"
                   Execute="immediate" Return="check" />
     <CustomAction Id="MarkFrameworkInstalled" Property="NETFRAMEWORKRELEASE" Value="#528040" />
     <Binary Id="TaskbarUpgradeDll" SourceFile="$(var.TaskbarUpgradeHelper)" />
@@ -85,27 +87,27 @@
       <DialogRef Id="BrowseDlg" />
       <DialogRef Id="CancelDlg" />
       <DialogRef Id="InvalidDirDlg" />
-      <Dialog Id="ChooseInstallFolderDlg" Width="370" Height="270" Title="[ProductName] Setup">
+      <Dialog Id="ChooseInstallFolderDlg" Width="370" Height="270" Title="!(loc.SetupTitle)">
         <Control Id="Heading" Type="Text" X="20" Y="20" Width="330" Height="24"
-                 Text="{\WixUI_Font_Title}Choose an installation folder" />
+                 Text="{\WixUI_Font_Title}!(loc.ChooseFolder)" />
         <Control Id="FolderLabel" Type="Text" X="20" Y="64" Width="320" Height="15"
-                 Text="Install [ProductName] in:" />
+                 Text="!(loc.FolderLabel)" />
         <Control Id="Folder" Type="PathEdit" X="20" Y="84" Width="330" Height="18"
                  Property="WIXUI_INSTALLDIR" Indirect="yes" />
-        <Control Id="Browse" Type="PushButton" X="20" Y="112" Width="84" Height="17" Text="&amp;Browse...">
+        <Control Id="Browse" Type="PushButton" X="20" Y="112" Width="84" Height="17" Text="!(loc.BrowseFolder)">
           <Publish Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]">1</Publish>
           <Publish Event="SpawnDialog" Value="BrowseDlg">1</Publish>
         </Control>
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Install" Type="PushButton" X="236" Y="243" Width="56" Height="17"
-                 Default="yes" Text="&amp;Install">
+                 Default="yes" Text="!(loc.InstallApplication)">
           <Publish Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]">1</Publish>
           <Publish Event="DoAction" Value="WixUIValidatePath">1</Publish>
           <Publish Event="SpawnDialog" Value="InvalidDirDlg">WIXUI_INSTALLDIR_VALID &lt;&gt; "1"</Publish>
           <Publish Event="EndDialog" Value="Return">WIXUI_INSTALLDIR_VALID = "1"</Publish>
         </Control>
         <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17"
-                 Cancel="yes" Text="Cancel">
+                 Cancel="yes" Text="!(loc.WixUICancel)">
           <Publish Event="SpawnDialog" Value="CancelDlg">1</Publish>
         </Control>
       </Dialog>

@@ -8,19 +8,23 @@ using Microsoft.Win32;
 
 internal static class InstallFramework
 {
-    private const string Title = "Birthday Reminder Setup";
     private const int MinimumRelease = 528040;
     // Microsoft fwlink 2085155, resolved to its signed .NET Framework 4.8 web redistributable.
     private const string DownloadUrl = "https://download.visualstudio.microsoft.com/download/pr/2d6bb6b2-226a-4baa-bdec-798822606ff1/9b7b8746971ed51a1770ae4293618187/ndp48-web.exe";
     private const string DownloadSha256 = "0BBA3094588C4BFEC301939985222A20B340BF03431563DEC8B2B4478B06FFFA";
 
     [STAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
         if (IsInstalled())
             return 0;
-        if (MessageBox.Show("Birthday Reminder requires .NET Framework 4.8. Download and install it from Microsoft now?",
-            Title, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
+
+        bool russian = args.Length > 0 && args[0] == "1049";
+        string title = russian ? "Установка Birthday Reminder" : "Birthday Reminder Setup";
+        string prompt = russian
+            ? "Для Birthday Reminder требуется .NET Framework 4.8. Скачать и установить его с сайта Microsoft?"
+            : "Birthday Reminder requires .NET Framework 4.8. Download and install it from Microsoft now?";
+        if (MessageBox.Show(prompt, title, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
             return 1;
 
         string work = Path.Combine(Path.GetTempPath(), "BirthdayReminder-" + Guid.NewGuid().ToString("N"));
@@ -39,7 +43,9 @@ internal static class InstallFramework
             {
                 string digest = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "");
                 if (!string.Equals(digest, DownloadSha256, StringComparison.Ordinal))
-                    throw new InvalidDataException("The downloaded .NET Framework installer did not match Microsoft's verified file.");
+                    throw new InvalidDataException(russian
+                        ? "Скачанный установщик .NET Framework не совпадает с проверенным файлом Microsoft."
+                        : "The downloaded .NET Framework installer did not match Microsoft's verified file.");
 
                 var start = new ProcessStartInfo(installer, "/passive /norestart")
                 {
@@ -55,17 +61,21 @@ internal static class InstallFramework
             }
             if (result == 3010 || result == 1641)
             {
-                MessageBox.Show("Restart Windows and run Birthday Reminder Setup again to finish the installation.",
-                    Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                string restart = russian
+                    ? "Перезагрузите Windows и снова запустите установщик Birthday Reminder."
+                    : "Restart Windows and run Birthday Reminder Setup again to finish the installation.";
+                MessageBox.Show(restart, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return 1;
             }
             if (result != 0 || !IsInstalled())
-                throw new InvalidOperationException(".NET Framework setup did not complete. Exit code: " + result);
+                throw new InvalidOperationException((russian
+                    ? "Установка .NET Framework не завершилась. Код завершения: "
+                    : ".NET Framework setup did not complete. Exit code: ") + result);
             return 0;
         }
         catch (Exception error)
         {
-            MessageBox.Show(error.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(error.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
         finally

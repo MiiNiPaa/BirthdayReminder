@@ -106,8 +106,8 @@ namespace BirthdayReminder
             timer = new Timer(components) { Interval = 2000 };
             timer.Tick += (sender, args) => RefreshSchedule();
             Shown += (sender, args) => StartReminders();
-            Activated += (sender, args) => RefreshStartupOnSettingsTab();
-            tabs.SelectedIndexChanged += (sender, args) => RefreshStartupOnSettingsTab();
+            Activated += async (sender, args) => await RefreshStartupOnSettingsTab();
+            tabs.SelectedIndexChanged += async (sender, args) => await RefreshStartupOnSettingsTab();
             ReloadCatalog();
         }
 
