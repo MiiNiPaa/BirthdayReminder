@@ -1,0 +1,83 @@
+name: Windows x64 build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]*']
+    paths:
+      - 'windows-app/**'
+      - 'data/**'
+      - '.github/workflows/windows-x64.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'windows-app/**'
+      - 'data/**'
+      - '.github/workflows/windows-x64.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download Zig and WiX
+        run: |
+          function Expand-VerifiedDownload($url, $name, $sha256, $destination) {
+            $archive = Join-Path $env:RUNNER_TEMP $name
+            Invoke-WebRequest -Uri $url -OutFile $archive -TimeoutSec 120
+            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $sha256) {
+              throw "Download checksum failed for $name."
+            }
+            Expand-Archive -LiteralPath $archive -DestinationPath $destination
+          }
+
+          $zigVersion = '0.15.2'
+          $zigName = "zig-x86_64-windows-$zigVersion"
+          Expand-VerifiedDownload "https://ziglang.org/download/$zigVersion/$zigName.zip" "$zigName.zip" `
+            '3a0ed1e8799a2f8ce2a6e6290a9ff22e6906f8227865911fb7ddedc3cc14cb0c' $env:RUNNER_TEMP
+
+          $wixBin = Join-Path $env:RUNNER_TEMP 'birthday-reminder-wix'
+          Expand-VerifiedDownload 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip' `
+            'wix314-binaries.zip' '6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31' $wixBin
+
+          "BR_ZIG_PATH=$(Join-Path $env:RUNNER_TEMP "$zigName/zig.exe")" >> $env:GITHUB_ENV
+          "BR_WIX_BIN=$wixBin" >> $env:GITHUB_ENV
+
+      - name: Run Windows tests and build MSI and portable ZIP
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -notmatch '^v(?<version>\d+\.\d+\.\d+)(?:-[A-Za-z0-9][A-Za-z0-9.-]*)?$') {
+              throw "Invalid Windows release tag: $env:GITHUB_REF_NAME"
+            }
+            $version = $Matches.version
+            $releaseName = $env:GITHUB_REF_NAME.Substring(1)
+          } else {
+            $releaseTag = git tag --merged HEAD --list 'v[0-9]*' --sort=-version:refname |
+              Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } | Select-Object -First 1
+            $version = if ($releaseTag) { $releaseTag.Substring(1) } else { '0.0.0' }
+            $releaseName = "$version-ci.$env:GITHUB_RUN_NUMBER"
+          }
+
+          & .\windows-app\Build-Release.ps1 -Version $version -ReleaseName $releaseName `
+            -WixBin $env:BR_WIX_BIN -ZigPath $env:BR_ZIG_PATH
+
+      - name: Upload Windows x64 packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: birthday-reminder-windows-x64
+          path: |
+            windows-app/bin/releases/*-x64.msi
+            windows-app/bin/releases/*-x64-portable.zip
+          if-no-files-found: error

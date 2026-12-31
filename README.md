@@ -66,6 +66,8 @@ APK появится в `app\build\outputs\apk\debug\app-debug.apk`. Для пр
 
 ## Сборка из исходников
 
+Workflow [Windows x64 build](.github/workflows/windows-x64.yml) запускает штатные тесты и собирает MSI и portable ZIP на Windows Server 2025 x64. Пакеты доступны в артефактах запуска GitHub Actions.
+
 Для тестовой сборки запустите `.\windows-app\Build.ps1 -Test` в PowerShell. Для обоих пакетов нужны Windows x64, Zig и [WiX Toolset 3.14.1](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm).
 
 ```powershell
