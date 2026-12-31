@@ -95,7 +95,11 @@ def verify_removal(offline, output):
         tap(screen(f"enabled {label} control", lambda tree: node_by_text(tree, (label, label.upper()))))
 
     def catalog_visible(tree, names, absent):
-        labels = {node.get("text") for node in tree.iter("node")}
+        labels = {
+            description.split(" ", 1)[1]
+            for node in tree.iter("node")
+            if (description := node.get("content-desc", "")).startswith(("Expand ", "Collapse "))
+        }
         return set(names) <= labels and not set(absent) & labels
 
     def picker_visible(tree):
